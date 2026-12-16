@@ -94,7 +94,7 @@ int main(int argc, char **argv) {
     SceCtrlData pad;
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    float ang = 0.0f, dist = 7.5f;
+    float ang = 0.0f, dist = 7.5f, pit = 0.8f;
 
     for (;;) {
         sceCtrlPeekBufferPositive(&pad, 1);
@@ -103,6 +103,10 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
         if (pad.Buttons & PSP_CTRL_UP) dist -= 0.1f;
         if (pad.Buttons & PSP_CTRL_DOWN) dist += 0.1f;
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
+        if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
+        if (pit < -1.5f) pit = -1.5f;
+        if (pit > 1.5f) pit = 1.5f;
 
         sceGuStart(GU_DIRECT, list);
         sceGuClearColor(ok ? 0xff2a1f1c : 0xff0000ff);
@@ -128,6 +132,7 @@ int main(int argc, char **argv) {
 
         ScePspFVector3 tr = { 0.0f, -0.6f, -dist };
         sceGumTranslate(&tr);
+        sceGumRotateX(pit);
         sceGumRotateY(ang);
         sceGumRotateX(-GU_PI / 2.0f);
         sceGumUpdateMatrix();
