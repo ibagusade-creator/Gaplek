@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     float ang = 0.0f, dist = 7.5f, pit = 0.8f;
-    int flip = 0, atest = 1, light = 1, rep = 0;
+    int flip = 0, atest = 1, light = 1, rep = 1;
     unsigned int prevb = 0;
 
     for (;;) {
@@ -183,10 +183,13 @@ int main(int argc, char **argv) {
         for (unsigned int k = 0; k < np; k++) {
             int ti = parts[k].tex;
             if (ti >= 0 && ti < (int)nt) {
+                sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                 sceGuEnable(GU_TEXTURE_2D);
                 if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
                 sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
             } else {
+                unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff503820 : ti == -4 ? 0xff505050 : 0xffb0b0b0;
+                sceGuModelColor(0x00000000, c, c, 0xffffffff);
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
