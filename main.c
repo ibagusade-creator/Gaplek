@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     float ang = 0.0f, dist = 7.5f, pit = 0.8f;
-    int flip = 0;
+    int flip = 0, atest = 1, light = 1, rep = 0;
     unsigned int prevb = 0;
 
     for (;;) {
@@ -137,6 +137,9 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
         if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
         if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevb & PSP_CTRL_CROSS)) flip ^= 1;
+        if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevb & PSP_CTRL_TRIANGLE)) atest ^= 1;
+        if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevb & PSP_CTRL_SQUARE)) light ^= 1;
+        if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevb & PSP_CTRL_CIRCLE)) rep ^= 1;
         prevb = pad.Buttons;
         if (pit < -1.5f) pit = -1.5f;
         if (pit > 1.5f) pit = 1.5f;
@@ -155,8 +158,7 @@ int main(int argc, char **argv) {
         sceGumLoadIdentity();
         sceGumUpdateMatrix();
 
-        sceGuEnable(GU_LIGHTING);
-        sceGuEnable(GU_LIGHT0);
+        if (light) { sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0); } else sceGuDisable(GU_LIGHTING);
         ScePspFVector3 ld = { 0.3f, 0.6f, 0.8f };
         sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &ld);
         sceGuLightColor(0, GU_DIFFUSE, 0xffffffff);
@@ -164,7 +166,7 @@ int main(int argc, char **argv) {
         sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
 
         sceGuTexMode(GU_PSM_8888, 0, 0, 0);
-        sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+        sceGuTexFunc(rep ? GU_TFX_REPLACE : GU_TFX_MODULATE, GU_TCC_RGBA);
         sceGuTexFilter(GU_LINEAR, GU_LINEAR);
         sceGuTexWrap(GU_REPEAT, GU_REPEAT);
         sceGuTexScale(1.0f, flip ? -1.0f : 1.0f);
@@ -182,7 +184,7 @@ int main(int argc, char **argv) {
             int ti = parts[k].tex;
             if (ti >= 0 && ti < (int)nt) {
                 sceGuEnable(GU_TEXTURE_2D);
-                sceGuEnable(GU_ALPHA_TEST);
+                if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
                 sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
             } else {
                 sceGuDisable(GU_TEXTURE_2D);
