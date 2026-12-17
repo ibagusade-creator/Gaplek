@@ -16,9 +16,11 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static unsigned int __attribute__((aligned(16))) list[262144];
 typedef struct { float u, v, nx, ny, nz, x, y, z; } Vtx;
-typedef struct { unsigned int nv, ni; Vtx *v; unsigned short *i; } Part;
+typedef struct { unsigned int nv, ni; Vtx *v; unsigned short *i; int tex; } Part;
+typedef struct { unsigned int w, h; unsigned int *px; } Tex;
 static Part parts[32];
-static unsigned int np = 0;
+static Tex texs[32];
+static unsigned int np = 0, nt = 0;
 
 static int exit_cb(int a, int b, void *c) { sceKernelExitGame(); return 0; }
 static int cb_thread(SceSize args, void *argp) {
@@ -33,17 +35,41 @@ static int load_car(const char *path) {
     if (!f) return 0;
     char m[4];
     unsigned int hd[2], cnt[64];
+    int tid[32];
     if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) != 0) { fclose(f); return 0; }
     if (fread(hd, 4, 2, f) != 2 || hd[1] == 0 || hd[1] > 32) { fclose(f); return 0; }
     np = hd[1];
     if (fread(cnt, 4, np * 2, f) != np * 2) { fclose(f); np = 0; return 0; }
-    for (unsigned int k = 0; k < np; k++) { parts[k].nv = cnt[2 * k]; parts[k].ni = cnt[2 * k + 1]; }
+    for (unsigned int k = 0; k < np; k++) { parts[k].nv = cnt[2 * k]; parts[k].ni = cnt[2 * k + 1]; parts[k].tex = -1; }
     for (unsigned int k = 0; k < np; k++) {
         parts[k].v = (Vtx *)memalign(16, parts[k].nv * sizeof(Vtx));
         parts[k].i = (unsigned short *)memalign(16, parts[k].ni * 2);
         if (!parts[k].v || !parts[k].i) { fclose(f); np = 0; return 0; }
         fread(parts[k].v, sizeof(Vtx), parts[k].nv, f);
         fread(parts[k].i, 2, parts[k].ni, f);
+    }
+    for (unsigned int k = 0; k < np; k++) tid[k] = -1;
+    fread(tid, 4, np, f);
+    for (unsigned int k = 0; k < np; k++) parts[k].tex = tid[k];
+    fclose(f);
+    sceKernelDcacheWritebackAll();
+    return 1;
+}
+
+static int load_tex(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    char m[4];
+    unsigned int n;
+    if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWTX", 4) != 0 || fread(&n, 4, 1, f) != 1 || n > 32) { fclose(f); return 0; }
+    nt = 0;
+    for (unsigned int k = 0; k < n; k++) {
+        unsigned int wh[2];
+        if (fread(wh, 4, 2, f) != 2) break;
+        unsigned int *px = (unsigned int *)memalign(16, wh[0] * wh[1] * 4);
+        if (!px) break;
+        if (fread(px, 4, wh[0] * wh[1], f) != wh[0] * wh[1]) break;
+        texs[k].w = wh[0]; texs[k].h = wh[1]; texs[k].px = px; nt = k + 1;
     }
     fclose(f);
     sceKernelDcacheWritebackAll();
@@ -54,18 +80,21 @@ int main(int argc, char **argv) {
     int t = sceKernelCreateThread("cb", cb_thread, 0x11, 0xFA0, 0, 0);
     if (t >= 0) sceKernelStartThread(t, 0, 0);
 
-    char p0[300];
-    p0[0] = 0;
+    char dir[300], pth[340];
+    dir[0] = 0;
     if (argc > 0 && argv[0]) {
-        strncpy(p0, argv[0], 255);
-        p0[255] = 0;
-        char *s = strrchr(p0, '/');
-        if (s) { s[1] = 0; strcat(p0, "car.bin"); } else p0[0] = 0;
+        strncpy(dir, argv[0], 255);
+        dir[255] = 0;
+        char *s = strrchr(dir, '/');
+        if (s) s[1] = 0; else dir[0] = 0;
     }
     int ok = 0;
-    if (p0[0]) ok = load_car(p0);
-    if (!ok) ok = load_car("ms0:/PSP/GAME/MWVIEW/car.bin");
-    if (!ok) ok = load_car("car.bin");
+    if (dir[0]) {
+        sprintf(pth, "%scar.bin", dir); ok = load_car(pth);
+        if (ok) { sprintf(pth, "%stex.bin", dir); load_tex(pth); }
+    }
+    if (!ok) { ok = load_car("ms0:/PSP/GAME/MWVIEW/car.bin"); if (ok) load_tex("ms0:/PSP/GAME/MWVIEW/tex.bin"); }
+    if (!ok) { ok = load_car("car.bin"); if (ok) load_tex("tex.bin"); }
 
     unsigned int off = 0;
     void *fbp0 = (void *)off; off += BUF_W * SCR_H * 4;
@@ -95,6 +124,8 @@ int main(int argc, char **argv) {
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     float ang = 0.0f, dist = 7.5f, pit = 0.8f;
+    int flip = 0;
+    unsigned int prevb = 0;
 
     for (;;) {
         sceCtrlPeekBufferPositive(&pad, 1);
@@ -105,6 +136,8 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_DOWN) dist += 0.1f;
         if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
         if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
+        if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevb & PSP_CTRL_CROSS)) flip ^= 1;
+        prevb = pad.Buttons;
         if (pit < -1.5f) pit = -1.5f;
         if (pit > 1.5f) pit = 1.5f;
 
@@ -130,6 +163,14 @@ int main(int argc, char **argv) {
         sceGuAmbient(0xff383838);
         sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
 
+        sceGuTexMode(GU_PSM_8888, 0, 0, 0);
+        sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+        sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+        sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+        sceGuTexScale(1.0f, flip ? -1.0f : 1.0f);
+        sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
+        sceGuAlphaFunc(GU_GREATER, 0x20, 0xff);
+
         ScePspFVector3 tr = { 0.0f, -0.6f, -dist };
         sceGumTranslate(&tr);
         sceGumRotateX(pit);
@@ -137,10 +178,20 @@ int main(int argc, char **argv) {
         sceGumRotateX(-GU_PI / 2.0f);
         sceGumUpdateMatrix();
 
-        for (unsigned int k = 0; k < np; k++)
+        for (unsigned int k = 0; k < np; k++) {
+            int ti = parts[k].tex;
+            if (ti >= 0 && ti < (int)nt) {
+                sceGuEnable(GU_TEXTURE_2D);
+                sceGuEnable(GU_ALPHA_TEST);
+                sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
+            } else {
+                sceGuDisable(GU_TEXTURE_2D);
+                sceGuDisable(GU_ALPHA_TEST);
+            }
             sceGumDrawArray(GU_TRIANGLES,
                 GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D,
                 parts[k].ni, parts[k].i, parts[k].v);
+        }
 
         sceGuFinish();
         sceGuSync(0, 0);
