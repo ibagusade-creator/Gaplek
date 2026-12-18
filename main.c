@@ -176,15 +176,15 @@ int main(int argc, char **argv) {
         sceGumRotateX(-GU_PI / 2.0f);
         sceGumUpdateMatrix();
 
-        for (unsigned int k = 0; k < np; k++) {
-            int ti = parts[k].tex;
+        for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < np; k++) {
+            int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else sceGuDisable(GU_BLEND);
             if (ti >= 0 && ti < (int)nt) {
                 sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                 sceGuEnable(GU_TEXTURE_2D);
                 if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
                 sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
             } else {
-                unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff503820 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : 0xffb0b0b0;
+                unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0x80503820 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : 0xffb0b0b0;
                 sceGuModelColor(0x00000000, c, c, 0xffffffff);
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
