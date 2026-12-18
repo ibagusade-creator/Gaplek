@@ -184,7 +184,7 @@ int main(int argc, char **argv) {
                 if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
                 sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
             } else {
-                unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0x90302018 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : 0xffb0b0b0;
+                unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0x90302018 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : ti == -7 ? 0xff2e302e : 0xffb0b0b0;
                 sceGuModelColor(0x00000000, c, c, 0xffffffff);
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
