@@ -136,10 +136,6 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_DOWN) dist += 0.1f;
         if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
         if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
-        if ((pad.Buttons & PSP_CTRL_CROSS) && !(prevb & PSP_CTRL_CROSS)) flip ^= 1;
-        if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prevb & PSP_CTRL_TRIANGLE)) atest ^= 1;
-        if ((pad.Buttons & PSP_CTRL_SQUARE) && !(prevb & PSP_CTRL_SQUARE)) light ^= 1;
-        if ((pad.Buttons & PSP_CTRL_CIRCLE) && !(prevb & PSP_CTRL_CIRCLE)) rep ^= 1;
         prevb = pad.Buttons;
         if (pit < -1.5f) pit = -1.5f;
         if (pit > 1.5f) pit = 1.5f;
