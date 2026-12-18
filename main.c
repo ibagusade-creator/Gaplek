@@ -22,6 +22,119 @@ static Part parts[32];
 static Tex texs[32];
 static unsigned int np = 0, nt = 0;
 
+#include <math.h>
+#include <stdlib.h>
+#define MAXS 16
+#define SPD 0.004f
+typedef struct { char nm[32]; int tx, ty; } TEnt;
+typedef struct { int e; unsigned int np; Part p[32]; } Slot;
+static TEnt tle[400];
+static char tfail[400];
+static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
+static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0;
+static char tdir[256];
+static Slot sls[MAXS];
+
+static void free_slot(Slot *s) {
+    for (unsigned int k = 0; k < s->np; k++) { free(s->p[k].v); free(s->p[k].i); s->p[k].v = NULL; s->p[k].i = NULL; }
+    s->np = 0; s->e = -1;
+}
+static int load_tile(const char *path, Slot *s) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    char m[4]; unsigned int hd[2], cnt[64];
+    if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) != 0 || fread(hd, 4, 2, f) != 2 || hd[1] == 0 || hd[1] > 32) { fclose(f); return 0; }
+    unsigned int n = hd[1];
+    if (fread(cnt, 4, n * 2, f) != n * 2) { fclose(f); return 0; }
+    for (unsigned int k = 0; k < n; k++) { s->p[k].nv = cnt[2 * k]; s->p[k].ni = cnt[2 * k + 1]; s->p[k].tex = -1; s->p[k].v = NULL; s->p[k].i = NULL; }
+    s->np = n;
+    for (unsigned int k = 0; k < n; k++) {
+        s->p[k].v = (Vtx *)memalign(16, s->p[k].nv * sizeof(Vtx));
+        s->p[k].i = (unsigned short *)memalign(16, s->p[k].ni * 2);
+        if (!s->p[k].v || !s->p[k].i) { fclose(f); free_slot(s); return 0; }
+        fread(s->p[k].v, sizeof(Vtx), s->p[k].nv, f);
+        fread(s->p[k].i, 2, s->p[k].ni, f);
+    }
+    fclose(f);
+    sceKernelDcacheWritebackAll();
+    return 1;
+}
+static int track_init(const char *dir) {
+    const char *c[2] = { dir, "ms0:/PSP/GAME/MWVIEW/" };
+    for (int a = 0; a < 2; a++) {
+        char pth[300];
+        snprintf(tdir, sizeof tdir, "%stiles/", c[a]);
+        snprintf(pth, sizeof pth, "%stiles.txt", tdir);
+        FILE *f = fopen(pth, "r");
+        if (!f) continue;
+        if (fscanf(f, "C %f %f %f SC %f T %f txmin %d tymin %d", &TC[0], &TC[1], &TC[2], &TSC, &TT, &TX0, &TY0) != 7) { fclose(f); continue; }
+        int best = -1, bn = -1, tx, ty, ntr, by; char nm[40];
+        ntle = 0;
+        while (ntle < 400 && fscanf(f, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
+            strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty;
+            if (ntr > bn) { bn = ntr; best = ntle; }
+            ntle++;
+        }
+        fclose(f);
+        if (!ntle) continue;
+        for (int i = 0; i < MAXS; i++) { sls[i].e = -1; sls[i].np = 0; }
+        gcx = ((tle[best].tx + TX0 + 0.5f) * TT - TC[0]) * TSC;
+        gcy = ((tle[best].ty + TY0 + 0.5f) * TT - TC[1]) * TSC;
+        return 1;
+    }
+    return 0;
+}
+static void update_tiles(float cx, float cy, float *cz) {
+    static int hinit = 0;
+    int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
+    int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
+    for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
+        TEnt *t = &tle[sls[s].e];
+        if (abs(t->tx - ctx) > 1 || abs(t->ty - cty) > 1) free_slot(&sls[s]);
+    }
+    int loads = 0, pend = 0;
+    for (int e = 0; e < ntle; e++) {
+        if (tfail[e] || abs(tle[e].tx - ctx) > 1 || abs(tle[e].ty - cty) > 1) continue;
+        int have = 0, fr = -1;
+        for (int s = 0; s < MAXS; s++) { if (sls[s].e == e) have = 1; if (sls[s].e < 0 && fr < 0) fr = s; }
+        if (have) continue;
+        if (fr < 0 || loads >= 2) { pend++; continue; }
+        char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, tle[e].nm);
+        if (load_tile(pth, &sls[fr])) sls[fr].e = e; else tfail[e] = 1;
+        loads++;
+    }
+    if (!hinit && pend == 0) {
+        float bd = 1e30f, bz = 0; int found = 0;
+        for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) for (unsigned int k = 0; k < sls[s].np; k++) {
+            Part *p = &sls[s].p[k];
+            for (unsigned int q = 0; q < p->nv; q++) {
+                float dx = p->v[q].x - cx, dy = p->v[q].y - cy, d = dx * dx + dy * dy;
+                if (d < bd) { bd = d; bz = p->v[q].z; found = 1; }
+            }
+        }
+        if (found) { *cz = bz + 1.0f; hinit = 1; }
+    }
+}
+static void draw_tiles(float cx, float cy, float ang) {
+    float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
+    sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
+    sceGuModelColor(0x00000000, 0xffb0b0b0, 0xffb0b0b0, 0xffffffff);
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
+    for (int s = 0; s < MAXS; s++) {
+        if (sls[s].e < 0) continue;
+        TEnt *t = &tle[sls[s].e];
+        float dx = ((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx;
+        float dy = ((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
+        if (dx * fx + dy * fy < -0.71f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
+        for (unsigned int k = 0; k < sls[s].np; k++) {
+            Part *p = &sls[s].p[k];
+            if (!p->v || !p->i) continue;
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
+        }
+    }
+}
+
+
 static int exit_cb(int a, int b, void *c) { sceKernelExitGame(); return 0; }
 static int cb_thread(SceSize args, void *argp) {
     int id = sceKernelCreateCallback("exit", exit_cb, NULL);
@@ -95,6 +208,7 @@ int main(int argc, char **argv) {
     }
     if (!ok) { ok = load_car("ms0:/PSP/GAME/MWVIEW/car.bin"); if (ok) load_tex("ms0:/PSP/GAME/MWVIEW/tex.bin"); }
     if (!ok) { ok = load_car("car.bin"); if (ok) load_tex("tex.bin"); }
+    if (track_init(dir)) { trk = 1; ok = 1; }
 
     unsigned int off = 0;
     void *fbp0 = (void *)off; off += BUF_W * SCR_H * 4;
@@ -123,17 +237,21 @@ int main(int argc, char **argv) {
     SceCtrlData pad;
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    float ang = 0.0f, dist = 7.5f, pit = 0.8f;
+    float ang = 0.0f, dist = 7.5f, pit = trk ? 0.45f : 0.8f;
+    float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
     unsigned int prevb = 0;
 
     for (;;) {
         sceCtrlPeekBufferPositive(&pad, 1);
-        ang += 0.01f;
+        if (trk) update_tiles(cx, cy, &cz);
+        if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
-        if (pad.Buttons & PSP_CTRL_UP) dist -= 0.1f;
-        if (pad.Buttons & PSP_CTRL_DOWN) dist += 0.1f;
+        if (pad.Buttons & PSP_CTRL_UP) { dist -= 0.1f; cx += sinf(ang) * SPD; cy += cosf(ang) * SPD; }
+        if (pad.Buttons & PSP_CTRL_DOWN) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
+        if (pad.Buttons & PSP_CTRL_TRIANGLE) cz += SPD;
+        if (pad.Buttons & PSP_CTRL_CROSS) cz -= SPD;
         if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
         if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
         prevb = pad.Buttons;
@@ -147,7 +265,7 @@ int main(int argc, char **argv) {
 
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
-        sceGumPerspective(45.0f, 480.0f / 272.0f, 0.5f, 100.0f);
+        sceGumPerspective(45.0f, 480.0f / 272.0f, trk ? 0.3f : 0.5f, trk ? 120.0f : 100.0f);
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
         sceGumMatrixMode(GU_MODEL);
@@ -169,14 +287,16 @@ int main(int argc, char **argv) {
         sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
         sceGuAlphaFunc(GU_GREATER, 0x20, 0xff);
 
-        ScePspFVector3 tr = { 0.0f, -0.6f, -dist };
+        ScePspFVector3 tr = { 0.0f, trk ? 0.0f : -0.6f, trk ? 0.0f : -dist };
         sceGumTranslate(&tr);
         sceGumRotateX(pit);
         sceGumRotateY(ang);
         sceGumRotateX(-GU_PI / 2.0f);
+        if (trk) { ScePspFVector3 nc = { -cx, -cy, -cz }; sceGumTranslate(&nc); }
         sceGumUpdateMatrix();
 
-        for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < np; k++) {
+        if (trk) draw_tiles(cx, cy, ang);
+        for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
             if (ti >= 0 && ti < (int)nt) {
                 sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
