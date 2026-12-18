@@ -177,7 +177,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < np; k++) {
-            int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0xa0d0a060); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
+            int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
             if (ti >= 0 && ti < (int)nt) {
                 sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                 sceGuEnable(GU_TEXTURE_2D);
