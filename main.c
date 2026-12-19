@@ -25,9 +25,11 @@ static unsigned int np = 0, nt = 0;
 #include <math.h>
 #include <stdlib.h>
 #define MAXS 16
-#define SPD 0.004f
+#define SPD 0.02f
 typedef struct { char nm[32]; int tx, ty; } TEnt;
-typedef struct { int e; unsigned int np; Part p[32]; } Slot;
+typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
+typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
+typedef struct { int e; unsigned int np; TPart p[32]; } Slot;
 static TEnt tle[400];
 static char tfail[400];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
@@ -43,16 +45,16 @@ static int load_tile(const char *path, Slot *s) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
     char m[4]; unsigned int hd[2], cnt[64];
-    if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) != 0 || fread(hd, 4, 2, f) != 2 || hd[1] == 0 || hd[1] > 32) { fclose(f); return 0; }
+    if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) != 0 || fread(hd, 4, 2, f) != 2 || hd[0] != 2 || hd[1] == 0 || hd[1] > 32) { fclose(f); return 0; }
     unsigned int n = hd[1];
     if (fread(cnt, 4, n * 2, f) != n * 2) { fclose(f); return 0; }
-    for (unsigned int k = 0; k < n; k++) { s->p[k].nv = cnt[2 * k]; s->p[k].ni = cnt[2 * k + 1]; s->p[k].tex = -1; s->p[k].v = NULL; s->p[k].i = NULL; }
+    for (unsigned int k = 0; k < n; k++) { s->p[k].nv = cnt[2 * k]; s->p[k].ni = cnt[2 * k + 1]; s->p[k].v = NULL; s->p[k].i = NULL; }
     s->np = n;
     for (unsigned int k = 0; k < n; k++) {
-        s->p[k].v = (Vtx *)memalign(16, s->p[k].nv * sizeof(Vtx));
+        s->p[k].v = (TVtx *)memalign(16, s->p[k].nv * sizeof(TVtx));
         s->p[k].i = (unsigned short *)memalign(16, s->p[k].ni * 2);
         if (!s->p[k].v || !s->p[k].i) { fclose(f); free_slot(s); return 0; }
-        fread(s->p[k].v, sizeof(Vtx), s->p[k].nv, f);
+        fread(s->p[k].v, sizeof(TVtx), s->p[k].nv, f);
         fread(s->p[k].i, 2, s->p[k].ni, f);
     }
     fclose(f);
@@ -106,14 +108,14 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
     if (!hinit && pend == 0) {
         float bd = 1e30f, bz = 0; int found = 0;
         for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) for (unsigned int k = 0; k < sls[s].np; k++) {
-            Part *p = &sls[s].p[k];
+            TPart *p = &sls[s].p[k];
             for (unsigned int q = 0; q < p->nv; q++) {
                 float dx = p->v[q].x - cx, dy = p->v[q].y - cy, d = dx * dx + dy * dy;
                 if (d < bd) { bd = d; bz = p->v[q].z; found = 1; }
             }
         }
         if (found) {
-            *cz = bz + 1.0f; hinit = 1;
+            *cz = bz + 0.15f; hinit = 1;
             int bins[16] = {0};
             float rr = 2.0f * TT * TSC;
             for (int s2 = 0; s2 < MAXS; s2++) if (sls[s2].e >= 0) for (unsigned int k = 0; k < sls[s2].np; k++)
@@ -152,9 +154,9 @@ static void draw_tiles(float cx, float cy, float ang) {
         if (q > 0 && ntri > budget) break;
         budget -= ntri;
         for (unsigned int k = 0; k < sl->np; k++) {
-            Part *p = &sl->p[k];
+            TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
         }
     }
 }
@@ -262,7 +264,7 @@ int main(int argc, char **argv) {
     SceCtrlData pad;
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    float ang = 0.0f, dist = 7.5f, pit = trk ? 0.15f : 0.8f;
+    float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
     unsigned int prevb = 0;
@@ -290,7 +292,7 @@ int main(int argc, char **argv) {
 
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
-        sceGumPerspective(45.0f, 480.0f / 272.0f, trk ? 0.3f : 0.5f, trk ? 120.0f : 100.0f);
+        sceGumPerspective(45.0f, 480.0f / 272.0f, trk ? 0.1f : 0.5f, trk ? 120.0f : 100.0f);
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
         sceGumMatrixMode(GU_MODEL);
@@ -317,7 +319,16 @@ int main(int argc, char **argv) {
         sceGumRotateX(pit);
         sceGumRotateY(ang);
         sceGumRotateX(-GU_PI / 2.0f);
-        if (trk) { ScePspFVector3 nc = { -cx, -cy, -cz }; sceGumTranslate(&nc); }
+        if (trk) {
+            ScePspFVector3 ey = { cx, cy, cz };
+            ScePspFVector3 ce = { cx + sinf(ang) * cosf(pit), cy + cosf(ang) * cosf(pit), cz - sinf(pit) };
+            ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
+            sceGumLoadIdentity();
+            sceGumMatrixMode(GU_VIEW);
+            sceGumLoadIdentity();
+            sceGumLookAt(&ey, &ce, &up);
+            sceGumMatrixMode(GU_MODEL);
+        }
         sceGumUpdateMatrix();
 
         if (trk) draw_tiles(cx, cy, ang);
