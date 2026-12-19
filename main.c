@@ -86,8 +86,8 @@ static int track_init(const char *dir) {
     }
     return 0;
 }
+static int hinit = 0;
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
-    static int hinit = 0;
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
     int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
     for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
@@ -331,7 +331,7 @@ int main(int argc, char **argv) {
         }
         sceGumUpdateMatrix();
 
-        if (trk) draw_tiles(cx, cy, ang);
+        if (trk && hinit) draw_tiles(cx, cy, ang);
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
             if (ti >= 0 && ti < (int)nt) {
