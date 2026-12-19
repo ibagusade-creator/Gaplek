@@ -84,7 +84,7 @@ static int track_init(const char *dir) {
     }
     return 0;
 }
-static void update_tiles(float cx, float cy, float *cz) {
+static void update_tiles(float cx, float cy, float *cz, float *ang) {
     static int hinit = 0;
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
     int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
@@ -112,7 +112,21 @@ static void update_tiles(float cx, float cy, float *cz) {
                 if (d < bd) { bd = d; bz = p->v[q].z; found = 1; }
             }
         }
-        if (found) { *cz = bz + 1.0f; hinit = 1; }
+        if (found) {
+            *cz = bz + 1.0f; hinit = 1;
+            int bins[16] = {0};
+            float rr = 2.0f * TT * TSC;
+            for (int s2 = 0; s2 < MAXS; s2++) if (sls[s2].e >= 0) for (unsigned int k = 0; k < sls[s2].np; k++)
+                for (unsigned int q = 0; q < sls[s2].p[k].nv; q++) {
+                    float dx = sls[s2].p[k].v[q].x - cx, dy = sls[s2].p[k].v[q].y - cy, d2 = dx * dx + dy * dy;
+                    if (d2 < 1.0f || d2 > rr * rr) continue;
+                    int b = (int)floorf((atan2f(dx, dy) + GU_PI) / (GU_PI / 8.0f));
+                    bins[(b % 16 + 16) % 16]++;
+                }
+            int bb = 0, bs = -1;
+            for (int b = 0; b < 16; b++) { int t = bins[(b + 15) % 16] + bins[b] + bins[(b + 1) % 16]; if (t > bs) { bs = t; bb = b; } }
+            *ang = -GU_PI + (bb + 0.5f) * (GU_PI / 8.0f);
+        }
     }
 }
 static void draw_tiles(float cx, float cy, float ang) {
@@ -248,14 +262,14 @@ int main(int argc, char **argv) {
     SceCtrlData pad;
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    float ang = 0.0f, dist = 7.5f, pit = trk ? 0.45f : 0.8f;
+    float ang = 0.0f, dist = 7.5f, pit = trk ? 0.15f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
     unsigned int prevb = 0;
 
     for (;;) {
         sceCtrlPeekBufferPositive(&pad, 1);
-        if (trk) update_tiles(cx, cy, &cz);
+        if (trk) update_tiles(cx, cy, &cz, &ang);
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
