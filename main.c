@@ -117,17 +117,28 @@ static void update_tiles(float cx, float cy, float *cz) {
 }
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
-    sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
-    sceGuModelColor(0x00000000, 0xffb0b0b0, 0xffb0b0b0, 0xffffffff);
-    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
+    int order[MAXS]; float dd[MAXS]; int n = 0;
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].e < 0) continue;
         TEnt *t = &tle[sls[s].e];
         float dx = ((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx;
         float dy = ((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
         if (dx * fx + dy * fy < -0.71f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
-        for (unsigned int k = 0; k < sls[s].np; k++) {
-            Part *p = &sls[s].p[k];
+        int j = n++;
+        while (j > 0 && dd[j - 1] > dx * dx + dy * dy) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
+        dd[j] = dx * dx + dy * dy; order[j] = s;
+    }
+    sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
+    int budget = 36000;
+    for (int q = 0; q < n; q++) {
+        Slot *sl = &sls[order[q]];
+        int ntri = 0;
+        for (unsigned int k = 0; k < sl->np; k++) ntri += sl->p[k].ni / 3;
+        if (q > 0 && ntri > budget) break;
+        budget -= ntri;
+        for (unsigned int k = 0; k < sl->np; k++) {
+            Part *p = &sl->p[k];
             if (!p->v || !p->i) continue;
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
         }
