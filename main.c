@@ -8,6 +8,7 @@
 #include <string.h>
 
 PSP_MODULE_INFO("MWVIEW", 0, 1, 0);
+PSP_HEAP_SIZE_KB(-1024);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define BUF_W 512
@@ -86,6 +87,7 @@ static int track_init(const char *dir) {
     }
     return 0;
 }
+static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tfail[e]; return n; }
 static int hinit = 0;
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
@@ -286,7 +288,7 @@ int main(int argc, char **argv) {
         if (pit > 1.5f) pit = 1.5f;
 
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(ok ? 0xff2a1f1c : 0xff0000ff);
+        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xff2a1f1c) : 0xff0000ff);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
