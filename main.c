@@ -144,7 +144,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         while (j > 0 && dd[j - 1] > dx * dx + dy * dy) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
         dd[j] = dx * dx + dy * dy; order[j] = s;
     }
-    sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
+    sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int budget = 36000;
     for (int q = 0; q < n; q++) {
