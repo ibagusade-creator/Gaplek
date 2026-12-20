@@ -148,12 +148,12 @@ static void draw_tiles(float cx, float cy, float ang) {
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-    int budget = 36000;
+    int budget = 48000;
     for (int q = 0; q < n; q++) {
         Slot *sl = &sls[order[q]];
         int ntri = 0;
         for (unsigned int k = 0; k < sl->np; k++) ntri += sl->p[k].ni / 3;
-        if (q > 0 && ntri > budget) break;
+        if (q > 0 && ntri > budget) continue;
         budget -= ntri;
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
