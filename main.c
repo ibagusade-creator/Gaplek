@@ -25,14 +25,14 @@ static unsigned int np = 0, nt = 0;
 
 #include <math.h>
 #include <stdlib.h>
-#define MAXS 16
+#define MAXS 64
 #define SPD 0.02f
-typedef struct { char nm[32]; int tx, ty; } TEnt;
+typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
 typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
 typedef struct { int e; unsigned int np; TPart p[32]; } Slot;
-static TEnt tle[400];
-static char tfail[400];
+static TEnt tle[700];
+static char tfail[700];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
 static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0;
 static char tdir[256];
@@ -73,12 +73,25 @@ static int track_init(const char *dir) {
         if (fscanf(f, "C %f %f %f SC %f T %f txmin %d tymin %d", &TC[0], &TC[1], &TC[2], &TSC, &TT, &TX0, &TY0) != 7) { fclose(f); continue; }
         int best = -1, bn = -1, tx, ty, ntr, by; char nm[40];
         ntle = 0;
-        while (ntle < 400 && fscanf(f, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
-            strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty;
+        while (ntle < 700 && fscanf(f, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
+            strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty; tle[ntle].lv = 0; tle[ntle].nt = ntr;
             if (ntr > bn) { bn = ntr; best = ntle; }
             ntle++;
         }
         fclose(f);
+        snprintf(pth, sizeof pth, "%slod.txt", tdir);
+        FILE *g = fopen(pth, "r");
+        if (g) {
+            char lh[64];
+            if (fgets(lh, sizeof lh, g)) {
+                while (ntle < 700 && fscanf(g, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
+                    strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty;
+                    tle[ntle].lv = nm[0] == 'a' ? 1 : nm[0] == 'b' ? 2 : 3; tle[ntle].nt = ntr;
+                    ntle++;
+                }
+            }
+            fclose(g);
+        }
         if (!ntle) continue;
         for (int i = 0; i < MAXS; i++) { sls[i].e = -1; sls[i].np = 0; }
         gcx = ((tle[best].tx + TX0 + 0.5f) * TT - TC[0]) * TSC;
@@ -90,20 +103,25 @@ static int track_init(const char *dir) {
 static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tfail[e]; return n; }
 static int hinit = 0;
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
+    static const int LW[4] = { 1, 3, 7, 20 };
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
     int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
     for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
         TEnt *t = &tle[sls[s].e];
-        if (abs(t->tx - ctx) > 1 || abs(t->ty - cty) > 1) free_slot(&sls[s]);
+        int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
+        if (r > 3 || t->lv != r) free_slot(&sls[s]);
     }
     int loads = 0, pend = 0;
-    for (int e = 0; e < ntle; e++) {
-        if (tfail[e] || abs(tle[e].tx - ctx) > 1 || abs(tle[e].ty - cty) > 1) continue;
+    for (int r = 0; r <= 3; r++) for (int e = 0; e < ntle; e++) {
+        TEnt *t = &tle[e];
+        if (tfail[e] || t->lv != r) continue;
+        int dx = abs(t->tx - ctx), dy = abs(t->ty - cty);
+        if ((dx > dy ? dx : dy) != r) continue;
         int have = 0, fr = -1;
         for (int s = 0; s < MAXS; s++) { if (sls[s].e == e) have = 1; if (sls[s].e < 0 && fr < 0) fr = s; }
         if (have) continue;
-        if (fr < 0 || loads >= 2) { pend++; continue; }
-        char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, tle[e].nm);
+        if (fr < 0 || loads >= 2) { if (r <= 1) pend++; continue; }
+        char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, t->nm);
         if (load_tile(pth, &sls[fr])) sls[fr].e = e; else tfail[e] = 1;
         loads++;
     }
@@ -120,13 +138,16 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
             *cz = bz + 0.15f; hinit = 1;
             int bins[16] = {0};
             float rr = 2.0f * TT * TSC;
-            for (int s2 = 0; s2 < MAXS; s2++) if (sls[s2].e >= 0) for (unsigned int k = 0; k < sls[s2].np; k++)
-                for (unsigned int q = 0; q < sls[s2].p[k].nv; q++) {
-                    float dx = sls[s2].p[k].v[q].x - cx, dy = sls[s2].p[k].v[q].y - cy, d2 = dx * dx + dy * dy;
-                    if (d2 < 1.0f || d2 > rr * rr) continue;
-                    int b = (int)floorf((atan2f(dx, dy) + GU_PI) / (GU_PI / 8.0f));
-                    bins[(b % 16 + 16) % 16]++;
-                }
+            for (int s2 = 0; s2 < MAXS; s2++) if (sls[s2].e >= 0) {
+                int w = LW[tle[sls[s2].e].lv];
+                for (unsigned int k = 0; k < sls[s2].np; k++)
+                    for (unsigned int q = 0; q < sls[s2].p[k].nv; q++) {
+                        float dx = sls[s2].p[k].v[q].x - cx, dy = sls[s2].p[k].v[q].y - cy, d2 = dx * dx + dy * dy;
+                        if (d2 < 1.0f || d2 > rr * rr) continue;
+                        int b = (int)floorf((atan2f(dx, dy) + GU_PI) / (GU_PI / 8.0f));
+                        bins[(b % 16 + 16) % 16] += w;
+                    }
+            }
             int bb = 0, bs = -1;
             for (int b = 0; b < 16; b++) { int t = bins[(b + 15) % 16] + bins[b] + bins[(b + 1) % 16]; if (t > bs) { bs = t; bb = b; } }
             *ang = -GU_PI + (bb + 0.5f) * (GU_PI / 8.0f);
