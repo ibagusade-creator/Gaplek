@@ -25,7 +25,7 @@ static unsigned int np = 0, nt = 0;
 
 #include <math.h>
 #include <stdlib.h>
-#define MAXS 64
+#define MAXS 128
 #define SPD 0.02f
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
@@ -109,21 +109,21 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
     for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
         TEnt *t = &tle[sls[s].e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
-        if (r > 3 || t->lv != r) free_slot(&sls[s]);
+        if (r > 3 || (t->lv != r && t->lv != 3)) free_slot(&sls[s]);
     }
-    int loads = 0, pend = 0;
-    for (int r = 0; r <= 3; r++) for (int e = 0; e < ntle; e++) {
+    int loads = 0, cl = 0, pend = 0;
+    for (int ps = 0; ps < 4; ps++) for (int e = 0; e < ntle; e++) {
         TEnt *t = &tle[e];
-        if (tfail[e] || t->lv != r) continue;
-        int dx = abs(t->tx - ctx), dy = abs(t->ty - cty);
-        if ((dx > dy ? dx : dy) != r) continue;
+        int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
+        if (tfail[e] || r > 3) continue;
+        if (ps == 0 ? t->lv != 3 : (r != ps - 1 || t->lv != r)) continue;
         int have = 0, fr = -1;
         for (int s = 0; s < MAXS; s++) { if (sls[s].e == e) have = 1; if (sls[s].e < 0 && fr < 0) fr = s; }
         if (have) continue;
-        if (fr < 0 || loads >= 2) { if (r <= 1) pend++; continue; }
+        if (fr < 0 || (ps ? loads >= 2 : cl >= 4)) { if (r <= 1) pend++; continue; }
         char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, t->nm);
         if (load_tile(pth, &sls[fr])) sls[fr].e = e; else tfail[e] = 1;
-        loads++;
+        if (ps) loads++; else cl++;
     }
     if (!hinit && pend == 0) {
         float bd = 1e30f, bz = 0; int found = 0;
@@ -154,6 +154,11 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         }
     }
 }
+static int slot_tri(const Slot *s) {
+    int n = 0;
+    for (unsigned int k = 0; k < s->np; k++) n += s->p[k].ni / 3;
+    return n;
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -169,13 +174,25 @@ static void draw_tiles(float cx, float cy, float ang) {
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-    int budget = 48000;
+    int extra = 48000, m[MAXS], first = 1;
     for (int q = 0; q < n; q++) {
+        TEnt *t = &tle[sls[order[q]].e];
+        m[q] = -1;
+        for (int j = 0; j < n; j++) {
+            TEnt *u = &tle[sls[order[j]].e];
+            if (u->tx == t->tx && u->ty == t->ty && u->lv != t->lv) m[q] = order[j];
+        }
+        if (t->lv == 3 && m[q] >= 0) m[q] = -2;
+        else if (m[q] >= 0) extra -= slot_tri(&sls[m[q]]);
+    }
+    for (int q = 0; q < n; q++) {
+        if (m[q] == -2) continue;
         Slot *sl = &sls[order[q]];
-        int ntri = 0;
-        for (unsigned int k = 0; k < sl->np; k++) ntri += sl->p[k].ni / 3;
-        if (q > 0 && ntri > budget) continue;
-        budget -= ntri;
+        int beda = slot_tri(sl) - (m[q] >= 0 ? slot_tri(&sls[m[q]]) : 0);
+        if (first || beda <= extra) extra -= beda;
+        else if (m[q] >= 0) sl = &sls[m[q]];
+        else continue;
+        first = 0;
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
