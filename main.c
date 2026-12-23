@@ -458,7 +458,7 @@ int main(int argc, char **argv) {
         if (trk && ++st_n == 60) {
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri); fclose(lf); }
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang); fclose(lf); }
             st_n = a_muat = a_gambar = a_gpu = 0;
         }
         sceDisplayWaitVblankStart();
