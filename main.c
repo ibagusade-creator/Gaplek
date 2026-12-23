@@ -129,8 +129,8 @@ static int track_init(const char *dir) {
         if (!ntle) continue;
         load_city(c[a]);
         for (int i = 0; i < MAXS; i++) { sls[i].e = -1; sls[i].np = 0; }
-        gcx = ((tle[best].tx + TX0 + 0.5f) * TT - TC[0]) * TSC;
-        gcy = ((tle[best].ty + TY0 + 0.5f) * TT - TC[1]) * TSC;
+        gcx = (812.0f - TC[0]) * TSC;
+        gcy = (3742.0f - TC[1]) * TSC;
         return 1;
     }
     return 0;
@@ -373,6 +373,7 @@ int main(int argc, char **argv) {
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
         a_muat += sceKernelGetSystemTimeLow() - t0;
+        { static int sp = 0; if (trk && hinit && !sp) { sp = 1; ang = 4.14f; cz = (202.0f - TC[2]) * TSC; } }
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
