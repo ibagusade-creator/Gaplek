@@ -1,3 +1,4 @@
+#include <psppower.h>
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
@@ -213,7 +214,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-    int extra = 48000, m[MAXS], first = 1, penuh = 0;
+    int extra = 40000, m[MAXS], first = 1, penuh = 0;
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
@@ -314,6 +315,7 @@ static int load_tex(const char *path) {
 }
 
 int main(int argc, char **argv) {
+    scePowerSetClockFrequency(333, 333, 166);
     int t = sceKernelCreateThread("cb", cb_thread, 0x11, 0xFA0, 0, 0);
     if (t >= 0) sceKernelStartThread(t, 0, 0);
 
