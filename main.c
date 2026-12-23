@@ -137,6 +137,7 @@ static int track_init(const char *dir) {
 static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tfail[e]; return n; }
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
+static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
     static const int LW[4] = { 1, 3, 7, 20 };
@@ -240,6 +241,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
+            st_draw++; st_tri += p->ni / 3;
             CTex *tx = cari_tex(sl->tid[k]);
             if (tx) {
                 sceGuEnable(GU_TEXTURE_2D);
@@ -366,7 +368,9 @@ int main(int argc, char **argv) {
 
     for (;;) {
         sceCtrlPeekBufferPositive(&pad, 1);
+        unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
+        a_muat += sceKernelGetSystemTimeLow() - t0;
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
@@ -426,7 +430,9 @@ int main(int argc, char **argv) {
         }
         sceGumUpdateMatrix();
 
+        st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) draw_tiles(cx, cy, ang);
+        a_gambar += sceKernelGetSystemTimeLow() - t0;
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
             if (ti >= 0 && ti < (int)nt) {
@@ -446,7 +452,15 @@ int main(int argc, char **argv) {
         }
 
         sceGuFinish();
+        t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
+        a_gpu += sceKernelGetSystemTimeLow() - t0;
+        if (trk && ++st_n == 60) {
+            char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
+            FILE *lf = fopen(lp, "a");
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri); fclose(lf); }
+            st_n = a_muat = a_gambar = a_gpu = 0;
+        }
         sceDisplayWaitVblankStart();
         sceGuSwapBuffers();
     }
