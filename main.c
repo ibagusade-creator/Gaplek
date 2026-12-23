@@ -233,8 +233,8 @@ static void draw_tiles(float cx, float cy, float ang) {
             CTex *tx = cari_tex(sl->tid[k]);
             if (tx) {
                 sceGuEnable(GU_TEXTURE_2D);
-                sceGuEnable(GU_ALPHA_TEST);
-                sceGuTexMode(tx->f == 34 ? GU_PSM_DXT1 : GU_PSM_DXT3, 0, 0, 0);
+                if (tx->f >> 8) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
+                sceGuTexMode((tx->f & 255) == 34 ? GU_PSM_DXT1 : GU_PSM_DXT3, 0, 0, 0);
                 sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
                 sceGuTexImage(0, tx->w, tx->ht, tx->w, tx->px);
             } else {
