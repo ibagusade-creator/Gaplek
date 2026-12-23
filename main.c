@@ -212,7 +212,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-    int extra = 48000, m[MAXS], first = 1;
+    int extra = 48000, m[MAXS], first = 1, penuh = 0;
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
@@ -229,7 +229,10 @@ static void draw_tiles(float cx, float cy, float ang) {
         Slot *sl = &sls[order[q]];
         int beda = slot_tri(sl) - (m[q] >= 0 ? slot_tri(&sls[m[q]]) : 0);
         if (m[q] != -3) {
-            if (first || beda <= extra) extra -= beda;
+            TEnt *te = &tle[sl->e];
+            float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
+            int boleh = te->lv != 0 || (penuh < 4 && ex * fx + ey * fy > -0.5f * tw);
+            if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
             else if (m[q] >= 0) sl = &sls[m[q]];
             else continue;
             first = 0;
