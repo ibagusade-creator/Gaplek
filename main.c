@@ -25,14 +25,14 @@ static unsigned int np = 0, nt = 0;
 
 #include <math.h>
 #include <stdlib.h>
-#define MAXS 128
+#define MAXS 256
 #define SPD 0.02f
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
 typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
 typedef struct { int e; unsigned int np; TPart p[256]; unsigned int tid[256]; } Slot;
-static TEnt tle[700];
-static char tfail[700];
+static TEnt tle[3000];
+static char tfail[3000];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
 static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0;
 static char tdir[256];
@@ -106,7 +106,7 @@ static int track_init(const char *dir) {
         if (fscanf(f, "C %f %f %f SC %f T %f txmin %d tymin %d", &TC[0], &TC[1], &TC[2], &TSC, &TT, &TX0, &TY0) != 7) { fclose(f); continue; }
         int best = -1, bn = -1, tx, ty, ntr, by; char nm[40];
         ntle = 0;
-        while (ntle < 700 && fscanf(f, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
+        while (ntle < 3000 && fscanf(f, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
             strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty; tle[ntle].lv = 0; tle[ntle].nt = ntr;
             if (ntr > bn) { bn = ntr; best = ntle; }
             ntle++;
@@ -117,7 +117,7 @@ static int track_init(const char *dir) {
         if (g) {
             char lh[64];
             if (fgets(lh, sizeof lh, g)) {
-                while (ntle < 700 && fscanf(g, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
+                while (ntle < 3000 && fscanf(g, "%31s %d %d %d %d", nm, &tx, &ty, &ntr, &by) == 5) {
                     strcpy(tle[ntle].nm, nm); tle[ntle].tx = tx; tle[ntle].ty = ty;
                     tle[ntle].lv = nm[0] == 'a' ? 1 : nm[0] == 'b' ? 2 : 3; tle[ntle].nt = ntr;
                     ntle++;
@@ -136,6 +136,8 @@ static int track_init(const char *dir) {
 }
 static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tfail[e]; return n; }
 static int hinit = 0;
+// tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
+static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
     static const int LW[4] = { 1, 3, 7, 20 };
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
@@ -143,18 +145,18 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
     for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
         TEnt *t = &tle[sls[s].e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
-        if (r > 3 || (t->lv != r && t->lv != 3)) free_slot(&sls[s]);
+        if (r > 6 || (t->lv != LR[r] && t->lv != 3)) free_slot(&sls[s]);
     }
     int loads = 0, cl = 0, pend = 0;
-    for (int ps = 0; ps < 4; ps++) for (int e = 0; e < ntle; e++) {
+    for (int ps = 0; ps < 8; ps++) for (int e = 0; e < ntle; e++) {
         TEnt *t = &tle[e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
-        if (tfail[e] || r > 3) continue;
-        if (ps == 0 ? t->lv != 3 : (r != ps - 1 || t->lv != r)) continue;
+        if (tfail[e] || r > 6) continue;
+        if (ps == 0 ? t->lv != 3 : (r != ps - 1 || t->lv == 3 || t->lv != LR[r])) continue;
         int have = 0, fr = -1;
         for (int s = 0; s < MAXS; s++) { if (sls[s].e == e) have = 1; if (sls[s].e < 0 && fr < 0) fr = s; }
         if (have) continue;
-        if (fr < 0 || (ps ? loads >= 2 : cl >= 4)) { if (r <= 1) pend++; continue; }
+        if (fr < 0 || (ps ? loads >= 3 : cl >= 4)) { if (r <= 1) pend++; continue; }
         char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, t->nm);
         if (load_tile(pth, &sls[fr])) sls[fr].e = e; else tfail[e] = 1;
         if (ps) loads++; else cl++;
@@ -202,6 +204,8 @@ static void draw_tiles(float cx, float cy, float ang) {
         float dx = ((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx;
         float dy = ((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
         if (dx * fx + dy * fy < -0.71f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
+        // buang tile jauh di samping pandangan
+        if (fabsf(dx * fy - dy * fx) > dx * fx + dy * fy + 1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         int j = n++;
         while (j > 0 && dd[j - 1] > dx * dx + dy * dy) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
         dd[j] = dx * dx + dy * dy; order[j] = s;
@@ -218,15 +222,18 @@ static void draw_tiles(float cx, float cy, float ang) {
         }
         if (t->lv == 3 && m[q] >= 0) m[q] = -2;
         else if (m[q] >= 0) extra -= slot_tri(&sls[m[q]]);
+        else if (t->lv == 3) { extra -= slot_tri(&sls[order[q]]); m[q] = -3; }
     }
     for (int q = 0; q < n; q++) {
         if (m[q] == -2) continue;
         Slot *sl = &sls[order[q]];
         int beda = slot_tri(sl) - (m[q] >= 0 ? slot_tri(&sls[m[q]]) : 0);
-        if (first || beda <= extra) extra -= beda;
-        else if (m[q] >= 0) sl = &sls[m[q]];
-        else continue;
-        first = 0;
+        if (m[q] != -3) {
+            if (first || beda <= extra) extra -= beda;
+            else if (m[q] >= 0) sl = &sls[m[q]];
+            else continue;
+            first = 0;
+        }
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
