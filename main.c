@@ -391,6 +391,22 @@ static int moncong(float x, float y, float z, float ang, float arah, float jauh)
     return m;
 }
 
+static float jarak(float x, float y, float z, float fx, float fy, float maks) {
+    if (!tabrak(x, y, z, fx * maks, fy * maks, 0.0f, 0.0f)) return -1.0f;
+    float lo = 0.0f, hi = maks;
+    for (int i = 0; i < 7; i++) {
+        float t = (lo + hi) * 0.5f;
+        if (tabrak(x, y, z, fx * t, fy * t, 0.0f, 0.0f)) hi = t; else lo = t;
+    }
+    return hi;
+}
+
+static int lurus(float x, float y, float z, float ang, float arah, float jauh) {
+    float fx = sinf(ang) * arah, fy = cosf(ang) * arah, rx = cosf(ang) * 0.6f * TSC, ry = -sinf(ang) * 0.6f * TSC;
+    float l = jarak(x - rx, y - ry, z, fx, fy, jauh * 2.0f), r = jarak(x + rx, y + ry, z, fx, fy, jauh * 2.0f);
+    return l >= 0.0f && r >= 0.0f && fabsf(l - r) < 0.47f * 1.2f * TSC;
+}
+
 typedef struct { unsigned int m; float mt[9], p[3], r, z0, z1; } BRec;
 typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, kls; } Benda;
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
@@ -650,7 +666,7 @@ int main(int argc, char **argv) {
                 int kn = moncong(cx, cy, kz + 0.7f * TSC, ang, arah, jauh);
                 if (kn) {
                     int bebas = 0;
-                    if (kn != 5 && kn != 7) {
+                    if (kn != 5 && kn != 7 && !lurus(cx, cy, kz + 0.7f * TSC, ang, arah, jauh)) {
                         static const float D[4] = { 0.05f, 0.12f, 0.22f, 0.35f };
                         float s0 = (kn & 4) ? -arah : arah;
                         for (int n = 0; n < 4 && !bebas; n++)
