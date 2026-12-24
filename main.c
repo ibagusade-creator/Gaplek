@@ -76,6 +76,16 @@ static CTex *cari_tex(unsigned int h) {
     return NULL;
 }
 static volatile int gagal_mem = 0;
+static void baca(void *p, unsigned int n, FILE *f) {
+    static unsigned int jml = 0;
+    unsigned char *d = (unsigned char *)p;
+    while (n) {
+        unsigned int c = n > 16384 - jml ? 16384 - jml : n;
+        if (fread(d, 1, c, f) != c) return;
+        d += c; n -= c; jml += c;
+        if (jml >= 16384) { jml = 0; sceKernelDelayThread(4000); }
+    }
+}
 static int load_tile(const char *path, Slot *s) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -89,8 +99,8 @@ static int load_tile(const char *path, Slot *s) {
         s->p[k].v = (TVtx *)memalign(16, s->p[k].nv * sizeof(TVtx));
         s->p[k].i = (unsigned short *)memalign(16, s->p[k].ni * 2);
         if (!s->p[k].v || !s->p[k].i) { gagal_mem = 1; fclose(f); free_slot(s); return 0; }
-        fread(s->p[k].v, sizeof(TVtx), s->p[k].nv, f);
-        fread(s->p[k].i, 2, s->p[k].ni, f);
+        baca(s->p[k].v, s->p[k].nv * sizeof(TVtx), f);
+        baca(s->p[k].i, s->p[k].ni * 2, f);
         sceKernelDcacheWritebackRange(s->p[k].v, s->p[k].nv * sizeof(TVtx));
         sceKernelDcacheWritebackRange(s->p[k].i, s->p[k].ni * 2);
     }
@@ -168,7 +178,7 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
     int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
     if (lsema < 0) {
         lsema = sceKernelCreateSema("muat", 0, 0, MAXS, NULL);
-        SceUID th = sceKernelCreateThread("muat", loader_thread, 0x18, 0x8000, PSP_THREAD_ATTR_USER, NULL);
+        SceUID th = sceKernelCreateThread("muat", loader_thread, 0x30, 0x8000, PSP_THREAD_ATTR_USER, NULL);
         if (th >= 0) sceKernelStartThread(th, 0, NULL);
     }
     for (int s = 0; s < MAXS; s++) {
