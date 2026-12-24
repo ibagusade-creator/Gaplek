@@ -2,6 +2,7 @@ import csv,re,struct,os,shutil,collections,zipfile
 import numpy as np
 E=os.path.expanduser
 T=250.0;SC=0.05;CAP=12000
+BENDA='^XO_(TRAFFICCONE|ROADSIGN|PHONE|BUSSHELTER|PARKBENCH|PARKINGBOOTH|PARKINGMETER|HYDRANT|NEWSPAPER|GARBAGE|TRASHCAN|CRASHBARREL|WATERBARREL|OILBARREL|BARREL|BOLLARD|TOLLBOOTH|DONUT|SIGNHARDHAT|SIGNBLOCK|BEACHSCAFFOLD|ROSEWATERTOWER|IF_WATERTOWER|CAMPUS_BREAKDOOR|CT_CAMPUSSMACKTREE)|^XS_(SCAFFOLD|STOPSIGN)|SAPLING|SMACK'
 URUT={'TRN':0,'XB':1,'XW':2,'XT':3,'XS':4,'XO':5}
 def kids(D,s,e):
     while s+8<=e:
@@ -86,7 +87,7 @@ def buat(A,sec,models,OUT,ada):
             hs=struct.unpack_from('<3I',O,72*k+28)
             if hs[0] not in M or hs[0] in jalan: continue
             kat=M[hs[0]][0].split('_')[0]
-            if kat not in URUT or 'TRACKBARRIER' in M[hs[0]][0]: continue
+            if kat not in URUT or 'TRACKBARRIER' in M[hs[0]][0] or re.search(BENDA,M[hs[0]][0]): continue
             bb=struct.unpack_from('<6f',t);key=(hs[0],t[:24],t[32:44])
             dim=max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])
             if key in seen or (kat=='XO' and dim<6): continue

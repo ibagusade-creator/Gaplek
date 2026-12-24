@@ -379,6 +379,116 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
     return 0;
 }
 
+typedef struct { unsigned int m; float mt[9], p[3], r, z0, z1; } BRec;
+typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena; } Benda;
+typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
+static BMod *bm; static Benda *bd; static unsigned int nbm = 0, nbd = 0;
+static int besar(const BRec *a) { return a->r > 2.5f * TSC || a->z1 - a->z0 > 6.0f * TSC; }
+static void tegak(Benda *b) { b->x = b->a.p[0]; b->y = b->a.p[1]; b->z = b->a.p[2]; b->tum = b->yaw = 0.0f; b->kena = 0; b->hp = 0.0f; }
+static void muat_benda(void) {
+    char pth[300], mg[4]; unsigned int hd[2], h[3];
+    snprintf(pth, sizeof pth, "%sbenda.bin", tdir);
+    FILE *f = fopen(pth, "rb");
+    if (!f) return;
+    if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "MWBD", 4) || fread(hd, 4, 2, f) != 2 || hd[0] > 256 || hd[1] > 6000) { fclose(f); return; }
+    bm = (BMod *)calloc(hd[0], sizeof(BMod)); bd = (Benda *)calloc(hd[1], sizeof(Benda));
+    if (!bm || !bd) { fclose(f); return; }
+    for (unsigned int m = 0; m < hd[0]; m++) {
+        unsigned int np_ = 0;
+        if (fread(&np_, 4, 1, f) != 1 || np_ > 256) { fclose(f); return; }
+        bm[m].p = (TPart *)calloc(np_, sizeof(TPart)); bm[m].tid = (unsigned int *)calloc(np_, 4);
+        if (!bm[m].p || !bm[m].tid) { fclose(f); return; }
+        for (unsigned int k = 0; k < np_; k++) {
+            TPart *p = &bm[m].p[k];
+            if (fread(h, 4, 3, f) != 3) { fclose(f); return; }
+            p->nv = h[0]; p->ni = h[1]; bm[m].tid[k] = h[2];
+            p->v = (TVtx *)memalign(16, h[0] * sizeof(TVtx)); p->i = (unsigned short *)memalign(16, (h[1] + 1) * 2);
+            if (!p->v || !p->i || fread(p->v, sizeof(TVtx), h[0], f) != h[0] || fread(p->i, 2, h[1] + (h[1] & 1), f) != h[1] + (h[1] & 1)) { fclose(f); return; }
+        }
+        bm[m].np = np_;
+    }
+    nbm = hd[0];
+    for (unsigned int k = 0; k < hd[1]; k++) {
+        if (fread(&bd[nbd].a, sizeof(BRec), 1, f) != 1) break;
+        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); nbd++; }
+    }
+    fclose(f);
+    sceKernelDcacheWritebackAll();
+}
+static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
+    float fx = sinf(ang), fy = cosf(ang);
+    for (unsigned int k = 0; k < nbd; k++) {
+        Benda *b = &bd[k];
+        float dx = (b->x - cx) / TSC, dy = (b->y - cy) / TSC;
+        if (b->kena && (fabsf(dx) > 300.0f || fabsf(dy) > 300.0f)) { tegak(b); continue; }
+        if (b->kena == 0) {
+            if (fabsf(dx) > 8.0f || fabsf(dy) > 8.0f) continue;
+            if (b->z + b->a.z0 > kz + 1.5f * TSC || b->z + b->a.z1 < kz + 0.1f * TSC) continue;
+            float r = b->a.r / TSC; if (r > 1.2f) r = 1.2f;
+            float lon = dx * fx + dy * fy, lat = dx * fy - dy * fx, v = *laju;
+            if (fabsf(lon) > 2.4f + r || fabsf(lat) > 0.95f + r || fabsf(v) < 0.5f) continue;
+            float sisi = lat >= 0.0f ? 1.0f : -1.0f;
+            if (besar(&b->a)) {
+                float arah = v > 0.0f ? 1.0f : -1.0f;
+                b->kena = 2; b->wt = 0.4f; b->hp = b->a.z0; b->yaw = atan2f(fx * arah, -fy * arah);
+                *laju *= 0.65f;
+            } else {
+                b->kena = 1; b->hp = 0.5f * (b->a.z0 + b->a.z1);
+                b->vx = fx * v * 1.15f + fy * sisi * 3.0f; b->vy = fy * v * 1.15f - fx * sisi * 3.0f;
+                b->vz = 3.0f + fabsf(v) * 0.1f; b->wt = 4.0f + fabsf(v) * 0.15f; b->yaw = atan2f(b->vx, -b->vy);
+                *laju *= r < 0.5f ? 0.94f : 0.87f;
+            }
+        } else if (b->kena == 1) {
+            b->vz -= 9.8f / 60.0f;
+            b->x += b->vx / 60.0f * TSC; b->y += b->vy / 60.0f * TSC; b->z += b->vz / 60.0f * TSC;
+            b->tum += b->wt / 60.0f;
+            if (b->z < b->a.p[2] && b->vz < 0.0f) {
+                b->z = b->a.p[2]; b->vz *= -0.3f; b->vx *= 0.6f; b->vy *= 0.6f; b->wt *= 0.6f;
+                if (b->vz < 1.0f) {
+                    float setengah = 0.5f * (b->a.z1 - b->a.z0);
+                    b->kena = 3; b->tum = GU_PI / 2.0f;
+                    b->z = b->a.p[2] + b->a.z0 + (setengah < b->a.r ? setengah : b->a.r) - b->hp;
+                }
+            }
+        } else if (b->kena == 2) {
+            b->wt += 2.5f / 60.0f; b->tum += b->wt / 60.0f;
+            if (b->tum >= GU_PI / 2.0f) { b->tum = GU_PI / 2.0f; b->kena = 3; }
+        }
+    }
+}
+static void draw_benda(float cx, float cy, float ang, ScePspFVector3 mata) {
+    float fx = sinf(ang), fy = cosf(ang);
+    sceGuDisable(GU_LIGHTING);
+    for (unsigned int k = 0; k < nbd; k++) {
+        Benda *b = &bd[k];
+        float dx = b->x - cx, dy = b->y - cy, jauh = besar(&b->a) ? 20.0f : 7.5f;
+        if (fabsf(dx) > jauh || fabsf(dy) > jauh || dx * fx + dy * fy < -1.0f) continue;
+        const float *t = b->a.mt;
+        ScePspFMatrix4 mm = { { t[0], t[1], t[2], 0.0f }, { t[3], t[4], t[5], 0.0f }, { t[6], t[7], t[8], 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } };
+        ScePspFVector3 pos = { b->x - mata.x, b->y - mata.y, b->z - mata.z + b->hp }, turun = { 0.0f, 0.0f, -b->hp };
+        sceGumLoadIdentity();
+        sceGumTranslate(&pos);
+        if (b->kena) { sceGumRotateZ(b->yaw); sceGumRotateX(b->tum); sceGumRotateZ(-b->yaw); }
+        sceGumTranslate(&turun);
+        sceGumMultMatrix(&mm);
+        BMod *md = &bm[b->a.m];
+        for (unsigned int q = 0; q < md->np; q++) {
+            TPart *p = &md->p[q];
+            CTex *tx = cari_tex(md->tid[q]);
+            st_draw++; st_tri += p->ni / 3;
+            if (tx) {
+                sceGuEnable(GU_TEXTURE_2D);
+                if (tx->f >> 8) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
+                sceGuTexMode((tx->f & 255) == 34 ? GU_PSM_DXT1 : GU_PSM_DXT3, 0, 0, 0);
+                sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+                sceGuTexImage(0, tx->w, tx->ht, tx->w, tx->px);
+            } else { sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); }
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
+        }
+    }
+    sceGumLoadIdentity();
+}
+
 static int exit_cb(int a, int b, void *c) { sceKernelExitGame(); return 0; }
 static int cb_thread(SceSize args, void *argp) {
     int id = sceKernelCreateCallback("exit", exit_cb, NULL);
@@ -454,6 +564,7 @@ int main(int argc, char **argv) {
     if (!ok) { ok = load_car("ms0:/PSP/GAME/MWVIEW/car.bin"); if (ok) load_tex("ms0:/PSP/GAME/MWVIEW/tex.bin"); }
     if (!ok) { ok = load_car("car.bin"); if (ok) load_tex("tex.bin"); }
     if (track_init(dir)) { trk = 1; ok = 1; }
+    if (trk) muat_benda();
     if (trk && np) {
         float zm = 1e9f;
         for (unsigned int k = 0; k < np; k++) for (unsigned int q = 0; q < parts[k].nv; q++)
@@ -511,7 +622,7 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_SQUARE) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
         } else if (hinit && kz0) {
             float a = 0.0f;
-            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 11.0f * (1.0f - laju / 75.0f);
+            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 90.0f);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
             laju += a / 60.0f;
             if (a == 0.0f) { laju *= 0.992f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
@@ -574,6 +685,7 @@ int main(int argc, char **argv) {
                 if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 float tz = kz; tanah(cx, cy, &tz); kz += (tz - kz) * 0.3f;
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f;
+                gerak_benda(cx, cy, kz, ang, &laju);
             }
             ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + kh * TSC };
             ScePspFVector3 ce = { cx, cy, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
@@ -590,7 +702,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) draw_tiles(cx, cy, ca);
+        if (trk && hinit) { draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar;
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
