@@ -27,7 +27,7 @@ static unsigned int np = 0, nt = 0;
 #include <math.h>
 #include <stdlib.h>
 #define MAXS 256
-#define SPD 0.02f
+#define SPD 0.04f
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
 typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
@@ -504,7 +504,7 @@ int main(int argc, char **argv) {
             if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang); fclose(lf); }
             st_n = a_muat = a_gambar = a_gpu = 0;
         }
-        sceDisplayWaitVblankStart();
+        { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
     }
     return 0;
