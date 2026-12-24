@@ -425,7 +425,6 @@ int main(int argc, char **argv) {
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
         f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat;
-        { static int sp = 0; if (trk && hinit && !sp) { sp = 1; ang = 4.14f; cz = (202.0f - TC[2]) * TSC; } }
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
