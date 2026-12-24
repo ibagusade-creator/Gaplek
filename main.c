@@ -408,11 +408,43 @@ static int lurus(float x, float y, float z, float ang, float arah, float jauh) {
 }
 
 typedef struct { unsigned int m; float mt[9], p[3], r, z0, z1; } BRec;
-typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, kls; } Benda;
+typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, kls; float gx, gy, ux, uy, pj; } Benda;
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
 static BMod *bm; static Benda *bd; static unsigned int nbm = 0, nbd = 0;
 static int besar(const BRec *a) { return a->r > 2.5f * TSC || a->z1 - a->z0 > 6.0f * TSC; }
 static void tegak(Benda *b) { b->x = b->a.p[0]; b->y = b->a.p[1]; b->z = b->a.p[2]; b->tum = b->yaw = 0.0f; b->kena = 0; b->hp = 0.0f; }
+static void garis(Benda *b) {
+    const float *t = b->a.mt; BMod *md = &bm[b->a.m];
+    float sx = 0.0f, sy = 0.0f, xx = 0.0f, yy = 0.0f, xy = 0.0f, lo = 1e9f, hi = -1e9f; int n = 0;
+    for (int u = 0; u < 2; u++) {
+        float mx = n ? sx / n : 0.0f, my = n ? sy / n : 0.0f;
+        for (unsigned int q = 0; q < md->np; q++)
+            for (unsigned int i = 0; i < md->p[q].nv; i++) {
+                const float *v = (const float *)md->p[q].v + i * 6 + 3;
+                float x = v[0] * t[0] + v[1] * t[3] + v[2] * t[6], y = v[0] * t[1] + v[1] * t[4] + v[2] * t[7];
+                if (!u) { sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y; n++; }
+                else { float s = (x - mx) * b->ux + (y - my) * b->uy; if (s < lo) lo = s; if (s > hi) hi = s; }
+            }
+        if (!n) return;
+        if (!u) {
+            float a = 0.5f * atan2f(2.0f * (xy - sx * sy / n), (xx - sx * sx / n) - (yy - sy * sy / n));
+            b->ux = cosf(a); b->uy = sinf(a);
+        }
+    }
+    b->gx = b->a.p[0] + sx / n + b->ux * 0.5f * (lo + hi);
+    b->gy = b->a.p[1] + sy / n + b->uy * 0.5f * (lo + hi);
+    b->pj = 0.5f * (hi - lo);
+}
+
+static int kena_garis(const Benda *b, float cx, float cy, float fx, float fy) {
+    for (int i = 0; i <= 24; i++) {
+        float s = b->pj * (i / 12.0f - 1.0f);
+        float dx = (b->gx + b->ux * s - cx) / TSC, dy = (b->gy + b->uy * s - cy) / TSC;
+        if (fabsf(dx * fx + dy * fy) < 2.4f && fabsf(dx * fy - dy * fx) < 0.95f) return 1;
+    }
+    return 0;
+}
+
 static void muat_benda(void) {
     char pth[300], mg[4]; unsigned int hd[2], h[3];
     snprintf(pth, sizeof pth, "%sbenda.bin", tdir);
@@ -439,7 +471,7 @@ static void muat_benda(void) {
     for (unsigned int k = 0; k < hd[1]; k++) {
         if (fread(&bd[nbd].a, sizeof(BRec), 1, f) != 1) break;
         bd[nbd].kls = bd[nbd].a.m >> 16; bd[nbd].a.m &= 0xffff;
-        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); nbd++; }
+        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); if (bd[nbd].kls == 3) garis(&bd[nbd]); nbd++; }
     }
     fclose(f);
     sceKernelDcacheWritebackAll();
@@ -450,7 +482,16 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
         Benda *b = &bd[k];
         float dx = (b->x - cx) / TSC, dy = (b->y - cy) / TSC;
         if (b->kena && (fabsf(dx) > 300.0f || fabsf(dy) > 300.0f)) { tegak(b); continue; }
-        if (b->kena == 0) {
+        if (b->kena == 0 && b->kls == 3) {
+            float v = *laju;
+            if (fabsf(dx) > 12.0f || fabsf(dy) > 12.0f || fabsf(v) < 0.5f) continue;
+            if (b->z + b->a.z0 > kz + 1.5f * TSC || b->z + b->a.z1 < kz + 0.1f * TSC) continue;
+            if (!kena_garis(b, cx, cy, fx, fy)) continue;
+            float nx = -b->uy, ny = b->ux;
+            if ((nx * fx + ny * fy) * v < 0.0f) { nx = -nx; ny = -ny; }
+            b->kena = 2; b->wt = 1.2f; b->hp = b->a.z0; b->yaw = atan2f(nx, -ny);
+            *laju *= 0.95f;
+        } else if (b->kena == 0) {
             if (fabsf(dx) > 8.0f || fabsf(dy) > 8.0f) continue;
             if (b->z + b->a.z0 > kz + 1.5f * TSC || b->z + b->a.z1 < kz + 0.1f * TSC) continue;
             float r = b->a.r / TSC; if (r > 1.2f) r = 1.2f;
