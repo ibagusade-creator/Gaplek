@@ -27,7 +27,7 @@ static unsigned int np = 0, nt = 0;
 #include <math.h>
 #include <stdlib.h>
 #define MAXS 256
-#define SPD 0.04f
+#define SPD 0.02f
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
 typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
@@ -516,10 +516,10 @@ int main(int argc, char **argv) {
             if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
             st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
-        { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
+        { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 1); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
         { static unsigned int lalu = 0; unsigned int kini = sceKernelGetSystemTimeLow(), dt = kini - lalu;
-          if (lalu && trk) { if (dt > 38000) telat++; if (dt > mdt) { mdt = dt; mm = f_muat; mg = f_gambar; mp = f_gpu; mi = st_n; } }
+          if (lalu && trk) { if (dt > 21000) telat++; if (dt > mdt) { mdt = dt; mm = f_muat; mg = f_gambar; mp = f_gpu; mi = st_n; } }
           lalu = kini; }
     }
     return 0;
