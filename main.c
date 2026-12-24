@@ -91,10 +91,11 @@ static int load_tile(const char *path, Slot *s) {
         if (!s->p[k].v || !s->p[k].i) { gagal_mem = 1; fclose(f); free_slot(s); return 0; }
         fread(s->p[k].v, sizeof(TVtx), s->p[k].nv, f);
         fread(s->p[k].i, 2, s->p[k].ni, f);
+        sceKernelDcacheWritebackRange(s->p[k].v, s->p[k].nv * sizeof(TVtx));
+        sceKernelDcacheWritebackRange(s->p[k].i, s->p[k].ni * 2);
     }
     if (fread(s->tid, 4, n, f) != n) memset(s->tid, 0, sizeof s->tid);
     fclose(f);
-    sceKernelDcacheWritebackAll();
     return 1;
 }
 static int track_init(const char *dir) {
