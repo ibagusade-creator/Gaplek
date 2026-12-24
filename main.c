@@ -181,6 +181,8 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         SceUID th = sceKernelCreateThread("muat", loader_thread, 0x30, 0x8000, PSP_THREAD_ATTR_USER, NULL);
         if (th >= 0) sceKernelStartThread(th, 0, NULL);
     }
+    static int lx, ly, diam = 0;
+    if (diam && hinit && ctx == lx && cty == ly) return;
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].job == 2) { sls[s].e = sls[s].je; sls[s].job = 0; }
         else if (sls[s].job == 3) { tfail[sls[s].je] = 1; sls[s].job = 0; }
@@ -215,6 +217,7 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         sls[fr].je = e; sls[fr].job = 1; fly++;
         sceKernelSignalSema(lsema, 1);
     }
+    diam = (fly == 0); lx = ctx; ly = cty;
     if (!hinit && pend == 0) {
         float bd = 1e30f, bz = 0; int found = 0;
         for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) for (unsigned int k = 0; k < sls[s].np; k++) {
