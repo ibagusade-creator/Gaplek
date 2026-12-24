@@ -382,6 +382,15 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
     return 0;
 }
 
+static int moncong(float x, float y, float z, float ang, float arah, float jauh) {
+    float fx = sinf(ang) * arah, fy = cosf(ang) * arah, rx = cosf(ang) * 0.9f * TSC, ry = -sinf(ang) * 0.9f * TSC, p = jauh - 0.5f * TSC;
+    int m = 0;
+    if (tabrak(x - rx, y - ry, z, fx * p, fy * p, 0.0f, 0.0f)) m |= 1;
+    if (tabrak(x, y, z, fx * jauh, fy * jauh, 0.0f, 0.0f)) m |= 2;
+    if (tabrak(x + rx, y + ry, z, fx * p, fy * p, 0.0f, 0.0f)) m |= 4;
+    return m;
+}
+
 typedef struct { unsigned int m; float mt[9], p[3], r, z0, z1; } BRec;
 typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, kls; } Benda;
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
@@ -628,18 +637,32 @@ int main(int argc, char **argv) {
             float a = 0.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 90.0f);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
-            laju += a / 60.0f;
-            if (a == 0.0f) { laju *= 0.992f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
+            laju += a / 30.0f;
+            if (a == 0.0f) { laju *= 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
             if (laju > 70.0f) laju = 70.0f;
             if (laju < -12.0f) laju = -12.0f;
-            float belok = 0.032f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
+            float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
             if (pad.Buttons & PSP_CTRL_LEFT) ang -= belok;
             if (pad.Buttons & PSP_CTRL_RIGHT) ang += belok;
             if (laju != 0.0f) {
-                float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 60.0f) * TSC;
+                float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
-                if (tabrak(cx, cy, kz + 0.7f * TSC, fx * arah * jauh, fy * arah * jauh, fy * 0.9f * TSC, -fx * 0.9f * TSC)) laju = 0.0f;
-                cx += fx * laju / 60.0f * TSC; cy += fy * laju / 60.0f * TSC;
+                int kn = moncong(cx, cy, kz + 0.7f * TSC, ang, arah, jauh);
+                if (kn) {
+                    int bebas = 0;
+                    if (kn != 5 && kn != 7) {
+                        static const float D[4] = { 0.05f, 0.12f, 0.22f, 0.35f };
+                        float s0 = (kn & 4) ? -arah : arah;
+                        for (int n = 0; n < 4 && !bebas; n++)
+                            for (int c = 0; c < (kn == 2 ? 2 : 1) && !bebas; c++) {
+                                float d = (c ? -s0 : s0) * D[n];
+                                if (!moncong(cx, cy, kz + 0.7f * TSC, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.2f : 0.5f); bebas = 1; }
+                            }
+                    }
+                    if (!bebas) laju = 0.0f;
+                    fx = sinf(ang); fy = cosf(ang);
+                }
+                cx += fx * laju / 30.0f * TSC; cy += fy * laju / 30.0f * TSC;
             }
         }
         { int ay = pad.Ly - 128; if (ay > 40 || ay < -40) kh -= 0.1f * ay / 128.0f; if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
@@ -689,7 +712,7 @@ int main(int argc, char **argv) {
                 if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 float tz = kz; tanah(cx, cy, &tz); kz += (tz - kz) * 0.3f;
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f;
-                gerak_benda(cx, cy, kz, ang, &laju);
+                { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
             }
             ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + kh * TSC };
             ScePspFVector3 ce = { cx, cy, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
@@ -744,7 +767,7 @@ int main(int argc, char **argv) {
             if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
             st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
-        { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 1); vl = sceDisplayGetVcount(); }
+        { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
         { static unsigned int lalu = 0; unsigned int kini = sceKernelGetSystemTimeLow(), dt = kini - lalu;
           if (lalu && trk) { if (dt > 21000) telat++; if (dt > mdt) { mdt = dt; mm = f_muat; mg = f_gambar; mp = f_gpu; mi = st_n; } }
