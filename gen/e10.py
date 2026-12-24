@@ -92,7 +92,7 @@ def buat(A,sec,models,OUT,ada):
             dim=max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])
             if key in seen or (kat=='XO' and dim<6): continue
             seen.add(key)
-            h=next(x for x in ((hs[0],) if kat=='XB' and dim>80 else (hs[2],hs[1],hs[0])) if x in M)
+            h=next(x for x in ((hs[0],) if kat=='XB' and (dim>80 or M[hs[0]][0].startswith('XB_CAMPUSINT')) else (hs[2],hs[1],hs[0])) if x in M)
             cand.append((URUT[kat],-dim,len(cand),(int((bb[0]+bb[3])/2//T),int((bb[1]+bb[4])/2//T)),h,t[32:62]))
     cand.sort();cache={}
     print('kandidat',len(cand),flush=True)
