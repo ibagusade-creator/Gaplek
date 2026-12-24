@@ -421,7 +421,7 @@ int main(int argc, char **argv) {
     unsigned int prevb = 0;
 
     for (;;) {
-        sceCtrlPeekBufferPositive(&pad, 1);
+        sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG); sceCtrlPeekBufferPositive(&pad, 1);
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
         f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat;
@@ -429,12 +429,12 @@ int main(int argc, char **argv) {
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
-        if (pad.Buttons & PSP_CTRL_UP) { dist -= 0.1f; cx += sinf(ang) * SPD; cy += cosf(ang) * SPD; }
-        if (pad.Buttons & PSP_CTRL_DOWN) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
-        if (pad.Buttons & PSP_CTRL_TRIANGLE) cz += SPD;
-        if (pad.Buttons & PSP_CTRL_CROSS) cz -= SPD;
-        if (pad.Buttons & PSP_CTRL_LTRIGGER) pit -= 0.03f;
-        if (pad.Buttons & PSP_CTRL_RTRIGGER) pit += 0.03f;
+        if (pad.Buttons & PSP_CTRL_CROSS) { dist -= 0.1f; cx += sinf(ang) * SPD; cy += cosf(ang) * SPD; }
+        if (pad.Buttons & PSP_CTRL_SQUARE) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
+        { int ay = pad.Ly - 128; if (ay > 40 || ay < -40) cz -= SPD * ay / 128.0f; }
+        
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) pit += 0.03f;
+        if (pad.Buttons & PSP_CTRL_RTRIGGER) pit -= 0.03f;
         prevb = pad.Buttons;
         if (pit < -1.5f) pit = -1.5f;
         if (pit > 1.5f) pit = 1.5f;
@@ -510,10 +510,10 @@ int main(int argc, char **argv) {
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
         f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
-        if (trk && ++st_n == 60) {
+        if (trk && ++st_n > 30 && (pad.Buttons & PSP_CTRL_SELECT)) {
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
             st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 1); vl = sceDisplayGetVcount(); }
