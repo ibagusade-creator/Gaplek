@@ -495,7 +495,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; int kz0 = 0; float laju = 0.0f, ca = 0.0f;
+    float kz = 0.0f, kh = 2.2f; int kz0 = 0; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -581,8 +581,11 @@ int main(int argc, char **argv) {
             sceGumLoadIdentity();
             sceGumMatrixMode(GU_VIEW);
             sceGumLoadIdentity();
-            sceGumLookAt(&ey, &ce, &up);
+            mata = ey;
+            ScePspFVector3 nol = { 0.0f, 0.0f, 0.0f }, arahk = { ce.x - ey.x, ce.y - ey.y, ce.z - ey.z }, geser = { -ey.x, -ey.y, -ey.z };
+            sceGumLookAt(&nol, &arahk, &up);
             sceGumMatrixMode(GU_MODEL);
+            sceGumTranslate(&geser);
         }
         sceGumUpdateMatrix();
 
@@ -592,7 +595,7 @@ int main(int argc, char **argv) {
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
             sceGuTexFunc(rep ? GU_TFX_REPLACE : GU_TFX_MODULATE, GU_TCC_RGBA);
-            ScePspFVector3 pm = { cx, cy, kz };
+            ScePspFVector3 pm = { cx - mata.x, cy - mata.y, kz - mata.z };
             sceGumLoadIdentity();
             sceGumTranslate(&pm);
             sceGumRotateZ(GU_PI / 2.0f - ang);
