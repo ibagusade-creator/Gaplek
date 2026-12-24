@@ -1,7 +1,7 @@
 # benda yang bisa ditabrak -> tiles/benda.bin
 import csv,re,struct,zipfile,os
 import numpy as np
-from e10 import E,SC,model,ids
+from e10 import E,SC,model,ids,BENDA
 K='^XO_(TRAFFICCONE|ROADSIGN|PHONE|BUSSHELTER|PARKBENCH|PARKINGBOOTH|PARKINGMETER|HYDRANT|NEWSPAPER|GARBAGE|TRASHCAN|CRASHBARREL|WATERBARREL|OILBARREL|BARREL|BOLLARD|TOLLBOOTH|DONUT|SIGNHARDHAT|SIGNBLOCK|BEACHSCAFFOLD|ROSEWATERTOWER|IF_WATERTOWER|CAMPUS_BREAKDOOR|CT_CAMPUSSMACKTREE)|^XS_(SCAFFOLD|STOPSIGN)|SAPLING|SMACK'
 base={}
 for l in open(E('~/mw_list.txt')):
@@ -26,7 +26,7 @@ while p<len(sec):
         key=(h,t[:24],t[32:44])
         if h not in M or key in seen: continue
         seen.add(key)
-        if not re.search(K,M[h][0]): continue
+        if not re.search(BENDA,M[h][0]): continue
         if h not in idx:
             off,ln=M[h][1:];ps=model(A[off:off+ln])[1]
             idx[h]=len(models) if ps else -1
@@ -35,7 +35,8 @@ while p<len(sec):
         pv=np.array(struct.unpack_from('<3f',t,32),np.float32)
         mt=np.array(struct.unpack_from('<9h',t,44),np.float32).reshape(3,3)/8192
         V=np.concatenate([W[:,3:6] for W,_,_ in models[idx[h]]])@mt
-        inst.append(struct.pack('<I15f',idx[h],*mt.ravel(),*((pv-Cc)*SC),
+        kls=2 if re.search('WATERBARREL|CRASHBARREL|TOLLBOOTH',M[h][0]) else 1 if re.search('GARBAGE|TRASHCAN',M[h][0]) else 0
+        inst.append(struct.pack('<I15f',idx[h]|(kls<<16),*mt.ravel(),*((pv-Cc)*SC),
             float(np.hypot(V[:,0],V[:,1]).max())*SC,float(V[:,2].min())*SC,float(V[:,2].max())*SC))
 tri=0
 with open(E('~/tiles/benda.bin'),'wb') as w:

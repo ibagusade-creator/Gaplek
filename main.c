@@ -383,7 +383,7 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
 }
 
 typedef struct { unsigned int m; float mt[9], p[3], r, z0, z1; } BRec;
-typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena; } Benda;
+typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, kls; } Benda;
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
 static BMod *bm; static Benda *bd; static unsigned int nbm = 0, nbd = 0;
 static int besar(const BRec *a) { return a->r > 2.5f * TSC || a->z1 - a->z0 > 6.0f * TSC; }
@@ -393,7 +393,7 @@ static void muat_benda(void) {
     snprintf(pth, sizeof pth, "%sbenda.bin", tdir);
     FILE *f = fopen(pth, "rb");
     if (!f) return;
-    if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "MWBD", 4) || fread(hd, 4, 2, f) != 2 || hd[0] > 256 || hd[1] > 6000) { fclose(f); return; }
+    if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "MWBD", 4) || fread(hd, 4, 2, f) != 2 || hd[0] > 256 || hd[1] > 20000) { fclose(f); return; }
     bm = (BMod *)calloc(hd[0], sizeof(BMod)); bd = (Benda *)calloc(hd[1], sizeof(Benda));
     if (!bm || !bd) { fclose(f); return; }
     for (unsigned int m = 0; m < hd[0]; m++) {
@@ -413,6 +413,7 @@ static void muat_benda(void) {
     nbm = hd[0];
     for (unsigned int k = 0; k < hd[1]; k++) {
         if (fread(&bd[nbd].a, sizeof(BRec), 1, f) != 1) break;
+        bd[nbd].kls = bd[nbd].a.m >> 16; bd[nbd].a.m &= 0xffff;
         if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); nbd++; }
     }
     fclose(f);
@@ -434,12 +435,12 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
             if (besar(&b->a)) {
                 float arah = v > 0.0f ? 1.0f : -1.0f;
                 b->kena = 2; b->wt = 0.4f; b->hp = b->a.z0; b->yaw = atan2f(fx * arah, -fy * arah);
-                *laju *= 0.65f;
+                *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
             } else {
                 b->kena = 1; b->hp = 0.5f * (b->a.z0 + b->a.z1);
                 b->vx = fx * v * 1.15f + fy * sisi * 3.0f; b->vy = fy * v * 1.15f - fx * sisi * 3.0f;
                 b->vz = 3.0f + fabsf(v) * 0.1f; b->wt = 4.0f + fabsf(v) * 0.15f; b->yaw = atan2f(b->vx, -b->vy);
-                *laju *= r < 0.5f ? 0.94f : 0.87f;
+                *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
             }
         } else if (b->kena == 1) {
             b->vz -= 9.8f / 60.0f;
