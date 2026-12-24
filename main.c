@@ -75,6 +75,7 @@ static CTex *cari_tex(unsigned int h) {
     }
     return NULL;
 }
+static volatile int gagal_mem = 0;
 static int load_tile(const char *path, Slot *s) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -87,7 +88,7 @@ static int load_tile(const char *path, Slot *s) {
     for (unsigned int k = 0; k < n; k++) {
         s->p[k].v = (TVtx *)memalign(16, s->p[k].nv * sizeof(TVtx));
         s->p[k].i = (unsigned short *)memalign(16, s->p[k].ni * 2);
-        if (!s->p[k].v || !s->p[k].i) { fclose(f); free_slot(s); return 0; }
+        if (!s->p[k].v || !s->p[k].i) { gagal_mem = 1; fclose(f); free_slot(s); return 0; }
         fread(s->p[k].v, sizeof(TVtx), s->p[k].nv, f);
         fread(s->p[k].i, 2, s->p[k].ni, f);
     }
@@ -146,7 +147,14 @@ static int loader_thread(SceSize args, void *argp) {
         sceKernelWaitSema(lsema, 1, NULL);
         for (int s = 0; s < MAXS; s++) if (sls[s].job == 1) {
             char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, tle[sls[s].je].nm);
-            sls[s].job = load_tile(pth, &sls[s]) ? 2 : 3;
+            gagal_mem = 0;
+            int hasil = load_tile(pth, &sls[s]);
+            if (!hasil) {
+                char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
+                FILE *lf = fopen(lp, "a");
+                if (lf) { fprintf(lf, "GAGAL %s mem %d pakai %d\n", tle[sls[s].je].nm, gagal_mem, (int)mallinfo().uordblks); fclose(lf); }
+            }
+            sls[s].job = hasil ? 2 : 3;
             break;
         }
     }
