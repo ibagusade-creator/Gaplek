@@ -7,4 +7,5 @@ LIBS = -lpspgum -lpspgu -lpsppower -lm
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = MW Viewer
 PSPSDK = $(shell psp-config --pspsdk-path)
+PSP_LARGE_MEMORY = 1
 include $(PSPSDK)/lib/build.mak
