@@ -140,6 +140,7 @@ static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tf
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
 static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n;
+static unsigned int f_muat, f_gambar, f_gpu, telat, mdt, mm, mg, mp, mi;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static SceUID lsema = -1;
 static int loader_thread(SceSize args, void *argp) {
@@ -412,7 +413,7 @@ int main(int argc, char **argv) {
         sceCtrlPeekBufferPositive(&pad, 1);
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
-        a_muat += sceKernelGetSystemTimeLow() - t0;
+        f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat;
         { static int sp = 0; if (trk && hinit && !sp) { sp = 1; ang = 4.14f; cz = (202.0f - TC[2]) * TSC; } }
         if (!trk) ang += 0.01f;
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
@@ -475,7 +476,7 @@ int main(int argc, char **argv) {
 
         st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) draw_tiles(cx, cy, ang);
-        a_gambar += sceKernelGetSystemTimeLow() - t0;
+        f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar;
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
             if (ti >= 0 && ti < (int)nt) {
@@ -497,15 +498,18 @@ int main(int argc, char **argv) {
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
-        a_gpu += sceKernelGetSystemTimeLow() - t0;
+        f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
         if (trk && ++st_n == 60) {
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang); fclose(lf); }
-            st_n = a_muat = a_gambar = a_gpu = 0;
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / 60, a_gambar / 60, a_gpu / 60, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
+            st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
+        { static unsigned int lalu = 0; unsigned int kini = sceKernelGetSystemTimeLow(), dt = kini - lalu;
+          if (lalu && trk) { if (dt > 38000) telat++; if (dt > mdt) { mdt = dt; mm = f_muat; mg = f_gambar; mp = f_gpu; mi = st_n; } }
+          lalu = kini; }
     }
     return 0;
 }
