@@ -341,6 +341,44 @@ static void tanah(float x, float y, float *z) {
     else if (atas < *z + 10.0f * TSC) *z = atas;
 }
 
+static int tabrak(float x, float y, float z, float dx, float dy, float lx, float ly) {
+    float tw = TT * TSC, r = fabsf(dx) + fabsf(dy) + fabsf(lx) + fabsf(ly);
+    for (int s = 0; s < MAXS; s++) {
+        if (sls[s].e < 0) continue;
+        TEnt *t = &tle[sls[s].e];
+        if (t->lv != 0) continue;
+        if (fabsf(((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - x) > 0.8f * tw) continue;
+        if (fabsf(((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - y) > 0.8f * tw) continue;
+        for (unsigned int k = 0; k < sls[s].np; k++) {
+            TPart *p = &sls[s].p[k];
+            for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+                TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
+                if ((a->x > x + r && b->x > x + r && c->x > x + r) || (a->x < x - r && b->x < x - r && c->x < x - r)) continue;
+                if ((a->y > y + r && b->y > y + r && c->y > y + r) || (a->y < y - r && b->y < y - r && c->y < y - r)) continue;
+                if ((a->z > z && b->z > z && c->z > z) || (a->z < z && b->z < z && c->z < z)) continue;
+                float ax = b->x - a->x, ay = b->y - a->y, az = b->z - a->z;
+                float bx = c->x - a->x, by = c->y - a->y, bz = c->z - a->z;
+                float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                if (nz * nz > 0.25f * (nx * nx + ny * ny + nz * nz)) continue;
+                float qx = dy * bz, qy = -dx * bz, qz = dx * by - dy * bx;
+                float det = ax * qx + ay * qy + az * qz;
+                if (fabsf(det) < 1e-9f) continue;
+                for (int j = -1; j <= 1; j++) {
+                    float ox = x + j * lx - a->x, oy = y + j * ly - a->y, oz = z - a->z;
+                    float u = (ox * qx + oy * qy + oz * qz) / det;
+                    if (u < 0.0f || u > 1.0f) continue;
+                    float wx = oy * az - oz * ay, wy = oz * ax - ox * az, wz = ox * ay - oy * ax;
+                    float v = (dx * wx + dy * wy) / det;
+                    if (v < 0.0f || u + v > 1.0f) continue;
+                    float h = (bx * wx + by * wy + bz * wz) / det;
+                    if (h >= 0.0f && h <= 1.0f) return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 static int exit_cb(int a, int b, void *c) { sceKernelExitGame(); return 0; }
 static int cb_thread(SceSize args, void *argp) {
     int id = sceKernelCreateCallback("exit", exit_cb, NULL);
@@ -457,7 +495,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; int kz0 = 0;
+    float kz = 0.0f, kh = 2.2f; int kz0 = 0; float laju = 0.0f, ca = 0.0f;
     unsigned int prevb = 0;
 
     for (;;) {
@@ -466,10 +504,29 @@ int main(int argc, char **argv) {
         if (trk) update_tiles(cx, cy, &cz, &ang);
         f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat;
         if (!trk) ang += 0.01f;
+        if (!trk) {
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
         if (pad.Buttons & PSP_CTRL_RIGHT) ang += 0.05f;
         if (pad.Buttons & PSP_CTRL_CROSS) { dist -= 0.1f; cx += sinf(ang) * SPD; cy += cosf(ang) * SPD; }
         if (pad.Buttons & PSP_CTRL_SQUARE) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
+        } else if (hinit && kz0) {
+            float a = 0.0f;
+            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 11.0f * (1.0f - laju / 75.0f);
+            if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
+            laju += a / 60.0f;
+            if (a == 0.0f) { laju *= 0.992f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
+            if (laju > 70.0f) laju = 70.0f;
+            if (laju < -12.0f) laju = -12.0f;
+            float belok = 0.032f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
+            if (pad.Buttons & PSP_CTRL_LEFT) ang -= belok;
+            if (pad.Buttons & PSP_CTRL_RIGHT) ang += belok;
+            if (laju != 0.0f) {
+                float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 60.0f) * TSC;
+                float fx = sinf(ang), fy = cosf(ang);
+                if (tabrak(cx, cy, kz + 0.7f * TSC, fx * arah * jauh, fy * arah * jauh, fy * 0.9f * TSC, -fx * 0.9f * TSC)) laju = 0.0f;
+                cx += fx * laju / 60.0f * TSC; cy += fy * laju / 60.0f * TSC;
+            }
+        }
         { int ay = pad.Ly - 128; if (ay > 40 || ay < -40) kh -= 0.1f * ay / 128.0f; if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
         
         if (pad.Buttons & PSP_CTRL_LTRIGGER) pit += 0.03f;
@@ -514,10 +571,11 @@ int main(int argc, char **argv) {
         sceGumRotateX(-GU_PI / 2.0f);
         if (trk) {
             if (hinit) {
-                if (!kz0) { kz = (202.0f - TC[2]) * TSC; kz0 = 1; }
-                tanah(cx, cy, &kz);
+                if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
+                float tz = kz; tanah(cx, cy, &tz); kz += (tz - kz) * 0.3f;
+                ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f;
             }
-            ScePspFVector3 ey = { cx - sinf(ang) * 6.0f * TSC, cy - cosf(ang) * 6.0f * TSC, kz + kh * TSC };
+            ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + kh * TSC };
             ScePspFVector3 ce = { cx, cy, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
             sceGumLoadIdentity();
@@ -529,7 +587,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) draw_tiles(cx, cy, ang);
+        if (trk && hinit) draw_tiles(cx, cy, ca);
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar;
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
