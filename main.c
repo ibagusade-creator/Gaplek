@@ -31,7 +31,7 @@ static unsigned int np = 0, nt = 0;
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
 typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; } TPart;
-typedef struct { int e; unsigned int np; TPart p[256]; unsigned int tid[256]; } Slot;
+typedef struct { int e; unsigned int np; TPart p[256]; unsigned int tid[256]; volatile int job; int je; } Slot;
 static TEnt tle[3000];
 static char tfail[3000];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
@@ -140,28 +140,60 @@ static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
 static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
+static SceUID lsema = -1;
+static int loader_thread(SceSize args, void *argp) {
+    for (;;) {
+        sceKernelWaitSema(lsema, 1, NULL);
+        for (int s = 0; s < MAXS; s++) if (sls[s].job == 1) {
+            char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, tle[sls[s].je].nm);
+            sls[s].job = load_tile(pth, &sls[s]) ? 2 : 3;
+            break;
+        }
+    }
+    return 0;
+}
 static void update_tiles(float cx, float cy, float *cz, float *ang) {
     static const int LW[4] = { 1, 3, 7, 20 };
     int ctx = (int)floorf((cx / TSC + TC[0]) / TT) - TX0;
     int cty = (int)floorf((cy / TSC + TC[1]) / TT) - TY0;
+    if (lsema < 0) {
+        lsema = sceKernelCreateSema("muat", 0, 0, MAXS, NULL);
+        SceUID th = sceKernelCreateThread("muat", loader_thread, 0x18, 0x8000, PSP_THREAD_ATTR_USER, NULL);
+        if (th >= 0) sceKernelStartThread(th, 0, NULL);
+    }
+    for (int s = 0; s < MAXS; s++) {
+        if (sls[s].job == 2) { sls[s].e = sls[s].je; sls[s].job = 0; }
+        else if (sls[s].job == 3) { tfail[sls[s].je] = 1; sls[s].job = 0; }
+    }
     for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) {
         TEnt *t = &tle[sls[s].e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
-        if (r > 6 || (t->lv != LR[r] && t->lv != 3)) free_slot(&sls[s]);
+        int buang = r > 6;
+        if (!buang && t->lv != LR[r] && t->lv != 3)
+            for (int q = 0; q < MAXS; q++) if (sls[q].e >= 0) {
+                TEnt *u = &tle[sls[q].e];
+                if (u->tx == t->tx && u->ty == t->ty && u->lv == LR[r]) { buang = 1; break; }
+            }
+        if (buang) free_slot(&sls[s]);
     }
-    int loads = 0, cl = 0, pend = 0;
+    int fly = 0, pend = 0;
+    for (int s = 0; s < MAXS; s++) if (sls[s].job) fly++;
     for (int ps = 0; ps < 8; ps++) for (int e = 0; e < ntle; e++) {
         TEnt *t = &tle[e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
         if (tfail[e] || r > 6) continue;
         if (ps == 0 ? t->lv != 3 : (r != ps - 1 || t->lv == 3 || t->lv != LR[r])) continue;
         int have = 0, fr = -1;
-        for (int s = 0; s < MAXS; s++) { if (sls[s].e == e) have = 1; if (sls[s].e < 0 && fr < 0) fr = s; }
+        for (int s = 0; s < MAXS; s++) {
+            if (sls[s].e == e) have = 1;
+            if (sls[s].job && sls[s].je == e) { have = 1; if (r <= 1) pend++; }
+            if (sls[s].e < 0 && !sls[s].job && fr < 0) fr = s;
+        }
         if (have) continue;
-        if (fr < 0 || (ps ? loads >= 3 : cl >= 4)) { if (r <= 1) pend++; continue; }
-        char pth[300]; snprintf(pth, sizeof pth, "%s%s", tdir, t->nm);
-        if (load_tile(pth, &sls[fr])) sls[fr].e = e; else tfail[e] = 1;
-        if (ps) loads++; else cl++;
+        if (r <= 1) pend++;
+        if (fr < 0 || fly >= 2) continue;
+        sls[fr].je = e; sls[fr].job = 1; fly++;
+        sceKernelSignalSema(lsema, 1);
     }
     if (!hinit && pend == 0) {
         float bd = 1e30f, bz = 0; int found = 0;
