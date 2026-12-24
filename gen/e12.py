@@ -35,7 +35,7 @@ while p<len(sec):
         pv=np.array(struct.unpack_from('<3f',t,32),np.float32)
         mt=np.array(struct.unpack_from('<9h',t,44),np.float32).reshape(3,3)/8192
         V=np.concatenate([W[:,3:6] for W,_,_ in models[idx[h]]])@mt
-        kls=2 if re.search('WATERBARREL|CRASHBARREL|TOLLBOOTH',M[h][0]) else 1 if re.search('GARBAGE|TRASHCAN',M[h][0]) else 3 if re.search('BARBWIREFENCE|BARBFENCE|CHAINLINK|CHAINFENCE',M[h][0]) else 0
+        kls=2 if re.search('WATERBARREL|CRASHBARREL|TOLLBOOTH',M[h][0]) else 1 if re.search('GARBAGE|TRASHCAN',M[h][0]) else 3 if re.search('BARBWIREFENCE|BARBFENCE|CHAINLINK|CHAINFENCE|OILLINK',M[h][0]) else 0
         inst.append(struct.pack('<I15f',idx[h]|(kls<<16),*mt.ravel(),*((pv-Cc)*SC),
             float(np.hypot(V[:,0],V[:,1]).max())*SC,float(V[:,2].min())*SC,float(V[:,2].max())*SC))
 tri=0
