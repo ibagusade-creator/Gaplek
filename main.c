@@ -358,7 +358,7 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x + r && b->x > x + r && c->x > x + r) || (a->x < x - r && b->x < x - r && c->x < x - r)) continue;
                 if ((a->y > y + r && b->y > y + r && c->y > y + r) || (a->y < y - r && b->y < y - r && c->y < y - r)) continue;
-                if ((a->z > z && b->z > z && c->z > z) || (a->z < z && b->z < z && c->z < z)) continue;
+                if ((a->z > z + 0.3f * TSC && b->z > z + 0.3f * TSC && c->z > z + 0.3f * TSC) || (a->z < z - 0.3f * TSC && b->z < z - 0.3f * TSC && c->z < z - 0.3f * TSC)) continue;
                 float ax = b->x - a->x, ay = b->y - a->y, az = b->z - a->z;
                 float bx = c->x - a->x, by = c->y - a->y, bz = c->z - a->z;
                 float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
@@ -366,8 +366,8 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
                 float qx = dy * bz, qy = -dx * bz, qz = dx * by - dy * bx;
                 float det = ax * qx + ay * qy + az * qz;
                 if (fabsf(det) < 1e-9f) continue;
-                for (int j = -1; j <= 1; j++) {
-                    float ox = x + j * lx - a->x, oy = y + j * ly - a->y, oz = z - a->z;
+                for (int n = 0; n < 9; n++) { int j = n % 3 - 1;
+                    float ox = x + j * lx - a->x, oy = y + j * ly - a->y, oz = z + (n / 3 - 1) * 0.3f * TSC - a->z;
                     float u = (ox * qx + oy * qy + oz * qz) / det;
                     if (u < 0.0f || u > 1.0f) continue;
                     float wx = oy * az - oz * ay, wy = oz * ax - ox * az, wz = ox * ay - oy * ax;
