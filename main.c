@@ -700,7 +700,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; int kz0 = 0, nabrak = 0; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float kz = 0.0f, kh = 2.2f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -826,6 +826,18 @@ int main(int argc, char **argv) {
                     vz += (naik - vz) * 0.4f;
                     if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
                 } else { vz -= grav * dt; kz = jatuh; }
+                if (kz - tz < 0.3f * TSC) {
+                    static int giliran = 0; giliran ^= 1;
+                    float jr = (giliran ? 1.3f : 0.8f) * TSC;
+                    float ax = giliran ? sinf(ang) : -cosf(ang), ay = giliran ? cosf(ang) : sinf(ang);
+                    float h1 = kz, h2 = kz;
+                    tanah(cx + ax * jr, cy + ay * jr, &h1);
+                    tanah(cx - ax * jr, cy - ay * jr, &h2);
+                    if (fabsf(h1 - kz) > 0.9f * TSC) h1 = kz;
+                    if (fabsf(h2 - kz) > 0.9f * TSC) h2 = kz;
+                    float sudut = atan2f(h1 - h2, 2.0f * jr);
+                    if (giliran) dongak += (sudut - dongak) * 0.4f; else guling += (sudut - guling) * 0.4f;
+                }
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f;
                 { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
             }
@@ -853,6 +865,8 @@ int main(int argc, char **argv) {
             sceGumLoadIdentity();
             sceGumTranslate(&pm);
             sceGumRotateZ(GU_PI / 2.0f - ang);
+            sceGumRotateY(-dongak);
+            sceGumRotateX(guling);
         }
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk && !hinit ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
