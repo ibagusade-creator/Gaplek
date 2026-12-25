@@ -471,7 +471,7 @@ static void muat_benda(void) {
     for (unsigned int k = 0; k < hd[1]; k++) {
         if (fread(&bd[nbd].a, sizeof(BRec), 1, f) != 1) break;
         bd[nbd].kls = bd[nbd].a.m >> 16; bd[nbd].a.m &= 0xffff;
-        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); if (bd[nbd].kls == 3) garis(&bd[nbd]); nbd++; }
+        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); bd[nbd].pj = 0.0f; if (bd[nbd].kls == 3 || (bd[nbd].a.r > 1.2f * TSC && bd[nbd].a.z1 - bd[nbd].a.z0 < 4.0f * TSC)) garis(&bd[nbd]); nbd++; }
     }
     fclose(f);
     sceKernelDcacheWritebackAll();
@@ -482,32 +482,27 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
         Benda *b = &bd[k];
         float dx = (b->x - cx) / TSC, dy = (b->y - cy) / TSC;
         if (b->kena && (fabsf(dx) > 300.0f || fabsf(dy) > 300.0f)) { tegak(b); continue; }
-        if (b->kena == 0 && b->kls == 3) {
+        if (b->kena == 0) {
             float v = *laju;
             if (fabsf(dx) > 12.0f || fabsf(dy) > 12.0f || fabsf(v) < 0.5f) continue;
             if (b->z + b->a.z0 > kz + 1.5f * TSC || b->z + b->a.z1 < kz + 0.1f * TSC) continue;
-            if (!kena_garis(b, cx, cy, fx, fy)) continue;
-            float nx = -b->uy, ny = b->ux;
-            if ((nx * fx + ny * fy) * v < 0.0f) { nx = -nx; ny = -ny; }
-            b->kena = 2; b->wt = 1.2f; b->hp = b->a.z0; b->yaw = atan2f(nx, -ny);
-            *laju *= 0.95f;
-        } else if (b->kena == 0) {
-            if (fabsf(dx) > 8.0f || fabsf(dy) > 8.0f) continue;
-            if (b->z + b->a.z0 > kz + 1.5f * TSC || b->z + b->a.z1 < kz + 0.1f * TSC) continue;
-            float r = b->a.r / TSC; if (r > 1.2f) r = 1.2f;
-            float lon = dx * fx + dy * fy, lat = dx * fy - dy * fx, v = *laju;
-            if (fabsf(lon) > 2.4f + r || fabsf(lat) > 0.95f + r || fabsf(v) < 0.5f) continue;
+            float lat = dx * fy - dy * fx;
+            if (b->pj > 0.0f) {
+                if (!kena_garis(b, cx, cy, fx, fy)) continue;
+            } else {
+                float r = b->a.r / TSC; if (r > 1.2f) r = 1.2f;
+                if (fabsf(dx * fx + dy * fy) > 2.4f + r || fabsf(lat) > 0.95f + r) continue;
+            }
             float sisi = lat >= 0.0f ? 1.0f : -1.0f;
-            if (besar(&b->a)) {
+            if (b->pj == 0.0f && besar(&b->a)) {
                 float arah = v > 0.0f ? 1.0f : -1.0f;
                 b->kena = 2; b->wt = 0.4f; b->hp = b->a.z0; b->yaw = atan2f(fx * arah, -fy * arah);
-                *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
             } else {
                 b->kena = 1; b->hp = 0.5f * (b->a.z0 + b->a.z1);
                 b->vx = fx * v * 1.15f + fy * sisi * 3.0f; b->vy = fy * v * 1.15f - fx * sisi * 3.0f;
                 b->vz = 3.0f + fabsf(v) * 0.1f; b->wt = 4.0f + fabsf(v) * 0.15f; b->yaw = atan2f(b->vx, -b->vy);
-                *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
             }
+            *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
         } else if (b->kena == 1) {
             b->vz -= 9.8f / 60.0f;
             b->x += b->vx / 60.0f * TSC; b->y += b->vy / 60.0f * TSC; b->z += b->vz / 60.0f * TSC;
