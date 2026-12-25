@@ -700,7 +700,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; int kz0 = 0; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float kz = 0.0f, kh = 2.2f; int kz0 = 0, nabrak = 0; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -730,6 +730,7 @@ int main(int argc, char **argv) {
                 float fx = sinf(ang), fy = cosf(ang);
                 int kn = moncong(cx, cy, kz + 0.7f * TSC, ang, arah, jauh);
                 if (kn) {
+                    nabrak = 10;
                     int bebas = 0;
                     if (kn != 5 && kn != 7 && !lurus(cx, cy, kz + 0.7f * TSC, ang, arah, jauh)) {
                         static const float D[4] = { 0.05f, 0.12f, 0.22f, 0.35f };
@@ -794,10 +795,13 @@ int main(int argc, char **argv) {
                 static float vz = 0.0f;
                 const float dt = 1.0f / 30.0f, grav = 16.0f;
                 float tz = kz; tanah(cx, cy, &tz);
+                if (nabrak > 0) { nabrak--; if (tz > kz + 0.4f * TSC) tz = kz; }
+                int ngebut = fabsf(laju) > 30.0f && !nabrak;
+                if (!ngebut && vz > 0.0f) vz = 0.0f;
                 float jatuh = kz + (vz - grav * dt) * dt * TSC;
-                if (tz >= jatuh - 0.03f * TSC) {
+                if (tz >= jatuh - (ngebut ? 0.03f : 0.3f) * TSC) {
                     float naik = (tz - kz) / TSC / dt, batas = 0.25f * fabsf(laju);
-                    if (naik > batas) naik = batas;
+                    if (naik > (ngebut ? 3.0f : 0.0f)) naik = ngebut ? 3.0f : 0.0f;
                     if (naik < -batas) naik = -batas;
                     vz += (naik - vz) * 0.4f;
                     if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
