@@ -793,7 +793,7 @@ int main(int argc, char **argv) {
             if (hinit) {
                 if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 static float vz = 0.0f;
-                const float dt = 1.0f / 30.0f, grav = 16.0f;
+                const float dt = 1.0f / 30.0f, grav = 24.0f;
                 float tz = kz; tanah(cx, cy, &tz);
                 if (nabrak > 0) { nabrak--; if (tz > kz + 0.4f * TSC) tz = kz; }
                 int ngebut = fabsf(laju) > 30.0f && !nabrak;
