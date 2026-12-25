@@ -500,7 +500,7 @@ static void muat_benda(void) {
     for (unsigned int k = 0; k < hd[1]; k++) {
         if (fread(&bd[nbd].a, sizeof(BRec), 1, f) != 1) break;
         bd[nbd].kls = bd[nbd].a.m >> 16; bd[nbd].a.m &= 0xffff;
-        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); bd[nbd].pj = 0.0f; if (bd[nbd].kls == 3 || (bd[nbd].a.r > 1.2f * TSC && bd[nbd].a.z1 - bd[nbd].a.z0 < 4.0f * TSC)) garis(&bd[nbd]); nbd++; }
+        if (bd[nbd].a.m < nbm) { tegak(&bd[nbd]); bd[nbd].pj = 0.0f; if (bd[nbd].kls >= 3 || (bd[nbd].a.r > 1.2f * TSC && bd[nbd].a.z1 - bd[nbd].a.z0 < 4.0f * TSC)) garis(&bd[nbd]); nbd++; }
     }
     fclose(f);
     sceKernelDcacheWritebackAll();
@@ -523,7 +523,9 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
                 if (fabsf(dx * fx + dy * fy) > 2.4f + r || fabsf(lat) > 0.95f + r) continue;
             }
             float sisi = lat >= 0.0f ? 1.0f : -1.0f;
-            if (b->pj == 0.0f && besar(&b->a)) {
+            if (b->kls == 4) {
+                b->kena = 4;
+            } else if (b->pj == 0.0f && besar(&b->a)) {
                 float arah = v > 0.0f ? 1.0f : -1.0f;
                 b->kena = 2; b->wt = 0.4f; b->hp = b->a.z0; b->yaw = atan2f(fx * arah, -fy * arah);
             } else {
@@ -556,6 +558,7 @@ static void draw_benda(float cx, float cy, float ang, ScePspFVector3 mata) {
     for (unsigned int k = 0; k < nbd; k++) {
         Benda *b = &bd[k];
         float dx = b->x - cx, dy = b->y - cy, jauh = besar(&b->a) ? 20.0f : 7.5f;
+        if (b->kena == 4) continue;
         if (fabsf(dx) > jauh || fabsf(dy) > jauh || dx * fx + dy * fy < -1.0f) continue;
         const float *t = b->a.mt;
         ScePspFMatrix4 mm = { { t[0], t[1], t[2], 0.0f }, { t[3], t[4], t[5], 0.0f }, { t[6], t[7], t[8], 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } };
