@@ -385,9 +385,9 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
 static int moncong(float x, float y, float z, float ang, float arah, float jauh) {
     float fx = sinf(ang) * arah, fy = cosf(ang) * arah, rx = cosf(ang) * 0.9f * TSC, ry = -sinf(ang) * 0.9f * TSC, p = jauh - 0.5f * TSC;
     int m = 0;
-    if (tabrak(x - rx, y - ry, z, fx * p, fy * p, 0.0f, 0.0f)) m |= 1;
-    if (tabrak(x, y, z, fx * jauh, fy * jauh, 0.0f, 0.0f)) m |= 2;
-    if (tabrak(x + rx, y + ry, z, fx * p, fy * p, 0.0f, 0.0f)) m |= 4;
+    if (tabrak(x - rx * 0.75f, y - ry * 0.75f, z, fx * p, fy * p, rx * 0.25f, ry * 0.25f)) m |= 1;
+    if (tabrak(x, y, z, fx * jauh, fy * jauh, rx * 0.25f, ry * 0.25f)) m |= 2;
+    if (tabrak(x + rx * 0.75f, y + ry * 0.75f, z, fx * p, fy * p, rx * 0.25f, ry * 0.25f)) m |= 4;
     return m;
 }
 
