@@ -37,6 +37,7 @@ static char tfail[3000];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
 static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0;
 static char tdir[256];
+static float spz = 0.0f, spang = 0.0f; static int spada = 0;
 static Slot sls[MAXS];
 
 static void free_slot(Slot *s) {
@@ -143,6 +144,15 @@ static int track_init(const char *dir) {
         for (int i = 0; i < MAXS; i++) { sls[i].e = -1; sls[i].np = 0; }
         gcx = (812.0f - TC[0]) * TSC;
         gcy = (3742.0f - TC[1]) * TSC;
+        {
+            char sp[300]; snprintf(sp, sizeof sp, "%.*sspawn.txt", (int)strlen(tdir) - 6, tdir);
+            FILE *sf = fopen(sp, "r");
+            if (sf) {
+                float x, y, z, h;
+                if (fscanf(sf, "%f %f %f %f", &x, &y, &z, &h) == 4) { gcx = x; gcy = y; spz = z; spang = h; spada = 1; }
+                fclose(sf);
+            }
+        }
         return 1;
     }
     return 0;
@@ -814,7 +824,7 @@ int main(int argc, char **argv) {
         sceGumRotateX(-GU_PI / 2.0f);
         if (trk) {
             if (hinit) {
-                if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
+                if (!kz0) { kz = spada ? spz : (202.0f - TC[2]) * TSC; if (spada) ang = spang; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 static float vz = 0.0f;
                 const float dt = 1.0f / 30.0f, grav = 32.0f;
                 float tz = kz; tanah(cx, cy, &tz);
@@ -897,6 +907,11 @@ int main(int argc, char **argv) {
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
             if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
+            {
+                char sp[300]; snprintf(sp, sizeof sp, "%.*sspawn.txt", (int)strlen(tdir) - 6, tdir);
+                FILE *sf = fopen(sp, "w");
+                if (sf) { fprintf(sf, "%.3f %.3f %.3f %.2f\n", cx, cy, kz, ang); fclose(sf); }
+            }
             st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
