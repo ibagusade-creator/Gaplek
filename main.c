@@ -757,9 +757,9 @@ int main(int argc, char **argv) {
             if (a == 0.0f) { laju *= 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
             if (laju > 70.0f) laju = 70.0f;
             if (laju < -12.0f) laju = -12.0f;
-            float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
-            if (pad.Buttons & PSP_CTRL_LEFT) ang -= belok;
-            if (pad.Buttons & PSP_CTRL_RIGHT) ang += belok;
+            float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.2f;
+            static float setir = 0.0f; { float mau = (pad.Buttons & PSP_CTRL_LEFT) ? -1.0f : (pad.Buttons & PSP_CTRL_RIGHT) ? 1.0f : 0.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.12f); } ang += belok * setir;
+            
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
