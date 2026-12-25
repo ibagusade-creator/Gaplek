@@ -740,6 +740,16 @@ int main(int argc, char **argv) {
                     }
                 }
                 if (kn) {
+                    float h0 = kz, m15 = 1.5f * TSC;
+                    tanah(cx, cy, &h0);
+                    float hb = h0; tanah(cx - fx * arah * m15, cy - fy * arah * m15, &hb);
+                    float naik = (h0 - hb) * (jauh + TSC) / m15;
+                    if (naik > 0.1f * TSC) {
+                        float z2 = h0 + 0.7f * TSC + (naik > 1.5f * TSC ? 1.5f * TSC : naik);
+                        if (z2 > zc) { zc = z2; kn = moncong(cx, cy, zc, ang, arah, jauh); }
+                    }
+                }
+                if (kn) {
                     nabrak = 10;
                     int bebas = 0;
                     if (kn != 5 && kn != 7 && !lurus(cx, cy, zc, ang, arah, jauh)) {
