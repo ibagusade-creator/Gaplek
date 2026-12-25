@@ -15,6 +15,7 @@ M={int(x['hash'],16):(x['nama'],int(x['objek']),int(x['panjang'])) for x in csv.
 ada=ids(E('~/texkota.bin'))
 Cc=np.array([float(v) for v in open(E('~/tiles/tiles.txt')).readline().split()[1:4]],np.float32)
 p=0;seen=set();models=[];idx={};inst=[]
+L=[];G={}
 while p<len(sec):
     d=[]
     for k in range(4):
@@ -26,6 +27,16 @@ while p<len(sec):
         key=(h,t[:24],t[32:44])
         if h not in M or key in seen: continue
         seen.add(key)
+        if re.search('GUARDRAIL|BARRRAIL|BARRIER|WALLGUARD',M[h][0]) and not re.search('TRACKBARRIER',M[h][0]) and not re.search(BENDA,M[h][0]):
+            if h not in G:
+                off,ln=M[h][1:];ps=model(A[off:off+ln])[1]
+                G[h]=np.concatenate([W[:,3:6] for W,_,_ in ps]) if ps else None
+            if G[h] is not None:
+                mt=np.array(struct.unpack_from('<9h',t,44),np.float32).reshape(3,3)/8192
+                o=(np.array(struct.unpack_from('<3f',t,32),np.float32)-Cc)*SC
+                V=(G[h]@mt)[:,:2]*SC;c=V.mean(0)
+                u=np.linalg.eigh(np.cov((V-c).T))[1][:,1];d=(V-c)@u
+                L.append(struct.pack('<5f',*(o[:2]+c+u*d.min()),*(o[:2]+c+u*d.max()),o[2]))
         if not re.search(BENDA,M[h][0]): continue
         if h not in idx:
             off,ln=M[h][1:];ps=model(A[off:off+ln])[1]
@@ -51,3 +62,5 @@ with open(E('~/tiles/benda.bin'),'wb') as w:
             w.write(V.astype('<f4').tobytes()+inv.tobytes()+b'\0\0'*(len(inv)&1))
     w.write(b''.join(inst))
 print('model',len(models),'benda',len(inst),'segitiga model',tri,'KB',os.path.getsize(E('~/tiles/benda.bin'))//1024)
+with open(E('~/tiles/garis.bin'),'wb') as w: w.write(b'MWGR'+struct.pack('<I',len(L))+b''.join(L))
+print('garis',len(L))

@@ -344,7 +344,36 @@ static void tanah(float x, float y, float *z) {
     else if (atas < *z + 10.0f * TSC) *z = atas;
 }
 
+#include <stdio.h>
+static float gr[8192][5]; static int ngr = -1;
+static int kena_barrier(float x, float y, float z, float dx, float dy, float lx, float ly) {
+    if (ngr < 0) {
+        ngr = 0; unsigned int hd[2];
+        FILE *f = fopen("tiles/garis.bin", "rb");
+        if (f) {
+            if (fread(hd, 4, 2, f) == 2 && hd[1] <= 8192) ngr = fread(gr, 20, hd[1], f);
+            fclose(f);
+        }
+    }
+    float r = fabsf(dx) + fabsf(dy) + fabsf(lx) + fabsf(ly);
+    for (int i = 0; i < ngr; i++) {
+        const float *g = gr[i];
+        if ((g[0] > x + r && g[2] > x + r) || (g[0] < x - r && g[2] < x - r)) continue;
+        if ((g[1] > y + r && g[3] > y + r) || (g[1] < y - r && g[3] < y - r)) continue;
+        if (fabsf(g[4] - z) > 4.0f * TSC) continue;
+        float ex = g[2] - g[0], ey = g[3] - g[1], D = dx * ey - dy * ex;
+        if (fabsf(D) < 1e-9f) continue;
+        for (int j = -1; j <= 1; j++) {
+            float wx = g[0] - x - j * lx, wy = g[1] - y - j * ly;
+            float t = (wx * ey - wy * ex) / D, u = (wx * dy - wy * dx) / D;
+            if (t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f) return 1;
+        }
+    }
+    return 0;
+}
+
 static int tabrak(float x, float y, float z, float dx, float dy, float lx, float ly) {
+    if (kena_barrier(x, y, z, dx, dy, lx, ly)) return 1;
     float tw = TT * TSC, r = fabsf(dx) + fabsf(dy) + fabsf(lx) + fabsf(ly);
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].e < 0) continue;
