@@ -734,7 +734,7 @@ int main(int argc, char **argv) {
                     float ux = fx * arah * jauh, uy = fy * arah * jauh, h1 = kz;
                     tanah(cx + ux * 0.5f, cy + uy * 0.5f, &h1);
                     float h2 = h1; tanah(cx + ux, cy + uy, &h2);
-                    if (h1 - kz > 0.1f * TSC && h2 - h1 > 0.1f * TSC) {
+                    if (h1 - kz > 0.1f * TSC && h2 - h1 > -0.1f * TSC) {
                         zc += h2 - kz > 1.5f * TSC ? 1.5f * TSC : h2 - kz;
                         kn = moncong(cx, cy, zc, ang, arah, jauh);
                     }
