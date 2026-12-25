@@ -791,7 +791,17 @@ int main(int argc, char **argv) {
         if (trk) {
             if (hinit) {
                 if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
-                float tz = kz; tanah(cx, cy, &tz); kz += (tz - kz) * 0.3f;
+                static float vz = 0.0f;
+                const float dt = 1.0f / 30.0f, grav = 16.0f;
+                float tz = kz; tanah(cx, cy, &tz);
+                float jatuh = kz + (vz - grav * dt) * dt * TSC;
+                if (tz >= jatuh - 0.03f * TSC) {
+                    float naik = (tz - kz) / TSC / dt, batas = 0.25f * fabsf(laju);
+                    if (naik > batas) naik = batas;
+                    if (naik < -batas) naik = -batas;
+                    vz += (naik - vz) * 0.4f;
+                    if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
+                } else { vz -= grav * dt; kz = jatuh; }
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f;
                 { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
             }
