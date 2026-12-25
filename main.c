@@ -325,6 +325,24 @@ static void draw_tiles(float cx, float cy, float ang) {
 }
 
 
+typedef struct { int e; unsigned int ni; const void *v; float *b; } Kotak;
+static Kotak kk[MAXS][256];
+static const float *kotak(int s, unsigned int k) {
+    TPart *p = &sls[s].p[k]; Kotak *c = &kk[s][k];
+    if (c->b && c->e == sls[s].e && c->v == p->v && c->ni == p->ni) return c->b;
+    free(c->b); c->b = (float *)malloc((p->ni / 96 + 1) * 6 * sizeof(float));
+    if (!c->b) return 0;
+    c->e = sls[s].e; c->v = p->v; c->ni = p->ni;
+    for (unsigned int i = 0; i < p->ni; i++) {
+        float *q = c->b + i / 96 * 6; const TVtx *t = &p->v[p->i[i]];
+        if (i % 96 == 0) { q[0] = q[1] = t->x; q[2] = q[3] = t->y; q[4] = q[5] = t->z; }
+        if (t->x < q[0]) q[0] = t->x; if (t->x > q[1]) q[1] = t->x;
+        if (t->y < q[2]) q[2] = t->y; if (t->y > q[3]) q[3] = t->y;
+        if (t->z < q[4]) q[4] = t->z; if (t->z > q[5]) q[5] = t->z;
+    }
+    return c->b;
+}
+
 static void tanah(float x, float y, float *z) {
     float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 1.0f * TSC;
     for (int s = 0; s < MAXS; s++) {
@@ -335,7 +353,9 @@ static void tanah(float x, float y, float *z) {
         if (fabsf(((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - y) > 0.8f * tw) continue;
         for (unsigned int k = 0; k < sls[s].np; k++) {
             TPart *p = &sls[s].p[k];
-            for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+            const float *kb = kotak(s, k);
+for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+ if (kb && i % 96 == 0) { const float *q = kb + i / 96 * 6; if (q[0] > x || q[1] < x || q[2] > y || q[3] < y) { i += 93; continue; } }
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x && b->x > x && c->x > x) || (a->x < x && b->x < x && c->x < x)) continue;
                 if ((a->y > y && b->y > y && c->y > y) || (a->y < y && b->y < y && c->y < y)) continue;
@@ -393,7 +413,9 @@ static int tabrak(float x, float y, float z, float dx, float dy, float lx, float
         if (fabsf(((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - y) > 0.8f * tw) continue;
         for (unsigned int k = 0; k < sls[s].np; k++) {
             TPart *p = &sls[s].p[k];
-            for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+            const float *kb = kotak(s, k);
+for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+ if (kb && i % 96 == 0) { const float *q = kb + i / 96 * 6; if (q[0] > x + r || q[1] < x - r || q[2] > y + r || q[3] < y - r || q[4] > z + 0.3f * TSC || q[5] < z - 0.3f * TSC) { i += 93; continue; } }
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x + r && b->x > x + r && c->x > x + r) || (a->x < x - r && b->x < x - r && c->x < x - r)) continue;
                 if ((a->y > y + r && b->y > y + r && c->y > y + r) || (a->y < y - r && b->y < y - r && c->y < y - r)) continue;
