@@ -728,17 +728,27 @@ int main(int argc, char **argv) {
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
-                int kn = moncong(cx, cy, kz + 0.7f * TSC, ang, arah, jauh);
+                float zc = kz + 0.7f * TSC;
+                int kn = moncong(cx, cy, zc, ang, arah, jauh);
+                if (kn) {
+                    float ux = fx * arah * jauh, uy = fy * arah * jauh, h1 = kz;
+                    tanah(cx + ux * 0.5f, cy + uy * 0.5f, &h1);
+                    float h2 = h1; tanah(cx + ux, cy + uy, &h2);
+                    if (h1 - kz > 0.1f * TSC && h2 - h1 > 0.1f * TSC) {
+                        zc += h2 - kz > 1.5f * TSC ? 1.5f * TSC : h2 - kz;
+                        kn = moncong(cx, cy, zc, ang, arah, jauh);
+                    }
+                }
                 if (kn) {
                     nabrak = 10;
                     int bebas = 0;
-                    if (kn != 5 && kn != 7 && !lurus(cx, cy, kz + 0.7f * TSC, ang, arah, jauh)) {
+                    if (kn != 5 && kn != 7 && !lurus(cx, cy, zc, ang, arah, jauh)) {
                         static const float D[4] = { 0.05f, 0.12f, 0.22f, 0.35f };
                         float s0 = (kn & 4) ? -arah : arah;
                         for (int n = 0; n < 4 && !bebas; n++)
                             for (int c = 0; c < (kn == 2 ? 2 : 1) && !bebas; c++) {
                                 float d = (c ? -s0 : s0) * D[n];
-                                if (!moncong(cx, cy, kz + 0.7f * TSC, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.2f : 0.5f); bebas = 1; }
+                                if (!moncong(cx, cy, zc, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.2f : 0.5f); bebas = 1; }
                             }
                     }
                     if (!bebas) laju = 0.0f;
@@ -795,7 +805,7 @@ int main(int argc, char **argv) {
                 static float vz = 0.0f;
                 const float dt = 1.0f / 30.0f, grav = 24.0f;
                 float tz = kz; tanah(cx, cy, &tz);
-                if (nabrak > 0) { nabrak--; if (tz > kz + 0.4f * TSC) tz = kz; }
+                if (nabrak > 0) { nabrak--; if (tz > kz + 0.8f * TSC) tz = kz; }
                 int ngebut = fabsf(laju) > 30.0f && !nabrak;
                 if (!ngebut && vz > 0.0f) vz = 0.0f;
                 float jatuh = kz + (vz - grav * dt) * dt * TSC;
