@@ -876,7 +876,7 @@ int main(int argc, char **argv) {
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f; { float d = atan2f(sinf(ang - ca), cosf(ang - ca)); if (d > 0.25f) ca = ang - 0.25f; if (d < -0.25f) ca = ang + 0.25f; }
                 { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
             }
-            ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + (kh - 6.0f * tanf(dongak)) * TSC };
+            static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + (kh - 6.0f * tanf(kdg)) * TSC };
             ScePspFVector3 ce = { cx, cy, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
             sceGumLoadIdentity();
