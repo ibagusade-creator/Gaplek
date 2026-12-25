@@ -316,7 +316,7 @@ static void draw_tiles(float cx, float cy, float ang) {
 
 
 static void tanah(float x, float y, float *z) {
-    float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 0.5f * TSC;
+    float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 1.0f * TSC;
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].e < 0) continue;
         TEnt *t = &tle[sls[s].e];
@@ -329,9 +329,6 @@ static void tanah(float x, float y, float *z) {
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x && b->x > x && c->x > x) || (a->x < x && b->x < x && c->x < x)) continue;
                 if ((a->y > y && b->y > y && c->y > y) || (a->y < y && b->y < y && c->y < y)) continue;
-                float ex = b->x - a->x, ey = b->y - a->y, ez = b->z - a->z, gx = c->x - a->x, gy = c->y - a->y, gz = c->z - a->z;
-                float nx = ey * gz - ez * gy, ny = ez * gx - ex * gz, nz = ex * gy - ey * gx;
-                if (nz * nz <= 0.25f * (nx * nx + ny * ny + nz * nz)) continue;
                 float d = (b->y - c->y) * (a->x - c->x) + (c->x - b->x) * (a->y - c->y);
                 if (fabsf(d) < 1e-7f) continue;
                 float u = ((b->y - c->y) * (x - c->x) + (c->x - b->x) * (y - c->y)) / d;
