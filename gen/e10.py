@@ -89,6 +89,7 @@ def buat(A,sec,models,OUT,ada):
             kat=M[hs[0]][0].split('_')[0]
             if kat not in URUT or 'TRACKBARRIER' in M[hs[0]][0] or re.search(BENDA,M[hs[0]][0]): continue
             bb=struct.unpack_from('<6f',t);key=(hs[0],t[:24],t[32:44])
+            if 'TREELINE' in M[hs[0]][0] and bb[0]<=3746.9<=bb[3] and bb[1]<=1026.8<=bb[4]: print('buang',M[hs[0]][0]); continue
             dim=max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])
             if key in seen or (kat=='XO' and dim<6): continue
             seen.add(key)
