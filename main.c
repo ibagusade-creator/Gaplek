@@ -160,7 +160,7 @@ static int track_init(const char *dir) {
 static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tfail[e]; return n; }
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
-static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n;
+static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n, a_cpu, a_lain, u0;
 static unsigned int f_muat, f_gambar, f_gpu, telat, mdt, mm, mg, mp, mi;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static SceUID lsema = -1;
@@ -720,7 +720,7 @@ int main(int argc, char **argv) {
         sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG); sceCtrlPeekBufferPositive(&pad, 1);
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
-        f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat;
+        f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat; u0 = sceKernelGetSystemTimeLow();
         if (!trk) ang += 0.01f;
         if (!trk) {
         if (pad.Buttons & PSP_CTRL_LEFT) ang -= 0.05f;
@@ -868,9 +868,9 @@ int main(int argc, char **argv) {
         }
         sceGumUpdateMatrix();
 
-        st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
+        a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) { draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
-        f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar;
+        f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
             sceGuTexFunc(rep ? GU_TFX_REPLACE : GU_TFX_MODULATE, GU_TCC_RGBA);
@@ -902,17 +902,17 @@ int main(int argc, char **argv) {
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
-        f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
+        a_lain += t0 - u0; f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
         if (trk && ++st_n > 30 && (pad.Buttons & PSP_CTRL_SELECT)) {
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi); fclose(lf); }
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n); fclose(lf); }
             {
                 char sp[300]; snprintf(sp, sizeof sp, "%.*sspawn.txt", (int)strlen(tdir) - 6, tdir);
                 FILE *sf = fopen(sp, "w");
                 if (sf) { fprintf(sf, "%.3f %.3f %.3f %.2f\n", cx, cy, kz, ang); fclose(sf); }
             }
-            st_n = a_muat = a_gambar = a_gpu = telat = mdt = 0;
+            st_n = a_cpu = a_lain = a_muat = a_gambar = a_gpu = telat = mdt = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
