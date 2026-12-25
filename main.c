@@ -758,7 +758,7 @@ int main(int argc, char **argv) {
             if (laju > 70.0f) laju = 70.0f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.2f;
-            static float setir = 0.0f; { float mau = (pad.Buttons & PSP_CTRL_LEFT) ? -1.0f : (pad.Buttons & PSP_CTRL_RIGHT) ? 1.0f : 0.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.12f); } ang += belok * setir;
+            static float setir = 0.0f; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.12f); } ang += belok * setir;
             
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
@@ -802,10 +802,10 @@ int main(int argc, char **argv) {
                 cx += fx * laju / 30.0f * TSC; cy += fy * laju / 30.0f * TSC;
             }
         }
-        { int ay = pad.Ly - 128; if (ay > 40 || ay < -40) kh -= 0.1f * ay / 128.0f; if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
+        { if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
         
-        if (pad.Buttons & PSP_CTRL_LTRIGGER) pit += 0.03f;
-        if (pad.Buttons & PSP_CTRL_RTRIGGER) pit -= 0.03f;
+        if (pad.Buttons & 0) pit += 0.03f;
+        if (pad.Buttons & 0) pit -= 0.03f;
         prevb = pad.Buttons;
         if (pit < -1.5f) pit = -1.5f;
         if (pit > 1.5f) pit = 1.5f;
