@@ -803,7 +803,7 @@ int main(int argc, char **argv) {
             if (hinit) {
                 if (!kz0) { kz = (202.0f - TC[2]) * TSC; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 static float vz = 0.0f;
-                const float dt = 1.0f / 30.0f, grav = 24.0f;
+                const float dt = 1.0f / 30.0f, grav = 32.0f;
                 float tz = kz; tanah(cx, cy, &tz);
                 if (nabrak > 0) { nabrak--; if (tz > kz + 0.8f * TSC) tz = kz; }
                 int ngebut = fabsf(laju) > 30.0f && !nabrak;
@@ -811,7 +811,7 @@ int main(int argc, char **argv) {
                 float jatuh = kz + (vz - grav * dt) * dt * TSC;
                 if (tz >= jatuh - (ngebut ? 0.03f : 0.3f) * TSC) {
                     float naik = (tz - kz) / TSC / dt, batas = 0.25f * fabsf(laju);
-                    if (naik > (ngebut ? 3.0f : 0.0f)) naik = ngebut ? 3.0f : 0.0f;
+                    float maks = !ngebut ? 0.0f : naik > 0.2f * fabsf(laju) ? 6.0f : 1.5f; if (naik > maks) naik = maks;
                     if (naik < -batas) naik = -batas;
                     vz += (naik - vz) * 0.4f;
                     if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
