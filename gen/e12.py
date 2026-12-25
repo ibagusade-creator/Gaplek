@@ -27,7 +27,7 @@ while p<len(sec):
         key=(h,t[:24],t[32:44])
         if h not in M or key in seen: continue
         seen.add(key)
-        if re.search('GUARDRAIL|BARRRAIL|BARRIER|WALLGUARD',M[h][0]) and not re.search('TRACKBARRIER',M[h][0]) and not re.search(BENDA,M[h][0]):
+        if re.search('GUARDRAIL|BARRRAIL|BARRIER|WALLGUARD|CHAINFENCEA',M[h][0]) and not re.search('TRACKBARRIER',M[h][0]) and not re.search(BENDA,M[h][0]):
             if h not in G:
                 off,ln=M[h][1:];ps=model(A[off:off+ln])[1]
                 G[h]=np.concatenate([W[:,3:6] for W,_,_ in ps]) if ps else None
