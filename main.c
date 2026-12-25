@@ -316,7 +316,7 @@ static void draw_tiles(float cx, float cy, float ang) {
 
 
 static void tanah(float x, float y, float *z) {
-    float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 1.0f * TSC;
+    float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 0.5f * TSC;
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].e < 0) continue;
         TEnt *t = &tle[sls[s].e];
@@ -329,6 +329,9 @@ static void tanah(float x, float y, float *z) {
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x && b->x > x && c->x > x) || (a->x < x && b->x < x && c->x < x)) continue;
                 if ((a->y > y && b->y > y && c->y > y) || (a->y < y && b->y < y && c->y < y)) continue;
+                float ex = b->x - a->x, ey = b->y - a->y, ez = b->z - a->z, gx = c->x - a->x, gy = c->y - a->y, gz = c->z - a->z;
+                float nx = ey * gz - ez * gy, ny = ez * gx - ex * gz, nz = ex * gy - ey * gx;
+                if (nz * nz <= 0.25f * (nx * nx + ny * ny + nz * nz)) continue;
                 float d = (b->y - c->y) * (a->x - c->x) + (c->x - b->x) * (a->y - c->y);
                 if (fabsf(d) < 1e-7f) continue;
                 float u = ((b->y - c->y) * (x - c->x) + (c->x - b->x) * (y - c->y)) / d;
@@ -696,20 +699,6 @@ int main(int argc, char **argv) {
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
             if (pad.Buttons & PSP_CTRL_LEFT) ang -= belok;
             if (pad.Buttons & PSP_CTRL_RIGHT) ang += belok;
-            {
-                float fx = sinf(ang), fy = cosf(ang), sx = fy, sy = -fx, w = 0.9f * TSC, zc = kz + 0.7f * TSC, kanan = 0.0f, kiri = 0.0f;
-                for (int k = -1; k <= 1; k++) {
-                    float px = cx + fx * k * 1.6f * TSC, py = cy + fy * k * 1.6f * TSC;
-                    if (!tabrak(px - sx * w, py - sy * w, zc, sx * 2.0f * w, sy * 2.0f * w, 0.0f, 0.0f)) continue;
-                    for (int m = -1; m <= 1; m += 2) {
-                        float d = jarak(px, py, zc, sx * m, sy * m, w);
-                        if (d < 0.0f) continue;
-                        float o = w - d - 0.1f * TSC;
-                        if (m > 0) { if (o > kanan) kanan = o; } else if (o > kiri) kiri = o;
-                    }
-                }
-                cx += sx * (kiri - kanan) * 0.5f; cy += sy * (kiri - kanan) * 0.5f;
-            }
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
