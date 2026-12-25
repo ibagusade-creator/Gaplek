@@ -696,6 +696,15 @@ int main(int argc, char **argv) {
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 1.6f;
             if (pad.Buttons & PSP_CTRL_LEFT) ang -= belok;
             if (pad.Buttons & PSP_CTRL_RIGHT) ang += belok;
+            for (int k = -1; k <= 1; k++) {
+                float fx = sinf(ang), fy = cosf(ang), sx = fy, sy = -fx, w = 0.9f * TSC, z = kz + 0.7f * TSC;
+                float px = cx + fx * k * 1.6f * TSC, py = cy + fy * k * 1.6f * TSC;
+                if (!tabrak(px - sx * w, py - sy * w, z, sx * 2.0f * w, sy * 2.0f * w, 0.0f, 0.0f)) continue;
+                for (int m = -1; m <= 1; m += 2) {
+                    float d = jarak(px, py, z, sx * m, sy * m, w);
+                    if (d >= 0.0f) { float dorong = w - d; cx -= sx * m * dorong; cy -= sy * m * dorong; px -= sx * m * dorong; py -= sy * m * dorong; }
+                }
+            }
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
