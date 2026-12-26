@@ -35,7 +35,7 @@ typedef struct { int e; unsigned int np; TPart p[256]; unsigned int tid[256]; vo
 static TEnt tle[3000];
 static char tfail[3000];
 static int ntle = 0, trk = 0, TX0 = 0, TY0 = 0;
-static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0;
+static float TC[3], TSC = 0.05f, TT = 500.0f, gcx = 0, gcy = 0, gcz = 0; static float tinggi_mobil = 0;
 static char tdir[256];
 static float spz = 0.0f, spang = 0.0f; static int spada = 0;
 static Slot sls[MAXS];
@@ -464,6 +464,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
+            { float ax = p->v[0].x - cx, ay = p->v[0].y - cy; if (p->v[0].z - tinggi_mobil > 80.0f * TSC && ax * ax + ay * ay > 14400.0f * TSC * TSC) continue; }
             st_draw++; st_tri += p->ni / 3;
             CTex *tx = cari_tex(sl->tid[k]);
             if (tx) {
@@ -1064,7 +1065,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
+        if (trk && hinit) { langit(tdir, flip); tinggi_mobil = kz; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
             for (int n = 0; n < 13; n++) {
                 float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
                 float x = mata.x + sx * d, y = mata.y + sy * d;
