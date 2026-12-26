@@ -298,6 +298,38 @@ static void cerah(void) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+/* hujan + angin, SEGITIGA untuk nyala/mati */
+static void hujan(unsigned int tombol, float laju) {
+    static int nyala = 0, tekan = 0; static float t = 0.0f;
+    int kini = (tombol & PSP_CTRL_TRIANGLE) != 0;
+    if (kini && !tekan) nyala = !nyala;
+    tekan = kini;
+    if (!nyala) return;
+    typedef struct { unsigned int c; short x, y, z; } RV;
+    enum { N = 220 };
+    t += 1.0f / 30.0f;
+    float angin = 0.22f + 0.14f * sinf(t * 0.7f) + 0.06f * sinf(t * 2.3f);
+    float cepat = fabsf(laju) / 70.0f;
+    RV *g = (RV *)sceGuGetMemory(2 * sizeof(RV));
+    g[0] = (RV){ 0x60302018, 0, 0, 0 }; g[1] = (RV){ 0x60302018, 480, 272, 0 };
+    RV *v = (RV *)sceGuGetMemory(2 * N * sizeof(RV));
+    for (int i = 0; i < N; i++) {
+        unsigned int h = (unsigned int)(i + 1) * 2654435761u;
+        float jatuh = 430.0f + (float)((h >> 5) % 220);
+        float y = fmodf((float)((h >> 13) % 320) + t * jatuh, 320.0f) - 24.0f;
+        float x = fmodf((float)(h % 640) + t * jatuh * angin, 640.0f) - 80.0f;
+        float pj = 8.0f + (float)((h >> 21) % 8) + 14.0f * cepat;
+        float lebar = (x - 240.0f) / 240.0f * cepat * 0.5f;
+        v[2 * i] = (RV){ 0x10E0D0C8, (short)x, (short)y, 0 };
+        v[2 * i + 1] = (RV){ 0x80E0D0C8, (short)(x + pj * (angin + lebar)), (short)(y + pj), 0 };
+    }
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, g);
+    sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2 * N, 0, v);
+    sceGuSetAllStatus(st);
+}
 typedef struct { unsigned int c; short x, y, z; } HudV;
 static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr, unsigned gpu, unsigned draw, unsigned tri) {
     static unsigned lalu = 0, pc = 0, n = 0, sc = 0, sg = 0, sp = 0; static float fps = 0, mc = 0, mg = 0, mp = 0;
@@ -1378,6 +1410,7 @@ int main(int argc, char **argv) {
         }
 
         if (trk && hinit) cerah();
+        if (trk && hinit) hujan(pad.Buttons, laju);
     if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
