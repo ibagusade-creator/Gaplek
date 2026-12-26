@@ -824,6 +824,7 @@ typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, 
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
 static BMod *bm; static Benda *bd; static unsigned int nbm = 0, nbd = 0;
 static int besar(const BRec *a) { return a->r > 2.5f * TSC || a->z1 - a->z0 > 6.0f * TSC; }
+static int tiang(const BRec *a) { float t = (a->z1 - a->z0) / TSC; return t > 8.0f && t < 13.0f; }
 static void tegak(Benda *b) { b->x = b->a.p[0]; b->y = b->a.p[1]; b->z = b->a.p[2]; b->tum = b->yaw = 0.0f; b->kena = 0; b->hp = 0.0f; }
 static void garis(Benda *b) {
     const float *t = b->a.mt; BMod *md = &bm[b->a.m];
@@ -908,6 +909,10 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
             float sisi = lat >= 0.0f ? 1.0f : -1.0f;
             if (b->kls == 4) {
                 b->kena = 4;
+            } else if (b->pj == 0.0f && tiang(&b->a)) {
+                b->kena = 1; b->hp = 0.5f * (b->a.z0 + b->a.z1);
+                b->vx = fx * v * 0.6f + fy * sisi * 2.0f; b->vy = fy * v * 0.6f - fx * sisi * 2.0f;
+                b->vz = 3.5f; b->wt = 2.2f; b->yaw = atan2f(b->vx, -b->vy);
             } else if (b->pj == 0.0f && besar(&b->a)) {
                 float arah = v > 0.0f ? 1.0f : -1.0f;
                 b->kena = 2; b->wt = 0.4f; b->hp = b->a.z0; b->yaw = atan2f(fx * arah, -fy * arah);
@@ -926,7 +931,7 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
                 if (b->vz < 1.0f) {
                     float setengah = 0.5f * (b->a.z1 - b->a.z0);
                     b->kena = 3; b->tum = GU_PI / 2.0f;
-                    b->z = b->a.p[2] + b->a.z0 + (setengah < b->a.r ? setengah : b->a.r) - b->hp;
+                    b->z = b->a.p[2] + b->a.z0 + (tiang(&b->a) ? 0.3f * TSC : setengah < b->a.r ? setengah : b->a.r) - b->hp;
                 }
             }
         } else if (b->kena == 2) {
