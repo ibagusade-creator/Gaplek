@@ -499,6 +499,7 @@ static void gambar_tol(float cx, float cy) {
         }
     }
     if (siap != 1) return;
+    if (tinggi_mobil <= -3.69f) return;
     int dekat = 0;
     for (unsigned int i = 0; i < ng && !dekat; i++) {
         float dx = cx < g[i].x0 ? g[i].x0 - cx : cx > g[i].x1 ? cx - g[i].x1 : 0.0f;
@@ -559,7 +560,7 @@ static void draw_tiles(float cx, float cy, float ang) {
             if (jx < 0.0f) jx = 0.0f;
             if (jy < 0.0f) jy = 0.0f;
             float r = tinggi_mobil > -3.2f ? 100.0f : 20.0f; /* 2000 m di atas, 400 m di bawah */
-            tampil_atas = jx * jx + jy * jy <= r * r;
+            (void)r; tampil_atas = tinggi_mobil > -3.69f && jx * jx + jy * jy <= 100.0f * 100.0f; /* mobil di atas 60 m */
         }
         int beda = slot_tri(sl) - (m[q] >= 0 ? slot_tri(&sls[m[q]]) : 0);
         if (m[q] != -3) {
