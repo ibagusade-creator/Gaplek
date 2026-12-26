@@ -464,7 +464,6 @@ static void draw_tiles(float cx, float cy, float ang) {
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
-            { float ax = p->v[0].x - cx, ay = p->v[0].y - cy; if (p->v[0].z - tinggi_mobil > 80.0f * TSC && ax * ax + ay * ay > 14400.0f * TSC * TSC) continue; }
             st_draw++; st_tri += p->ni / 3;
             CTex *tx = cari_tex(sl->tid[k]);
             if (tx) {
