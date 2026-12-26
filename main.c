@@ -553,7 +553,7 @@ static void gambar_bagian(const TPart *p) {
     if (!p->l || !tampak_bit) n = p->ni;
     else for (unsigned int j = 0; j < p->nl; j++) {
         const Lari *l = &p->l[j];
-        if ((l->g < tampak_n && !(tampak_bit[l->g >> 5] & (1u << (l->g & 31)))) || l->a + l->n > p->ni) continue;
+        if (((l->g & 0x7fff) < tampak_n && !(tampak_bit[(l->g & 0x7fff) >> 5] & (1u << (l->g & 31)))) || l->a + l->n > p->ni) continue;
         if (n && a + n == l->a) n += l->n;
         else {
             if (n) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, p->i + a, p->v);
@@ -648,6 +648,12 @@ static const float *kotak(int s, unsigned int k) {
     return c->b;
 }
 
+/* segitiga pemandangan jauh tidak ikut tabrakan */
+static int panorama(const TPart *p, unsigned int i) {
+    for (unsigned int j = 0; j < p->nl; j++)
+        if (i >= p->l[j].a && i < p->l[j].a + p->l[j].n) return p->l[j].g & 0x8000;
+    return 0;
+}
 static void tanah(float x, float y, float *z) {
     float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 1.0f * TSC;
     for (int s = 0; s < MAXS; s++) {
@@ -664,6 +670,7 @@ for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
                 if ((a->x > x && b->x > x && c->x > x) || (a->x < x && b->x < x && c->x < x)) continue;
                 if ((a->y > y && b->y > y && c->y > y) || (a->y < y && b->y < y && c->y < y)) continue;
+                if (panorama(p, i)) continue;
                 float d = (b->y - c->y) * (a->x - c->x) + (c->x - b->x) * (a->y - c->y);
                 if (fabsf(d) < 1e-7f) continue;
                 float u = ((b->y - c->y) * (x - c->x) + (c->x - b->x) * (y - c->y)) / d;
@@ -766,6 +773,7 @@ for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
                 float ax = b->x - a->x, ay = b->y - a->y, az = b->z - a->z;
                 float bx = c->x - a->x, by = c->y - a->y, bz = c->z - a->z;
                 float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                if (panorama(p, i)) continue;
                 if (nz * nz > 0.25f * (nx * nx + ny * ny + nz * nz)) continue;
                 float qx = dy * bz, qy = -dx * bz, qz = dx * by - dy * bx;
                 float det = ax * qx + ay * qy + az * qz;
