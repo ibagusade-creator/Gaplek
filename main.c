@@ -478,7 +478,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    sceGuFog(1.0f, 35.0f, 0x00B0D8F0);
+    sceGuFog(0.55f, 10.0f, 0x00B4AAA0);
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
