@@ -345,7 +345,7 @@ static void bayangan(void) {
     float z = 0.08f * TSC;
     a[0] = (BV){ 0xA0000000, 0.0f, 0.0f, z };
     for (int i = 0; i <= 12; i++) {
-        float x = T[i % 12][0] * TSC, y = T[i % 12][1] * TSC;
+        float x = T[i % 12][0] * 0.85f * TSC, y = T[i % 12][1] * 0.85f * TSC;
         a[i + 1] = (BV){ 0xA0000000, x, y, z };
         b[2 * i] = a[i + 1];
         b[2 * i + 1] = (BV){ 0x00000000, x * 1.18f, y * 1.3f, z };
