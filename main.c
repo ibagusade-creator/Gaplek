@@ -290,6 +290,27 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 }
 
 #include <malloc.h>
+static void matahari(void) {
+    typedef struct { unsigned int c; float x, y, z; } MV;
+    const float az = 2.4f, el = 0.14f, jr = 50.0f;
+    float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
+    float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
+    static const float R[2] = { 9.0f, 1.2f };
+    static const unsigned int C0[2] = { 0x9090D8FF, 0xFFE0F8FF }, C1[2] = { 0x0060B0FF, 0xFFC0F0FF };
+    sceGumLoadIdentity();
+    sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff);
+    for (int k = 0; k < 2; k++) {
+        MV *v = (MV *)sceGuGetMemory(26 * sizeof(MV));
+        v[0] = (MV){ C0[k], px, py, pz };
+        for (int i = 0; i <= 24; i++) {
+            float t = i * (GU_PI / 12.0f), u = cosf(t) * R[k], w = sinf(t) * R[k];
+            v[i + 1] = (MV){ C1[k], px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
+        }
+        sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+    }
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+}
 static void langit(const char *dir, int flip) {
     static int siap = 0;
     static unsigned nv[2], ni[2], w[2], h[2];
@@ -332,6 +353,7 @@ static void langit(const char *dir, int flip) {
         sceGuTexImage(0, w[i], h[i], w[i], pix[i]);
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, ni[i], idx[i], ver[i]);
     }
+    matahari();
     sceGumPopMatrix();
     sceGuDepthMask(GU_FALSE);
     sceGuTexScale(1.0f, flip ? -1.0f : 1.0f); sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
