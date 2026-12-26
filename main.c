@@ -817,6 +817,84 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
         }
     }
 }
+static void bayang_peta(float cx, float cy, float ang) {
+    static int siap = 0, nx, ny; static unsigned int nt; static float ox, oy; static unsigned int *grid; static long texawal; static FILE *f;
+    static struct { int c; unsigned char *d; unsigned int pakai; } S[32];
+    static struct { int t; unsigned int pakai; } Q[96];
+    static unsigned char *tp; static unsigned int pal[16] __attribute__((aligned(16))); static unsigned int no = 0;
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%sbayang.bin", tdir);
+        f = fopen(q, "rb");
+        if (!f) return;
+        char m[4]; unsigned int h[3]; float o[2];
+        if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWBY", 4) || fread(h, 4, 3, f) != 3 || fread(o, 4, 2, f) != 2) return;
+        nx = h[0]; ny = h[1]; nt = h[2]; ox = o[0]; oy = o[1];
+        grid = (unsigned int *)malloc(nx * ny * 8); tp = (unsigned char *)memalign(16, 96 * 8192);
+        if (!grid || !tp || fread(grid, 8, nx * ny, f) != (size_t)(nx * ny)) return;
+        texawal = ftell(f);
+        for (int i = 0; i < 32; i++) S[i].c = -1;
+        for (int i = 0; i < 96; i++) Q[i].t = -1;
+        for (int i = 0; i < 16; i++) pal[i] = ((unsigned)(i * 17) << 24) | 0x00191A19;
+        sceKernelDcacheWritebackAll();
+        siap = 1;
+    }
+    if (siap != 1) return;
+    no++;
+    float fx = sinf(ang), fy = cosf(ang);
+    int ix = (int)floorf((cx - ox) / 5.0f), iy = (int)floorf((cy - oy) / 5.0f), baru = 0, muat = 0;
+    int st = sceGuGetAllStatus();
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND);
+    sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuDepthMask(GU_TRUE);
+    sceGuClutMode(GU_PSM_8888, 0, 0x0f, 0); sceGuClutLoad(2, pal);
+    sceGuTexMode(GU_PSM_T4, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    for (int y = iy - 2; y <= iy + 2; y++) for (int x = ix - 2; x <= ix + 2; x++) {
+        if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
+        int c = y * nx + x;
+        unsigned int off = grid[2 * c], sz = grid[2 * c + 1];
+        if (!sz) continue;
+        if ((ox + (x + 0.5f) * 5.0f - cx) * fx + (oy + (y + 0.5f) * 5.0f - cy) * fy < -5.0f) continue;
+        int k = -1;
+        for (int i = 0; i < 32; i++) if (S[i].c == c) k = i;
+        if (k < 0) {
+            if (baru) continue;
+            baru = 1;
+            k = 0;
+            for (int i = 1; i < 32; i++) if (S[i].pakai < S[k].pakai) k = i;
+            free(S[k].d); S[k].c = -1;
+            S[k].d = (unsigned char *)memalign(16, sz);
+            if (!S[k].d || fseek(f, off, SEEK_SET) || fread(S[k].d, 1, sz, f) != sz) continue;
+            sceKernelDcacheWritebackRange(S[k].d, sz);
+            S[k].c = c;
+        }
+        S[k].pakai = no;
+        unsigned int *g = (unsigned int *)S[k].d, ng = g[0];
+        TVtx *v = (TVtx *)(S[k].d + 4 + 8 * ng);
+        for (unsigned int q = 0; q < ng; q++) {
+            int t = g[1 + 2 * q]; unsigned int n = g[2 + 2 * q];
+            int j = -1;
+            for (int i = 0; i < 96; i++) if (Q[i].t == t) j = i;
+            if (j < 0 && muat < 2) {
+                int l = 0;
+                for (int i = 1; i < 96; i++) if (Q[i].pakai < Q[l].pakai) l = i;
+                if (Q[l].pakai != no && !fseek(f, texawal + (long)t * 8192, SEEK_SET) && fread(tp + l * 8192, 1, 8192, f) == 8192) {
+                    sceKernelDcacheWritebackRange(tp + l * 8192, 8192); Q[l].t = t; j = l; muat++;
+                }
+            }
+            if (j >= 0) {
+                Q[j].pakai = no;
+                sceGuTexImage(0, 128, 128, 128, tp + j * 8192); sceGuTexFlush();
+                st_draw++; st_tri += n / 3;
+                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, n, 0, v);
+            }
+            v += n;
+        }
+    }
+    sceGuDepthMask(GU_FALSE);
+    sceGuSetAllStatus(st);
+}
 static void draw_benda(float cx, float cy, float ang, ScePspFVector3 mata) {
     float fx = sinf(ang), fy = cosf(ang);
     sceGuDisable(GU_LIGHTING);
@@ -1146,7 +1224,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
             for (int n = 0; n < 13; n++) {
                 float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
                 float x = mata.x + sx * d, y = mata.y + sy * d;
