@@ -893,11 +893,15 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
         sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG); sceCtrlPeekBufferPositive(&pad, 1);
+        if (pad.Buttons & PSP_CTRL_UP) terbang += 1.0f * TSC;
+        if (pad.Buttons & PSP_CTRL_DOWN) terbang -= 1.0f * TSC;
+        if (terbang < 0.0f || ((pad.Buttons & PSP_CTRL_UP) && (pad.Buttons & PSP_CTRL_DOWN))) terbang = 0.0f;
+        if (terbang > 400.0f * TSC) terbang = 400.0f * TSC;
         if (pad.Buttons & PSP_CTRL_RTRIGGER) tengok += 0.02f;
         if (pad.Buttons & PSP_CTRL_LTRIGGER) tengok -= 0.02f;
         if (tengok > 1.0f) tengok = 1.0f;
@@ -1055,6 +1059,7 @@ int main(int argc, char **argv) {
             sceGumLoadIdentity();
             sceGumMatrixMode(GU_VIEW);
             sceGumLoadIdentity();
+            ey.z += terbang; ce.z += terbang;
             mata = ey; { union { float f; unsigned u; } q; float *m = &mata.x; for (int i = 0; i < 3; i++) { q.f = m[i]; q.u &= 0xFFFFFF00u; m[i] = q.f; } }
             ScePspFVector3 nol = { 0.0f, 0.0f, 0.0f }, arahk = { ce.x - ey.x, ce.y - ey.y, ce.z - ey.z }, geser = { -mata.x, -mata.y, -mata.z };
             if (tengok != 0.0f) { float hr = sqrtf(arahk.x * arahk.x + arahk.y * arahk.y); arahk.z = hr * tanf(atan2f(arahk.z, hr) + tengok); }
@@ -1065,7 +1070,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); tinggi_mobil = kz; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
+        if (trk && hinit) { langit(tdir, flip); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
             for (int n = 0; n < 13; n++) {
                 float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
                 float x = mata.x + sx * d, y = mata.y + sy * d;
@@ -1079,7 +1084,7 @@ int main(int argc, char **argv) {
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
             sceGuTexFunc(rep ? GU_TFX_REPLACE : GU_TFX_MODULATE, GU_TCC_RGBA);
-            ScePspFVector3 pm = { cx - mata.x, cy - mata.y, kz - mata.z };
+            ScePspFVector3 pm = { cx - mata.x, cy - mata.y, kz + terbang - mata.z };
             sceGumLoadIdentity();
             sceGumTranslate(&pm);
             sceGumRotateZ(GU_PI / 2.0f - ang);
