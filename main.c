@@ -262,6 +262,33 @@ static int slot_tri(const Slot *s) {
     for (unsigned int k = 0; k < s->np; k++) n += s->p[k].ni / 3;
     return n;
 }
+extern unsigned char msx[];
+typedef struct { unsigned int c; short x, y, z; } HudV;
+static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr, unsigned gpu, unsigned draw, unsigned tri) {
+    static unsigned lalu = 0, pc = 0, n = 0, sc = 0, sg = 0, sp = 0; static float fps = 0, mc = 0, mg = 0, mp = 0;
+    unsigned kini = sceKernelGetSystemTimeLow();
+    sc += cpu >= pc ? cpu - pc : cpu; pc = cpu; sg += gbr; sp += gpu;
+    if (++n >= 15) { fps = 15000000.0f / (float)(kini - lalu); mc = sc / 15000.0f; mg = sg / 15000.0f; mp = sp / 15000.0f; lalu = kini; n = sc = sg = sp = 0; }
+    char t[200]; snprintf(t, sizeof t, "FPS %.0f  CPU %.1f  GBR %.1f  GPU %.1f ms\nPOS %.1f %.1f %.1f  ARAH %.2f\nDRAW %u  TRI %u", fps, mc, mg, mp, x, y, z, ang, draw, tri);
+    int num = 0;
+    for (char *q = t; *q; q++) if (*q != '\n') for (int r = 0; r < 8; r++) num += __builtin_popcount(msx[(unsigned char)*q * 8 + r]);
+    HudV *v = (HudV *)sceGuGetMemory((num + 1) * 2 * sizeof(HudV)), *o = v;
+    o[0] = (HudV){ 0xFF000000, 0, 0, 0 }; o[1] = (HudV){ 0xFF000000, 300, 30, 0 }; o += 2;
+    int px = 3, py = 3;
+    for (char *q = t; *q; q++) {
+        if (*q == '\n') { px = 3; py += 9; continue; }
+        for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (msx[(unsigned char)*q * 8 + r] & (0x80 >> b)) {
+            o[0] = (HudV){ 0xFF00FFFF, px + b, py + r, 0 }; o[1] = (HudV){ 0xFF00FFFF, px + b + 1, py + r + 1, 0 }; o += 2;
+        }
+        px += 6;
+    }
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_BLEND); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, o - v, 0, v);
+    sceGuSetAllStatus(st);
+}
+
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -931,6 +958,7 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
+        if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
