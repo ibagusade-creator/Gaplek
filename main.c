@@ -460,6 +460,48 @@ static int kilap_jalan(unsigned int h) {
     for (unsigned int i = 0; i < sizeof J / sizeof J[0]; i++) if (J[i] == h) return 1;
     return 0;
 }
+static void gambar_tol(float cx, float cy) {
+    typedef struct { float x0, x1, y0, y1; unsigned int h, n; } TL;
+    static int siap = 0; static unsigned int ng = 0; static TL g[1024]; static TVtx *v[1024];
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%stol.bin", tdir);
+        FILE *f = fopen(q, "rb");
+        if (f) {
+            char m[4];
+            if (fread(m, 1, 4, f) == 4 && memcmp(m, "MWTL", 4) == 0 && fread(&ng, 4, 1, f) == 1 && ng <= 1024) {
+                unsigned int i;
+                for (i = 0; i < ng; i++) {
+                    if (fread(&g[i], sizeof(TL), 1, f) != 1) break;
+                    v[i] = (TVtx *)memalign(16, g[i].n * sizeof(TVtx));
+                    if (!v[i] || fread(v[i], sizeof(TVtx), g[i].n, f) != g[i].n) break;
+                }
+                if (i == ng) { sceKernelDcacheWritebackAll(); siap = 1; }
+            }
+            fclose(f);
+        }
+    }
+    if (siap != 1) return;
+    int dekat = 0;
+    for (unsigned int i = 0; i < ng && !dekat; i++) {
+        float dx = cx < g[i].x0 ? g[i].x0 - cx : cx > g[i].x1 ? cx - g[i].x1 : 0.0f;
+        float dy = cy < g[i].y0 ? g[i].y0 - cy : cy > g[i].y1 ? cy - g[i].y1 : 0.0f;
+        dekat = dx * dx + dy * dy < 15.0f * 15.0f; /* 300 m */
+    }
+    if (!dekat) return;
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG);
+    for (unsigned int i = 0; i < ng; i++) {
+        CTex *tx = cari_tex(g[i].h);
+        if (tx) {
+            sceGuEnable(GU_TEXTURE_2D);
+            if (tx->f >> 8) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
+            sceGuTexMode((tx->f & 255) == 34 ? GU_PSM_DXT1 : GU_PSM_DXT3, 0, 0, 0);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+            sceGuTexImage(0, tx->w, tx->ht, tx->w, tx->px);
+        } else { sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); }
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g[i].n, 0, v[i]);
+    }
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -1231,7 +1273,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); gambar_tol(cx, cy); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
