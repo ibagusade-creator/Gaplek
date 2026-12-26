@@ -317,21 +317,20 @@ static void matahari(void) {
     const float az = 2.4f, el = 0.14f, jr = 50.0f;
     float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
     float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
-    static const float R[2] = { 9.0f, 1.2f };
-    static const unsigned int C0[2] = { 0x9090D8FF, 0xFFE0F8FF }, C1[2] = { 0x0060B0FF, 0xFFC0F0FF };
+    static const float R[3] = { 18.0f, 9.0f, 4.0f };
+    static const unsigned int C[3] = { 0x5030B0FF, 0x6040C8FF, 0x7060DCFF };
     sceGumLoadIdentity();
     sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
-    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff);
-    for (int k = 0; k < 2; k++) {
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    for (int k = 0; k < 3; k++) {
         MV *v = (MV *)sceGuGetMemory(26 * sizeof(MV));
-        v[0] = (MV){ C0[k], px, py, pz };
-        for (int i = 0; i <= 24; i++) {
-            float t = i * (GU_PI / 12.0f), u = cosf(t) * R[k], w = sinf(t) * R[k];
-            v[i + 1] = (MV){ C1[k], px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
+        v[0] = (MV){ C[k], px, py, pz };
+        for (int n = 0; n <= 24; n++) {
+            float t = n * (GU_PI / 12.0f), u = cosf(t) * R[k], w = sinf(t) * R[k];
+            v[n + 1] = (MV){ C[k] & 0x00FFFFFF, px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
         }
         sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
     }
-    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 }
 static void langit(const char *dir, int flip) {
     static int siap = 0;
@@ -402,6 +401,22 @@ static void bayangan(void) {
     sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 14, 0, a);
     sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, b);
     sceGuDepthMask(GU_FALSE);
+    sceGuSetAllStatus(st);
+}
+typedef struct { unsigned int c; float x, y, z; } PV;
+static void pantul(const PV *t) {
+    int st = sceGuGetAllStatus();
+    sceGumLoadIdentity();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    for (int k = 0; k < 2; k++) {
+        PV *v = (PV *)sceGuGetMemory(26 * sizeof(PV));
+        for (int n = 0; n < 13; n++) { v[2 * n] = t[3 * n + k]; v[2 * n + 1] = t[3 * n + k + 1]; }
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+    }
+    sceGuDepthMask(GU_FALSE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
 static void draw_tiles(float cx, float cy, float ang) {
@@ -1043,7 +1058,16 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
+        if (trk && hinit) { langit(tdir, flip); draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
+            for (int n = 0; n < 13; n++) {
+                float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
+                float x = mata.x + sx * d, y = mata.y + sy * d;
+                tanah(x, y, &h);
+                unsigned al = n < 3 ? n * 30 : (12 - n) * 10;
+                for (int k = 0; k < 3; k++)
+                    t[3 * n + k] = (PV){ ((k == 1 ? al : 0u) << 24) | 0x0070C8FF, x + sy * (k - 1) * l - mata.x, y - sx * (k - 1) * l - mata.y, h + 0.15f * TSC - mata.z };
+            }
+            pantul(t); } }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
