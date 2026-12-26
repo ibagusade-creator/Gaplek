@@ -559,8 +559,46 @@ static int kena_barrier(float x, float y, float z, float dx, float dy, float lx,
     return 0;
 }
 
+#include <stdlib.h>
+static int dd[5]; static unsigned int *dda = NULL; static short *ddr = NULL; static int ddok = -1;
+static void muat_dinding(void) {
+    ddok = 0; char m[4]; FILE *f = fopen("tiles/dinding.bin", "rb"); if (!f) return;
+    if (fread(m, 1, 4, f) == 4 && fread(dd, 4, 5, f) == 5) {
+        int nc = dd[2] * dd[3];
+        dda = (unsigned int *)malloc((nc + 1) * 4); ddr = (short *)malloc(dd[4] * 12);
+        if (dda && ddr && fread(dda, 4, nc + 1, f) == (size_t)(nc + 1) && fread(ddr, 12, dd[4], f) == (size_t)dd[4]) ddok = 1;
+    }
+    fclose(f);
+}
+static int kena_dinding(float x, float y, float z, float dx, float dy, float lx, float ly) {
+    if (ddok < 0) muat_dinding();
+    if (!ddok) return 0;
+    float k = 0.25f * TSC, r = fabsf(dx) + fabsf(dy) + fabsf(lx) + fabsf(ly);
+    int ax = (int)(((x - r) / k - dd[0]) / 200.0f), bx = (int)(((x + r) / k - dd[0]) / 200.0f);
+    int ay = (int)(((y - r) / k - dd[1]) / 200.0f), by = (int)(((y + r) / k - dd[1]) / 200.0f);
+    if (ax < 0) ax = 0;
+    if (ay < 0) ay = 0;
+    if (bx >= dd[2]) bx = dd[2] - 1;
+    if (by >= dd[3]) by = dd[3] - 1;
+    for (int cy = ay; cy <= by; cy++) for (int cx = ax; cx <= bx; cx++) {
+        int c = cy * dd[2] + cx;
+        for (unsigned int i = dda[c]; i < dda[c + 1]; i++) {
+            const short *s = ddr + i * 6;
+            if (z < s[4] * k - 0.3f * TSC || z > s[5] * k + 0.3f * TSC) continue;
+            float gx = s[0] * k, gy = s[1] * k, ex = s[2] * k - gx, ey = s[3] * k - gy, D = dx * ey - dy * ex;
+            if (fabsf(D) < 1e-9f) continue;
+            for (int j = -1; j <= 1; j++) {
+                float wx = gx - x - j * lx, wy = gy - y - j * ly;
+                float t = (wx * ey - wy * ex) / D, u = (wx * dy - wy * dx) / D;
+                if (t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f) return 1;
+            }
+        }
+    }
+    return 0;
+}
 static int tabrak(float x, float y, float z, float dx, float dy, float lx, float ly) {
     if (kena_barrier(x, y, z, dx, dy, lx, ly)) return 1;
+    if (kena_dinding(x, y, z, dx, dy, lx, ly)) return 1;
     float tw = TT * TSC, r = fabsf(dx) + fabsf(dy) + fabsf(lx) + fabsf(ly);
     for (int s = 0; s < MAXS; s++) {
         if (sls[s].e < 0) continue;
