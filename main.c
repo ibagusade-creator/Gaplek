@@ -951,6 +951,7 @@ int main(int argc, char **argv) {
                         if (z2 > zc) { zc = z2; kn = moncong(cx, cy, zc, ang, arah, jauh); }
                     }
                 }
+                if (terbang > 0.0f) kn = 0;
                 if (kn) {
                     nabrak = 10;
                     int bebas = 0;
