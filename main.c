@@ -429,6 +429,32 @@ static void *air_px(void) {
     }
     return siap == 1 ? p + 4096 * ((sceKernelGetSystemTimeLow() / 66666u) % 13u) : NULL;
 }
+static void laut(float cx, float cy) {
+    typedef struct { float x, y; unsigned int a, n; } LB;
+    static int siap = 0; static unsigned int nb = 0, nv = 0; static LB *lb = NULL; static TVtx *lv = NULL;
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%slaut.bin", tdir);
+        FILE *f = fopen(q, "rb");
+        if (f) {
+            if (fread(&nb, 4, 1, f) == 1 && fread(&nv, 4, 1, f) == 1 && nb < 4096 && nv < 200000) {
+                lb = (LB *)malloc(nb * sizeof(LB)); lv = (TVtx *)memalign(16, nv * sizeof(TVtx));
+                if (lb && lv && fread(lb, sizeof(LB), nb, f) == nb && fread(lv, sizeof(TVtx), nv, f) == nv) { sceKernelDcacheWritebackAll(); siap = 1; }
+            }
+            fclose(f);
+        }
+    }
+    void *px = air_px();
+    if (siap != 1 || !px) return;
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D);
+    sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
+    sceGuTexMode(GU_PSM_DXT3, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexImage(0, 64, 64, 64, px);
+    for (unsigned int k = 0; k < nb; k++) {
+        float dx = lb[k].x - cx, dy = lb[k].y - cy;
+        if (dx * dx + dy * dy > 90.0f * 90.0f) continue;
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, lb[k].n, 0, lv + lb[k].a);
+    }
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -1120,7 +1146,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
             for (int n = 0; n < 13; n++) {
                 float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
                 float x = mata.x + sx * d, y = mata.y + sy * d;
