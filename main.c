@@ -375,13 +375,13 @@ for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
 }
 
 #include <stdio.h>
-static float gr[8192][5]; static int ngr = -1;
+static float gr[12000][5]; static int ngr = -1;
 static int kena_barrier(float x, float y, float z, float dx, float dy, float lx, float ly) {
     if (ngr < 0) {
         ngr = 0; unsigned int hd[2];
         FILE *f = fopen("tiles/garis.bin", "rb");
         if (f) {
-            if (fread(hd, 4, 2, f) == 2 && hd[1] <= 8192) ngr = fread(gr, 20, hd[1], f);
+            if (fread(hd, 4, 2, f) == 2 && hd[1] <= 12000) ngr = fread(gr, 20, hd[1], f);
             fclose(f);
         }
     }
@@ -846,6 +846,16 @@ int main(int argc, char **argv) {
         sceGumRotateX(-GU_PI / 2.0f);
         if (trk) {
             if (hinit) {
+                { static unsigned int lama = 0; static float *jl = NULL; static int nj = -1;
+                  unsigned int tekan = pad.Buttons & PSP_CTRL_START;
+                  if (tekan && !lama) {
+                      if (nj < 0) { nj = 0; unsigned int hd[2]; FILE *f = fopen("tiles/jalan.bin", "rb");
+                          if (f) { if (fread(hd, 4, 2, f) == 2 && hd[1] <= 100000 && (jl = (float *)malloc(hd[1] * 12))) nj = fread(jl, 12, hd[1], f); fclose(f); } }
+                      float best = 1e30f; int bi = -1;
+                      for (int i = 0; i < nj; i++) { float dx = jl[3 * i] - cx, dy = jl[3 * i + 1] - cy, dz = (jl[3 * i + 2] - kz) * 4.0f, d = dx * dx + dy * dy + dz * dz; if (d < best) { best = d; bi = i; } }
+                      if (bi >= 0) { cx = jl[3 * bi]; cy = jl[3 * bi + 1]; kz = jl[3 * bi + 2]; tanah(cx, cy, &kz); laju = 0.0f; ca = ang; }
+                  }
+                  lama = tekan; }
                 if (!kz0) { kz = spada ? spz : (202.0f - TC[2]) * TSC; if (spada) ang = spang; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
                 static float vz = 0.0f;
                 const float dt = 1.0f / 30.0f, grav = 32.0f;
