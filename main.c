@@ -337,6 +337,28 @@ static void langit(const char *dir, int flip) {
     sceGuTexScale(1.0f, flip ? -1.0f : 1.0f); sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
     sceGuSetAllStatus(st);
 }
+static void bayangan(void) {
+    typedef struct { unsigned int c; float x, y, z; } BV;
+    static const float T[12][2] = { {2.2f,0.5f}, {1.9f,0.85f}, {1.0f,0.95f}, {-1.0f,0.95f}, {-1.9f,0.85f}, {-2.2f,0.5f},
+        {-2.2f,-0.5f}, {-1.9f,-0.85f}, {-1.0f,-0.95f}, {1.0f,-0.95f}, {1.9f,-0.85f}, {2.2f,-0.5f} };
+    BV *a = (BV *)sceGuGetMemory(14 * sizeof(BV)), *b = (BV *)sceGuGetMemory(26 * sizeof(BV));
+    float z = 0.08f * TSC;
+    a[0] = (BV){ 0xA0000000, 0.0f, 0.0f, z };
+    for (int i = 0; i <= 12; i++) {
+        float x = T[i % 12][0] * TSC, y = T[i % 12][1] * TSC;
+        a[i + 1] = (BV){ 0xA0000000, x, y, z };
+        b[2 * i] = a[i + 1];
+        b[2 * i + 1] = (BV){ 0x00000000, x * 1.18f, y * 1.3f, z };
+    }
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuDepthMask(GU_TRUE);
+    sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 14, 0, a);
+    sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, b);
+    sceGuDepthMask(GU_FALSE);
+    sceGuSetAllStatus(st);
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -986,7 +1008,7 @@ int main(int argc, char **argv) {
             sceGumTranslate(&pm);
             sceGumRotateZ(GU_PI / 2.0f - ang);
             sceGumRotateY(-dongak);
-            sceGumRotateX(guling);
+            sceGumRotateX(guling); bayangan();
         }
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk && !hinit ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
