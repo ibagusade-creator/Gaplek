@@ -455,6 +455,11 @@ static void laut(float cx, float cy) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, lb[k].n, 0, lv + lb[k].a);
     }
 }
+static int kilap_jalan(unsigned int h) {
+    static const unsigned int J[] = { 0xd5a08d5fu, 0x4921de2eu, 0xdbd32c25u, 0x28cd68e6u, 0xdb34b2a4u, 0xaa52ce6bu, 0x961c1aefu, 0xdbd78f2du, 0xc48ab616u };
+    for (unsigned int i = 0; i < sizeof J / sizeof J[0]; i++) if (J[i] == h) return 1;
+    return 0;
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -473,6 +478,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
+    sceGuFog(1.0f, 35.0f, 0x00B0D8F0);
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
@@ -514,9 +520,11 @@ static void draw_tiles(float cx, float cy, float ang) {
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
+            if (kilap_jalan(sl->tid[k])) sceGuEnable(GU_FOG); else sceGuDisable(GU_FOG);
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
         }
     }
+    sceGuDisable(GU_FOG);
 }
 
 
@@ -1224,16 +1232,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); { PV t[39]; float sx = sinf(2.4f), sy = cosf(2.4f), h = kz;
-            for (int n = 0; n < 13; n++) {
-                float d = (6.0f + n * 6.0f) * TSC, l = (1.0f + n * 0.3f) * TSC;
-                float x = mata.x + sx * d, y = mata.y + sy * d;
-                tanah(x, y, &h);
-                unsigned al = n < 3 ? n * 30 : (12 - n) * 10;
-                for (int k = 0; k < 3; k++)
-                    t[3 * n + k] = (PV){ ((k == 1 ? al : 0u) << 24) | 0x0070C8FF, x + sy * (k - 1) * l - mata.x, y - sx * (k - 1) * l - mata.y, h + 0.15f * TSC - mata.z };
-            }
-            pantul(t); } }
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
