@@ -455,7 +455,6 @@ static void laut(float cx, float cy) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, lb[k].n, 0, lv + lb[k].a);
     }
 }
-static unsigned int __attribute__((aligned(16))) kilap_hitam[64];
 static int kilap_jalan(unsigned int h) {
     static const unsigned int J[] = { 0xd5a08d5fu, 0x4921de2eu, 0xdbd32c25u, 0x28cd68e6u, 0xdb34b2a4u, 0xaa52ce6bu, 0x961c1aefu, 0xdbd78f2du, 0xc48ab616u };
     for (unsigned int i = 0; i < sizeof J / sizeof J[0]; i++) if (J[i] == h) return 1;
@@ -479,7 +478,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    sceGuFog(0.55f, 2.8f, 0x00342E28); sceKernelDcacheWritebackRange(kilap_hitam, sizeof kilap_hitam);
+    sceGuFog(-2500.0f, 7500.0f, 0x00A0A0A0); /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
@@ -521,14 +520,8 @@ static void draw_tiles(float cx, float cy, float ang) {
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
+            if (kilap_jalan(sl->tid[k])) sceGuEnable(GU_FOG); else sceGuDisable(GU_FOG);
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
-            if (kilap_jalan(sl->tid[k])) {
-                sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-                sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuTexImage(0, 8, 8, 8, kilap_hitam);
-                sceGuEnable(GU_FOG); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffff, 0xffffff);
-                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->ni, p->i, p->v);
-                sceGuDisable(GU_FOG); sceGuDisable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-            }
         }
     }
     sceGuDisable(GU_FOG);
