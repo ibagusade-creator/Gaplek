@@ -892,11 +892,16 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
         sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG); sceCtrlPeekBufferPositive(&pad, 1);
+        if (pad.Buttons & PSP_CTRL_RTRIGGER) tengok += 0.02f;
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) tengok -= 0.02f;
+        if (tengok > 1.0f) tengok = 1.0f;
+        if (tengok < -1.0f) tengok = -1.0f;
+        if ((pad.Buttons & PSP_CTRL_RTRIGGER) && (pad.Buttons & PSP_CTRL_LTRIGGER)) tengok = 0.0f;
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
         f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat; u0 = sceKernelGetSystemTimeLow();
@@ -1051,6 +1056,7 @@ int main(int argc, char **argv) {
             sceGumLoadIdentity();
             mata = ey; { union { float f; unsigned u; } q; float *m = &mata.x; for (int i = 0; i < 3; i++) { q.f = m[i]; q.u &= 0xFFFFFF00u; m[i] = q.f; } }
             ScePspFVector3 nol = { 0.0f, 0.0f, 0.0f }, arahk = { ce.x - ey.x, ce.y - ey.y, ce.z - ey.z }, geser = { -mata.x, -mata.y, -mata.z };
+            if (tengok != 0.0f) { float hr = sqrtf(arahk.x * arahk.x + arahk.y * arahk.y); arahk.z = hr * tanf(atan2f(arahk.z, hr) + tengok); }
             sceGumLookAt(&nol, &arahk, &up); { ScePspFVector3 sisa = { mata.x - ey.x, mata.y - ey.y, mata.z - ey.z }; sceGumTranslate(&sisa); }
             sceGumMatrixMode(GU_MODEL);
             sceGumTranslate(&geser);
@@ -1104,6 +1110,7 @@ int main(int argc, char **argv) {
         sceGuSync(0, 0);
         a_lain += t0 - u0; f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
         if (trk && ++st_n > 30 && (pad.Buttons & PSP_CTRL_SELECT)) {
+            { char tp[300]; snprintf(tp, sizeof tp, "%stengok.txt", tdir); FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%.3f", tengok); fclose(tf); } }
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
             if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n); fclose(lf); }
