@@ -30,7 +30,8 @@ static unsigned int np = 0, nt = 0;
 #define SPD 0.02f
 typedef struct { char nm[32]; int tx, ty, lv, nt; } TEnt;
 typedef struct { float u, v; unsigned int c; float x, y, z; } TVtx;
-typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; unsigned int nr; } TPart;
+typedef struct { unsigned int a, n, g; } Lari;
+typedef struct { unsigned int nv, ni; TVtx *v; unsigned short *i; unsigned int nl; Lari *l; } TPart;
 typedef struct { int e; unsigned int np; TPart p[256]; unsigned int tid[256]; volatile int job; int je; } Slot;
 static TEnt tle[3000];
 static char tfail[3000];
@@ -41,7 +42,7 @@ static float spz = 0.0f, spang = 0.0f; static int spada = 0;
 static Slot sls[MAXS];
 
 static void free_slot(Slot *s) {
-    for (unsigned int k = 0; k < s->np; k++) { free(s->p[k].v); free(s->p[k].i); s->p[k].v = NULL; s->p[k].i = NULL; }
+    for (unsigned int k = 0; k < s->np; k++) { free(s->p[k].v); free(s->p[k].i); free(s->p[k].l); s->p[k].l = NULL; s->p[k].nl = 0; s->p[k].v = NULL; s->p[k].i = NULL; }
     s->np = 0; s->e = -1;
 }
 typedef struct { unsigned int h; unsigned short w, ht; unsigned int f; void *px; } CTex;
@@ -87,22 +88,6 @@ static void baca(void *p, unsigned int n, FILE *f) {
         if (jml >= 16384) { jml = 0; sceKernelDelayThread(4000); }
     }
 }
-/* segitiga di atas 70 m dipindah ke belakang daftar, urutan tetap; hasil = jumlah indeks bagian bawah */
-static unsigned int pisah(TPart *p) {
-    unsigned short *ix = p->i, *t = (unsigned short *)malloc(p->ni * 2 + 2);
-    if (!t) return p->ni;
-    unsigned int a = 0, m = 0;
-    for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
-        int atas = 1;
-        for (int j = 0; j < 3; j++) if (ix[i + j] >= p->nv || p->v[ix[i + j]].z <= -3.2f) atas = 0;
-        unsigned short *d = atas ? t + m : ix + a;
-        for (int j = 0; j < 3; j++) d[j] = ix[i + j];
-        if (atas) m += 3; else a += 3;
-    }
-    memcpy(ix + a, t, m * 2);
-    free(t);
-    return a;
-}
 static int load_tile(const char *path, Slot *s) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -110,7 +95,7 @@ static int load_tile(const char *path, Slot *s) {
     if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) != 0 || fread(hd, 4, 2, f) != 2 || hd[0] != 2 || hd[1] == 0 || hd[1] > 256) { fclose(f); return 0; }
     unsigned int n = hd[1];
     if (fread(cnt, 4, n * 2, f) != n * 2) { fclose(f); return 0; }
-    for (unsigned int k = 0; k < n; k++) { s->p[k].nv = cnt[2 * k]; s->p[k].ni = cnt[2 * k + 1]; s->p[k].v = NULL; s->p[k].i = NULL; }
+    for (unsigned int k = 0; k < n; k++) { s->p[k].nv = cnt[2 * k]; s->p[k].ni = cnt[2 * k + 1]; s->p[k].v = NULL; s->p[k].i = NULL; s->p[k].l = NULL; s->p[k].nl = 0; }
     s->np = n;
     for (unsigned int k = 0; k < n; k++) {
         s->p[k].v = (TVtx *)memalign(16, s->p[k].nv * sizeof(TVtx));
@@ -119,10 +104,21 @@ static int load_tile(const char *path, Slot *s) {
         baca(s->p[k].v, s->p[k].nv * sizeof(TVtx), f);
         baca(s->p[k].i, s->p[k].ni * 2, f);
         sceKernelDcacheWritebackRange(s->p[k].v, s->p[k].nv * sizeof(TVtx));
-        s->p[k].nr = pisah(&s->p[k]);
         sceKernelDcacheWritebackRange(s->p[k].i, s->p[k].ni * 2);
     }
     if (fread(s->tid, 4, n, f) != n) memset(s->tid, 0, sizeof s->tid);
+    else if (fread(m, 1, 4, f) == 4 && !memcmp(m, "VIS1", 4)) for (unsigned int k = 0; k < n; k++) {
+        unsigned short nl = 0, g;
+        if (fread(&nl, 2, 1, f) != 1 || !nl) continue;
+        Lari *l = (Lari *)malloc(nl * sizeof(Lari));
+        if (!l) break;
+        unsigned int j;
+        for (j = 0; j < nl; j++) {
+            if (fread(&l[j].a, 4, 2, f) != 2 || fread(&g, 2, 1, f) != 1) break;
+            l[j].g = g;
+        }
+        s->p[k].l = l; s->p[k].nl = j;
+    }
     fclose(f);
     return 1;
 }
@@ -499,7 +495,6 @@ static void gambar_tol(float cx, float cy) {
         }
     }
     if (siap != 1) return;
-    if (tinggi_mobil <= -3.69f) return;
     int dekat = 0;
     for (unsigned int i = 0; i < ng && !dekat; i++) {
         float dx = cx < g[i].x0 ? g[i].x0 - cx : cx > g[i].x1 ? cx - g[i].x1 : 0.0f;
@@ -520,7 +515,55 @@ static void gambar_tol(float cx, float cy) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g[i].n, 0, v[i]);
     }
 }
+/* daftar tampak asli game: wilayah mobil menentukan kelompok seksi yang digambar */
+static const unsigned int *tampak_bit = NULL; static unsigned int tampak_n = 0;
+static int di_dalam(const float *q, unsigned int n, float x, float y) {
+    int r = 0;
+    for (unsigned int i = 0, j = n - 1; i < n; j = i++)
+        if ((q[2 * i + 1] > y) != (q[2 * j + 1] > y) && x < (q[2 * j] - q[2 * i]) * (y - q[2 * i + 1]) / (q[2 * j + 1] - q[2 * i + 1]) + q[2 * i]) r = !r;
+    return r;
+}
+static void pilih_tampak(float cx, float cy) {
+    static int siap = 0, kini = -1; static unsigned int ns, ng, nw, *bit, *npt; static float **pt;
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%stampak.bin", tdir);
+        FILE *f = fopen(q, "rb");
+        if (!f) return;
+        char m[4];
+        if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWVS", 4) && fread(&ns, 4, 1, f) == 1 && fread(&ng, 4, 1, f) == 1 && fread(&nw, 4, 1, f) == 1 && ns < 2000 && nw < 2048) {
+            bit = (unsigned int *)malloc(ns * nw * 4); npt = (unsigned int *)malloc(ns * 4); pt = (float **)malloc(ns * sizeof(float *));
+            unsigned int i = 0;
+            if (bit && npt && pt) for (; i < ns; i++) {
+                if (fread(&npt[i], 4, 1, f) != 1 || npt[i] > 256) break;
+                pt[i] = (float *)malloc(npt[i] * 8);
+                if (!pt[i] || fread(pt[i], 8, npt[i], f) != npt[i] || fread(bit + i * nw, 4, nw, f) != nw) break;
+            }
+            if (ns && i == ns) siap = 1;
+        }
+        fclose(f);
+    }
+    if (siap != 1) return;
+    if (kini < 0 || !di_dalam(pt[kini], npt[kini], cx, cy))
+        for (unsigned int i = 0; i < ns; i++) if (di_dalam(pt[i], npt[i], cx, cy)) { kini = i; break; }
+    if (kini >= 0) { tampak_bit = bit + kini * nw; tampak_n = ng; }
+}
+static void gambar_bagian(const TPart *p) {
+    unsigned int a = 0, n = 0;
+    if (!p->l || !tampak_bit) n = p->ni;
+    else for (unsigned int j = 0; j < p->nl; j++) {
+        const Lari *l = &p->l[j];
+        if ((l->g < tampak_n && !(tampak_bit[l->g >> 5] & (1u << (l->g & 31)))) || l->a + l->n > p->ni) continue;
+        if (n && a + n == l->a) n += l->n;
+        else {
+            if (n) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, p->i + a, p->v);
+            a = l->a; n = l->n;
+        }
+    }
+    if (n) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, p->i + a, p->v);
+}
 static void draw_tiles(float cx, float cy, float ang) {
+    pilih_tampak(cx, cy);
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
     for (int s = 0; s < MAXS; s++) {
@@ -553,15 +596,6 @@ static void draw_tiles(float cx, float cy, float ang) {
     for (int q = 0; q < n; q++) {
         if (m[q] == -2) continue;
         Slot *sl = &sls[order[q]];
-        int tampil_atas; {
-            TEnt *tj = &tle[sl->e];
-            float jx = fabsf(((tj->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx) - 0.5f * tw;
-            float jy = fabsf(((tj->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy) - 0.5f * tw;
-            if (jx < 0.0f) jx = 0.0f;
-            if (jy < 0.0f) jy = 0.0f;
-            float r = tinggi_mobil > -3.2f ? 100.0f : 20.0f; /* 2000 m di atas, 400 m di bawah */
-            (void)r; tampil_atas = tinggi_mobil > -3.69f && jx * jx + jy * jy <= 100.0f * 100.0f; /* mobil di atas 60 m */
-        }
         int beda = slot_tri(sl) - (m[q] >= 0 ? slot_tri(&sls[m[q]]) : 0);
         if (m[q] != -3) {
             TEnt *te = &tle[sl->e];
@@ -575,9 +609,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         for (unsigned int k = 0; k < sl->np; k++) {
             TPart *p = &sl->p[k];
             if (!p->v || !p->i) continue;
-            unsigned int ni = tampil_atas ? p->ni : p->nr;
-            if (!ni) continue;
-            st_draw++; st_tri += ni / 3;
+            st_draw++; st_tri += p->ni / 3;
             CTex *tx = cari_tex(sl->tid[k]);
             CTex air;
             if (tx && sl->tid[k] == 0x636c197du) { void *ap = air_px(); if (ap) { air = *tx; air.px = ap; air.w = 64; air.ht = 64; air.f = (tx->f & ~255u) | 36; tx = &air; } }
@@ -591,7 +623,7 @@ static void draw_tiles(float cx, float cy, float ang) {
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, ni, p->i, p->v);
+            gambar_bagian(p);
         }
     }
     sceGuDisable(GU_FOG);
