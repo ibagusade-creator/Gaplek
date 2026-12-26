@@ -354,7 +354,7 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
-        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 150, 175, 200 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
+        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 120, 133, 148 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
         if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
@@ -953,7 +953,7 @@ int main(int argc, char **argv) {
         if (pit > 1.5f) pit = 1.5f;
 
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xffd2915f) : 0xff0000ff);
+        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xffaa7a58) : 0xff0000ff);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
