@@ -263,6 +263,28 @@ static int slot_tri(const Slot *s) {
     return n;
 }
 extern unsigned char msx[];
+static unsigned char huruf(int c, int r) {
+    static const char *K = "0123456789.-ABCDFGHIMOPRSTUW";
+    static const unsigned short G[28] = { 075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717, 000002, 000700,
+        025755, 065656, 034443, 065556, 074644, 034553, 055755, 072227, 057755, 025552, 065644, 065655, 034216, 072222, 055557, 055775 };
+    if (c >= 'a' && c <= 'z') c -= 32;
+    const char *k = c ? strchr(K, c) : 0;
+    return k && r < 5 ? (unsigned char)(((G[k - K] >> (3 * (4 - r))) & 7) << 5) : 0;
+}
+static void cerah(void) {
+    typedef struct { unsigned int c; short x, y, z; } CV;
+    CV *v = (CV *)sceGuGetMemory(2 * sizeof(CV));
+    v[0] = (CV){ 0xFF305060, 0, 0, 1 }; v[1] = (CV){ 0xFF305060, 480, 272, 1 };
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND);
+    sceGuDepthFunc(GU_LESS); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, 0, GU_FIX, 0, 0xffffff);
+    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
+    sceGuDepthFunc(GU_GEQUAL); sceGuDepthMask(GU_FALSE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuSetAllStatus(st);
+}
 typedef struct { unsigned int c; short x, y, z; } HudV;
 static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr, unsigned gpu, unsigned draw, unsigned tri) {
     static unsigned lalu = 0, pc = 0, n = 0, sc = 0, sg = 0, sp = 0; static float fps = 0, mc = 0, mg = 0, mp = 0;
@@ -271,16 +293,16 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
     if (++n >= 15) { fps = 15000000.0f / (float)(kini - lalu); mc = sc / 15000.0f; mg = sg / 15000.0f; mp = sp / 15000.0f; lalu = kini; n = sc = sg = sp = 0; }
     char t[200]; snprintf(t, sizeof t, "FPS %.0f  CPU %.1f  GBR %.1f  GPU %.1f ms\nPOS %.1f %.1f %.1f  ARAH %.2f\nDRAW %u  TRI %u", fps, mc, mg, mp, x, y, z, ang, draw, tri);
     int num = 0;
-    for (char *q = t; *q; q++) if (*q != '\n') for (int r = 0; r < 8; r++) num += __builtin_popcount(msx[(unsigned char)*q * 8 + r]);
+    for (char *q = t; *q; q++) if (*q != '\n') for (int r = 0; r < 8; r++) num += __builtin_popcount(huruf(*q, r));
     HudV *v = (HudV *)sceGuGetMemory((num + 1) * 2 * sizeof(HudV)), *o = v;
-    o[0] = (HudV){ 0x50000000, 0, 0, 0 }; o[1] = (HudV){ 0x50000000, 225, 23, 0 }; o += 2;
+    o[0] = (HudV){ 0x50000000, 0, 0, 0 }; o[1] = (HudV){ 0x50000000, 170, 24, 0 }; o += 2;
     int px = 3, py = 3;
     for (char *q = t; *q; q++) {
-        if (*q == '\n') { px = 3; py += 9; continue; }
-        for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (msx[(unsigned char)*q * 8 + r] & (0x80 >> b)) {
-            o[0] = (HudV){ 0xFF00FFFF, (px + b) * 3 / 4, (py + r) * 3 / 4, 0 }; o[1] = (HudV){ 0xFF00FFFF, (px + b) * 3 / 4 + 1, (py + r) * 3 / 4 + 1, 0 }; o += 2;
+        if (*q == '\n') { px = 3; py += 7; continue; }
+        for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (huruf(*q, r) & (0x80 >> b)) {
+            o[0] = (HudV){ 0xFF00FFFF, px + b, py + r, 0 }; o[1] = (HudV){ 0xFF00FFFF, px + b + 1, py + r + 1, 0 }; o += 2;
         }
-        px += 6;
+        px += 4;
     }
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
@@ -1051,7 +1073,8 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
-        if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
+        if (trk && hinit) cerah();
+    if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
