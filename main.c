@@ -273,12 +273,12 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
     int num = 0;
     for (char *q = t; *q; q++) if (*q != '\n') for (int r = 0; r < 8; r++) num += __builtin_popcount(msx[(unsigned char)*q * 8 + r]);
     HudV *v = (HudV *)sceGuGetMemory((num + 1) * 2 * sizeof(HudV)), *o = v;
-    o[0] = (HudV){ 0xFF000000, 0, 0, 0 }; o[1] = (HudV){ 0xFF000000, 300, 30, 0 }; o += 2;
+    o[0] = (HudV){ 0xFF000000, 0, 0, 0 }; o[1] = (HudV){ 0xFF000000, 225, 23, 0 }; o += 2;
     int px = 3, py = 3;
     for (char *q = t; *q; q++) {
         if (*q == '\n') { px = 3; py += 9; continue; }
         for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (msx[(unsigned char)*q * 8 + r] & (0x80 >> b)) {
-            o[0] = (HudV){ 0xFF00FFFF, px + b, py + r, 0 }; o[1] = (HudV){ 0xFF00FFFF, px + b + 1, py + r + 1, 0 }; o += 2;
+            o[0] = (HudV){ 0xFF00FFFF, (px + b) * 3 / 4, (py + r) * 3 / 4, 0 }; o[1] = (HudV){ 0xFF00FFFF, (px + b) * 3 / 4 + 1, (py + r) * 3 / 4 + 1, 0 }; o += 2;
         }
         px += 6;
     }
