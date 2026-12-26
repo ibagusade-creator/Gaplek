@@ -446,7 +446,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         }
         if (t->lv == 3 && m[q] >= 0) m[q] = -2;
         else if (m[q] >= 0) extra -= slot_tri(&sls[m[q]]);
-        else if (t->lv == 3) { extra -= slot_tri(&sls[order[q]]); m[q] = -3; }
+        else if (t->lv == 3) m[q] = -2;
     }
     for (int q = 0; q < n; q++) {
         if (m[q] == -2) continue;
