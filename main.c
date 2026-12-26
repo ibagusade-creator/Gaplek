@@ -419,6 +419,16 @@ static void pantul(const PV *t) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+static void *air_px(void) {
+    static int siap = 0; static unsigned char *p = NULL;
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%sair.bin", tdir);
+        FILE *f = fopen(q, "rb");
+        if (f) { p = (unsigned char *)memalign(16, 13 * 4096); if (p && fread(p, 4096, 13, f) == 13) { sceKernelDcacheWritebackAll(); siap = 1; } fclose(f); }
+    }
+    return siap == 1 ? p + 4096 * ((sceKernelGetSystemTimeLow() / 66666u) % 13u) : NULL;
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -466,6 +476,8 @@ static void draw_tiles(float cx, float cy, float ang) {
             if (!p->v || !p->i) continue;
             st_draw++; st_tri += p->ni / 3;
             CTex *tx = cari_tex(sl->tid[k]);
+            CTex air;
+            if (tx && sl->tid[k] == 0x636c197du) { void *ap = air_px(); if (ap) { air = *tx; air.px = ap; air.w = 64; air.ht = 64; air.f = (tx->f & ~255u) | 36; tx = &air; } }
             if (tx) {
                 sceGuEnable(GU_TEXTURE_2D);
                 if (tx->f >> 8) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
