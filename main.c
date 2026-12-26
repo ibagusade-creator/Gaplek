@@ -273,7 +273,7 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
     int num = 0;
     for (char *q = t; *q; q++) if (*q != '\n') for (int r = 0; r < 8; r++) num += __builtin_popcount(msx[(unsigned char)*q * 8 + r]);
     HudV *v = (HudV *)sceGuGetMemory((num + 1) * 2 * sizeof(HudV)), *o = v;
-    o[0] = (HudV){ 0xFF000000, 0, 0, 0 }; o[1] = (HudV){ 0xFF000000, 225, 23, 0 }; o += 2;
+    o[0] = (HudV){ 0x50000000, 0, 0, 0 }; o[1] = (HudV){ 0x50000000, 225, 23, 0 }; o += 2;
     int px = 3, py = 3;
     for (char *q = t; *q; q++) {
         if (*q == '\n') { px = 3; py += 9; continue; }
@@ -284,7 +284,7 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
     }
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
-    sceGuDisable(GU_BLEND); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, o - v, 0, v);
     sceGuSetAllStatus(st);
 }
@@ -332,6 +332,7 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
+        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 150, 175, 200 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
         if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
@@ -930,7 +931,7 @@ int main(int argc, char **argv) {
         if (pit > 1.5f) pit = 1.5f;
 
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xff644e3e) : 0xff0000ff);
+        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xffd2915f) : 0xff0000ff);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
