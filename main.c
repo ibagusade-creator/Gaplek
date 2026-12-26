@@ -892,9 +892,9 @@ int main(int argc, char **argv) {
             sceGumLoadIdentity();
             sceGumMatrixMode(GU_VIEW);
             sceGumLoadIdentity();
-            mata = ey;
-            ScePspFVector3 nol = { 0.0f, 0.0f, 0.0f }, arahk = { ce.x - ey.x, ce.y - ey.y, ce.z - ey.z }, geser = { -ey.x, -ey.y, -ey.z };
-            sceGumLookAt(&nol, &arahk, &up);
+            mata = ey; { union { float f; unsigned u; } q; float *m = &mata.x; for (int i = 0; i < 3; i++) { q.f = m[i]; q.u &= 0xFFFFFF00u; m[i] = q.f; } }
+            ScePspFVector3 nol = { 0.0f, 0.0f, 0.0f }, arahk = { ce.x - ey.x, ce.y - ey.y, ce.z - ey.z }, geser = { -mata.x, -mata.y, -mata.z };
+            sceGumLookAt(&nol, &arahk, &up); { ScePspFVector3 sisa = { mata.x - ey.x, mata.y - ey.y, mata.z - ey.z }; sceGumTranslate(&sisa); }
             sceGumMatrixMode(GU_MODEL);
             sceGumTranslate(&geser);
         }
