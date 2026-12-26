@@ -1195,7 +1195,7 @@ int main(int argc, char **argv) {
             if (a == 0.0f) { laju *= 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
             if (laju > 70.0f) laju = 70.0f;
             if (laju < -12.0f) laju = -12.0f;
-            float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 0.4f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
+            float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
             static float setir = 0.0f; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } ang += belok * setir;
             
             if (laju != 0.0f) {
