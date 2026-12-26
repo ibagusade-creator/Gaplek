@@ -289,6 +289,54 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
     sceGuSetAllStatus(st);
 }
 
+#include <malloc.h>
+static void langit(const char *dir, int flip) {
+    static int siap = 0;
+    static unsigned nv[2], ni[2], w[2], h[2];
+    static void *pal[2], *pix[2], *ver[2], *idx[2];
+    if (!siap) {
+        siap = -1;
+        char lp[300]; snprintf(lp, sizeof lp, "%slangit.bin", dir);
+        FILE *lf = fopen(lp, "rb");
+        if (!lf) return;
+        char m[4]; int ok = fread(m, 1, 4, lf) == 4;
+        for (int i = 0; i < 2 && ok; i++) {
+            unsigned hd[4];
+            if (fread(hd, 4, 4, lf) != 4) { ok = 0; break; }
+            nv[i] = hd[0]; ni[i] = hd[1]; w[i] = hd[2]; h[i] = hd[3];
+            pal[i] = memalign(16, 1024); pix[i] = memalign(16, w[i] * h[i]);
+            ver[i] = memalign(16, nv[i] * 24); idx[i] = memalign(16, ni[i] * 2);
+            ok = pal[i] && pix[i] && ver[i] && idx[i]
+                && fread(pal[i], 1, 1024, lf) == 1024 && fread(pix[i], 1, w[i] * h[i], lf) == w[i] * h[i]
+                && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
+        }
+        fclose(lf);
+        if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
+    }
+    if (siap != 1) return;
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D);
+    sceGuDepthMask(GU_TRUE);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+    sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
+    sceGuClutMode(GU_PSM_8888, 0, 0xff, 0);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    ScePspFVector3 sk = { 0.009f, 0.009f, 0.009f };
+    sceGumPushMatrix(); sceGumLoadIdentity(); sceGumScale(&sk);
+    for (int i = 0; i < 2; i++) {
+        if (i) sceGuEnable(GU_BLEND); else sceGuDisable(GU_BLEND);
+        sceGuClutLoad(32, pal[i]);
+        sceGuTexMode(GU_PSM_T8, 0, 0, 0);
+        sceGuTexFunc(GU_TFX_REPLACE, i ? GU_TCC_RGBA : GU_TCC_RGB);
+        sceGuTexImage(0, w[i], h[i], w[i], pix[i]);
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, ni[i], idx[i], ver[i]);
+    }
+    sceGumPopMatrix();
+    sceGuDepthMask(GU_FALSE);
+    sceGuTexScale(1.0f, flip ? -1.0f : 1.0f); sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
+    sceGuSetAllStatus(st);
+}
 static void draw_tiles(float cx, float cy, float ang) {
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
     int order[MAXS]; float dd[MAXS]; int n = 0;
@@ -838,7 +886,7 @@ int main(int argc, char **argv) {
         if (pit > 1.5f) pit = 1.5f;
 
         sceGuStart(GU_DIRECT, list);
-        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xff2a1f1c) : 0xff0000ff);
+        sceGuClearColor(ok ? (nfail_tiles() ? 0xff1c1c70 : 0xff644e3e) : 0xff0000ff);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
@@ -928,7 +976,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
+        if (trk && hinit) { langit(tdir, flip); draw_tiles(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
