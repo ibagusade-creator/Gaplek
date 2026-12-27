@@ -1678,7 +1678,9 @@ int main(int argc, char **argv) {
                 float derajat = sudut_game[i] + (sudut_game[i + 1] - sudut_game[i]) * (t - i);
                 float putar = v * tanf(setir * derajat * 0.0174533f) / 2.73f;
                 float batas = 3.0f * 9.81f / fmaxf(v, 1.0f); /* batas 3 g: buatan sendiri */
-                putar = fmaxf(-batas, fminf(batas, putar));
+                static float batas_halus = 100.0f;
+                batas_halus = fminf(batas, batas_halus * 1.015f);
+                putar = batas_halus * tanhf(putar / batas_halus);
                 belok = (laju < 0.0f ? -putar : putar) / 30.0f;
             } else belok *= setir;
             ang += belok;
