@@ -862,7 +862,7 @@ static void basah_gambar(float ang) {
     sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
     sceGuTexFlush(); sceGuTexSync();
     for (int i = 0; i < 1; i++) { /* kilap langit */
-        float r = 0.45f * basah;
+        float r = 0.25f * basah;
         unsigned int k3 = (unsigned int)(255.0f * r);
         sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
         a.x.x = 0.0f; a.w.x = 0.5f; a.y.y = -136.0f / 128.0f; a.w.y = (136.0f - h) / 128.0f;
