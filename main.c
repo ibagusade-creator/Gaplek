@@ -571,6 +571,27 @@ static void hgambar(int n, int w, int h, const float q[4][2]) {
     sceGuTexImage(0, w, h, w, hpx[n]); sceGuTexFlush();
     sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
 }
+static int gg = 0;
+static float dorong(float v) {
+    static const float T[9] = { 170, 251, 340, 428, 467, 452, 411, 375, 350 };
+    static const float G[6] = { 4.1f, 2.53f, 1.67f, 1.23f, 1.0f, 0.83f };
+    static int lama = 0;
+    static float tunda = 0.0f, spool = 0.0f;
+    const float dt = 1.0f / 30.0f, R = 0.3433f, M = 1300.0f;
+    if (gg != lama) { tunda = 0.25f * G[gg]; lama = gg; }
+    float rpm = fmaxf(800.0f, fminf(8500.0f, v * 60.0f / (2.0f * 3.14159265f * R) * 3.4f * G[gg]));
+    if (rpm >= 2340.0f && tunda <= 0.0f) spool = fminf(1.0f, spool + dt / 2.0f);
+    else spool = fmaxf(0.0f, spool - dt / 0.25f);
+    float x = (rpm - 800.0f) / 1087.5f;
+    int i = (int)x, j = i < 8 ? i + 1 : 8;
+    float torsi = (T[i] + (T[j] - T[i]) * (x - i)) * 1.3558f;
+    float boost = rpm >= 2340.0f ? 0.2f : -0.05f * (rpm - 800.0f) / 1540.0f;
+    float konv = 1.0f + 0.3f * (1.0f - fminf(1.0f, (rpm - 800.0f) / 4350.0f));
+    float F = torsi * (1.0f + boost * spool) * G[gg] * 3.4f * konv / R;
+    if (tunda > 0.0f) { tunda -= dt; F = 0.0f; }
+    F = fminf(F, M * 9.81f); /* batas ban 1 g: buatan sendiri */
+    return (F - 0.32f * v * v) / M;
+}
 static void speedo(float laju) {
     static int ok = -1;
     if (ok < 0) {
@@ -604,14 +625,14 @@ static void speedo(float laju) {
     hgambar(1, 128, 128, kotak);
     /* jarum sementara mengikuti kecepatan 0-400, belum ada putaran mesin */
     static const float rasio[6] = { 4.1f, 2.53f, 1.67f, 1.23f, 1.0f, 0.83f };
-    static int gg = 0;
+    
     const float kali = 60.0f / (2.0f * 3.14159265f * 0.3433f) * 3.4f;
     float lj = fabsf(laju);
     int mdr = laju < -0.3f;
     if (mdr) gg = 0;
     else {
-        while (gg < 5 && lj * kali * rasio[gg] > 8300.0f) gg++;
-        while (gg > 0 && lj * kali * rasio[gg - 1] < 7000.0f) gg--;
+        while (gg < 5 && lj * kali * rasio[gg] > 8400.0f) gg++;
+        while (gg > 0 && lj * kali * rasio[gg] < 8400.0f * rasio[gg] / rasio[gg - 1] - 200.0f) gg--;
     }
     float rpm = fmaxf(800.0f, fminf(9500.0f, lj * kali * (mdr ? 3.2f : rasio[gg])));
     float a = 2.7402f + 3.9444f * rpm / 10000.0f, c = cosf(a), sn = sinf(a);
@@ -1599,7 +1620,7 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_SQUARE) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
         } else if (hinit && kz0) {
             float a = 0.0f;
-            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 115.0f);
+            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : dorong(laju);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
             int nos = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > -0.1f;
             { float mauk = nos ? 0.3f + 0.7f * fminf(1.0f, fabsf(laju) * 3.6f / 100.0f) : 0.0f; nitro_k += fmaxf(-0.05f, fminf(0.05f, mauk - nitro_k)); }
