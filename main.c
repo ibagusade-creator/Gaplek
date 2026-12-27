@@ -1686,7 +1686,7 @@ int main(int argc, char **argv) {
             ang += belok;
             
             if (laju != 0.0f) {
-                int ns = 1 + (int)(fabsf(laju) / 36.0f); if (ns > 3) ns = 3;
+                int ns = 1 + (int)(fabsf(laju) / 36.0f); ns = 1;
  for (int sub = 0; sub < ns; sub++) { if (sub && laju == 0.0f) break;
  float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f / ns) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
@@ -1831,7 +1831,9 @@ int main(int argc, char **argv) {
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau + (10.0f - mau) * nitro_k - jk) * r; }
             lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
-            { float d = jk; while (d > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d * TSC)) d -= 0.5f;
+            { static float d_kam = 6.0f; static int gil_kam = 0;
+              if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; }
+              float d = fminf(d_kam, jk);
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
             float naik = fmaxf(0.0f, 3.2f - dk);
