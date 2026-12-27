@@ -1786,7 +1786,7 @@ int main(int argc, char **argv) {
                     float maks = !ngebut ? 0.0f : naik > 0.2f * fabsf(laju) ? 6.0f : 1.5f; if (naik > maks) naik = maks;
                     if (naik < -batas) naik = -batas;
                     vz += (naik - vz) * 0.4f;
-                    if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
+                    if (fabsf(tz - kz) < 0.15f * TSC) kz += (tz - kz) * 0.35f; else if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
                 } else { vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
                     static int giliran = 0; giliran ^= 1;
@@ -1798,7 +1798,7 @@ int main(int argc, char **argv) {
                     if (fabsf(h1 - kz) > 0.9f * TSC) h1 = kz;
                     if (fabsf(h2 - kz) > 0.9f * TSC) h2 = kz;
                     float sudut = atan2f(h1 - h2, 2.0f * jr);
-                    if (giliran) dongak += (sudut - dongak) * 0.4f; else guling += (sudut - guling) * 0.4f;
+                    if (giliran) dongak += (sudut - dongak) * 0.25f; else guling += (sudut - guling) * 0.25f;
                 }
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f; { float d = atan2f(sinf(ang - ca), cosf(ang - ca)); if (d > 0.25f) ca = ang - 0.25f; if (d < -0.25f) ca = ang + 0.25f; }
                 { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
