@@ -380,15 +380,17 @@ static void cerah(void) {
     sceGuSetAllStatus(st);
 }
 /* hujan: mendung, gerimis, lebat; butiran di lensa; SEGITIGA */
-static float hujan_deras = 0.0f;
+static float hujan_deras = 0.0f, hujan_mendung = 0.0f;
+static unsigned int hujan_benih = 12345u;
+static float hujan_acak(void) { hujan_benih = hujan_benih * 1664525u + 1013904223u; return (hujan_benih >> 16) / 65536.0f; }
 static void hujan(unsigned int tombol, float laju) {
-    static int nyala = 0, tekan = 0, w = 0; static unsigned int f = 0; static float redup = 0.0f;
+    static int nyala = 0, tekan = 0, w = 0; static unsigned int f = 0; 
     int kini = (tombol & PSP_CTRL_TRIANGLE) != 0;
     if (kini && !tekan) nyala = !nyala;
     tekan = kini; (void)laju;
     if (nyala) {
-        redup = fminf(1.0f, redup + 1.0f / 300.0f);
-        if (redup >= 1.0f) {
+        hujan_mendung = fminf(1.0f, hujan_mendung + 1.0f / 300.0f);
+        if (hujan_mendung >= 1.0f) {
             if (w < 570) w++;
             float m = w < 90 ? 0.25f * w / 90.0f : w < 330 ? 0.25f : 0.25f + 0.75f * (w - 330) / 240.0f;
             hujan_deras += fmaxf(-1.0f / 150.0f, fminf(1.0f / 150.0f, m - hujan_deras));
@@ -396,9 +398,9 @@ static void hujan(unsigned int tombol, float laju) {
     } else {
         w = 0;
         if (hujan_deras > 0.0f) hujan_deras = fmaxf(0.0f, hujan_deras - 1.0f / 150.0f);
-        else redup = fmaxf(0.0f, redup - 1.0f / 300.0f);
+        else hujan_mendung = fmaxf(0.0f, hujan_mendung - 1.0f / 300.0f);
     }
-    if (redup <= 0.0f) return;
+    if (hujan_mendung <= 0.0f) return;
     typedef struct { unsigned int c; short x, y, z; } RV;
     f++;
     int st = sceGuGetAllStatus();
@@ -406,37 +408,54 @@ static void hujan(unsigned int tombol, float laju) {
     sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     RV *g = (RV *)sceGuGetMemory(2 * sizeof(RV));
-    unsigned int c = ((unsigned int)(104.0f * redup) << 24) | 0x302018;
+    unsigned int c = ((unsigned int)(104.0f * hujan_mendung) << 24) | 0x302018;
     g[0] = (RV){ c, 0, 0, 0 }; g[1] = (RV){ c, 480, 272, 0 };
     sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, g);
-    int n = (int)(60.0f * hujan_deras + 0.5f);
-    for (int i = 0; i < n; i++) {
-        unsigned int h0 = (unsigned int)(i + 1) * 2654435761u;
-        float a = f * 0.004f + (h0 % 1000) / 1000.0f;
-        unsigned int k = (unsigned int)a; a -= (float)k;
-        unsigned int h = (h0 ^ (k * 2246822519u)) * 3266489917u; h ^= h >> 15;
-        float r = 1.5f + (h % 31) / 10.0f;
-        float px = (float)((h >> 5) % 480), py = (float)((h >> 15) % 272) + a * (float)((h >> 25) % 63);
-        float m = fminf(1.0f, fminf(a * 8.0f, (1.0f - a) * 3.0f));
-        RV *v = (RV *)sceGuGetMemory(17 * sizeof(RV));
-        unsigned int isi = ((unsigned int)(23.0f * m) << 24) | 0xE8DACD;
-        unsigned int tepi = ((unsigned int)(56.0f * m) << 24) | 0xFAF2EB;
-        unsigned int kilap = ((unsigned int)(77.0f * m) << 24) | 0xFFFFFF;
-        v[0] = (RV){ isi, (short)px, (short)py, 0 };
+    typedef struct { float x, y, r, a, l; } TT;
+    typedef struct { unsigned int c; float x, y, z; } FV;
+    static TT d[90]; static int siap = 0;
+    float vk = fminf(1.0f, fabsf(laju) * 3.6f / 300.0f);
+    int n = (int)(90.0f * hujan_deras + 0.5f);
+    for (int i = 0; i < 90; i++) {
+        TT *p = &d[i];
+        if (siap) {
+            p->a += p->l;
+            p->x += (p->x - 240.0f) * 0.012f * vk;
+            p->y += (p->y - 136.0f) * 0.012f * vk + 0.1f;
+        }
+        if (!siap || p->a > 1.0f || p->x < -8.0f || p->x > 488.0f || p->y < -8.0f || p->y > 280.0f) {
+            p->x = hujan_acak() * 480.0f;
+            p->y = powf(hujan_acak(), 1.4f) * 272.0f;
+            p->r = hujan_acak() < 0.85f ? 0.8f + hujan_acak() * 1.2f : 2.4f + hujan_acak() * 1.4f;
+            p->a = siap ? 0.0f : hujan_acak();
+            p->l = 0.008f + hujan_acak() * 0.016f;
+        }
+        if (i >= n) continue;
+        float m = fmaxf(0.0f, fminf(1.0f, fminf(p->a * 10.0f, (1.0f - p->a) * 3.0f)));
+        float dx = p->x - 240.0f, dy = p->y - 136.0f, j2 = sqrtf(dx * dx + dy * dy);
+        float ux = j2 > 1.0f ? dx / j2 : 1.0f, uy = j2 > 1.0f ? dy / j2 : 0.0f;
+        float rp = p->r * (1.0f + vk * fminf(1.0f, j2 / 200.0f) * 1.6f);
+        FV *v = (FV *)sceGuGetMemory(18 * sizeof(FV));
+        unsigned int isi = ((unsigned int)(41.0f * m) << 24) | 0xDECDBE;
+        unsigned int tepi = ((unsigned int)(115.0f * m) << 24) | 0x281C14;
+        unsigned int kilap = ((unsigned int)(153.0f * m) << 24) | 0xFFF6F0;
+        v[0] = (FV){ isi, p->x, p->y, 0.0f };
         for (int j = 0; j <= 8; j++) {
-            float t = j * (GU_PI / 4.0f);
-            v[1 + j] = (RV){ isi, (short)(px + cosf(t) * r + 0.5f), (short)(py + sinf(t) * r * 1.25f + 0.5f), 0 };
+            float t = j * (GU_PI / 4.0f), c = cosf(t) * rp, w = sinf(t) * p->r;
+            v[1 + j] = (FV){ isi, p->x + ux * c - uy * w, p->y + uy * c + ux * w, 0.0f };
         }
-        for (int j = 0; j < 5; j++) {
-            float t = 0.4f + j * 0.575f;
-            v[10 + j] = (RV){ tepi, (short)(px + cosf(t) * r + 0.5f), (short)(py + sinf(t) * r * 1.25f + 0.5f), 0 };
+        for (int j = 0; j < 6; j++) {
+            float t = 0.2f + j * 0.54f, c = cosf(t) * rp, w = sinf(t) * p->r;
+            v[10 + j] = (FV){ tepi, p->x + ux * c - uy * w, p->y + uy * c + ux * w, 0.0f };
         }
-        short hx = (short)(px - r * 0.4f), hy = (short)(py - r * 0.6f);
-        v[15] = (RV){ kilap, hx, hy, 0 }; v[16] = (RV){ kilap, (short)(hx + 1), (short)(hy + 1), 0 };
-        sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 10, 0, v);
-        sceGuDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 5, 0, v + 10);
-        sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v + 15);
+        float hx = p->x - p->r * 0.5f, hy = p->y - p->r * 0.6f;
+        v[16] = (FV){ kilap, hx, hy, 0.0f };
+        v[17] = (FV){ kilap, hx + fmaxf(1.0f, p->r * 0.6f), hy + 1.0f, 0.0f };
+        sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 10, 0, v);
+        sceGuDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 6, 0, v + 10);
+        sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v + 16);
     }
+    siap = 1;
     sceGuSetAllStatus(st);
 }
 typedef struct { unsigned int c; short x, y, z; } HudV;
@@ -478,10 +497,11 @@ static void matahari(void) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     for (int k = 0; k < 3; k++) {
         MV *v = (MV *)sceGuGetMemory(26 * sizeof(MV));
-        v[0] = (MV){ C[k], px, py, pz };
+        unsigned int ck = (C[k] & 0x00FFFFFF) | ((unsigned int)((C[k] >> 24) * (1.0f - hujan_mendung)) << 24);
+        v[0] = (MV){ ck, px, py, pz };
         for (int n = 0; n <= 24; n++) {
             float t = n * (GU_PI / 12.0f), u = cosf(t) * R[k], w = sinf(t) * R[k];
-            v[n + 1] = (MV){ C[k] & 0x00FFFFFF, px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
+            v[n + 1] = (MV){ ck & 0x00FFFFFF, px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
         }
         sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
     }
@@ -722,7 +742,14 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0); /* terang_jalan: rata 25% */
+    if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
+    else {
+        float t = hujan_deras <= 0.25f ? hujan_deras * 100.0f : 25.0f + 35.0f * fminf(1.0f, (hujan_deras - 0.25f) * 4.0f);
+        float c = fminf(1.0f, t / 25.0f), tb = fminf(0.96f, fmaxf(0.25f, t * 0.013f));
+        float miring = fmaxf(0.00001f, (tb - 0.25f) / 20.0f), jauh = 0.75f / miring;
+        unsigned int warna = (unsigned int)(224.0f - 112.0f * c) | ((unsigned int)(168.0f - 42.0f * c) << 8) | ((unsigned int)(104.0f + 42.0f * c) << 16);
+        sceGuFog(jauh - 1.0f / miring, jauh, warna);
+    } /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
