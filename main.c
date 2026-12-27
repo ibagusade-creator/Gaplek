@@ -845,7 +845,7 @@ static void cermin_bagian(const TPart *p) {
             float z[3];
             for (int e = 0; e < 3; e++) z[e] = ((const float *)((const char *)p->v + p->i[q + e] * sizeof(*p->v) + 12))[2];
             float lo = fminf(z[0], fminf(z[1], z[2])), hi = fmaxf(z[0], fmaxf(z[1], z[2]));
-            if (lo < cermin_z - 1.0f * TSC || hi < cermin_z + 2.0f * TSC) continue; /* buang tanah */
+            if (lo < cermin_z - 1.0f * TSC || hi < cermin_z + 5.0f * TSC) continue; /* buang tanah */
             for (int e = 0; e < 3; e++) o[m++] = p->i[q + e];
         }
         sceKernelDcacheWritebackRange(o, m * 2);
@@ -867,7 +867,7 @@ static void cermin_gambar(Slot **kc, int nk, float bs) {
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k * 0x010101u, (255u - k) * 0x010101u);
     ScePspFVector3 naik = { 0.0f, 0.0f, 2.0f * cermin_z }, balik = { 1.0f, 1.0f, -1.0f };
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumTranslate(&naik); sceGumScale(&balik);
-    for (int q = 0; q < nk && q < 4; q++) {
+    for (int q = 0; q < nk && q < 2; q++) {
         Slot *sl = kc[q];
         for (unsigned int j = 0; j < sl->np; j++) {
             TPart *p = &sl->p[j];
