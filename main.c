@@ -1316,7 +1316,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float lantai_mobil = 0.0f; float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -1353,7 +1353,7 @@ int main(int argc, char **argv) {
             if (laju != 0.0f) {
                 float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
-                float zc = kz + 0.7f * TSC;
+                float zc = (kz - lantai_mobil > 1.2f * TSC && kz - lantai_mobil < 6.0f * TSC ? lantai_mobil + 1.2f * TSC : kz) + 0.7f * TSC;
                 int kn = moncong(cx, cy, zc, ang, arah, jauh);
                 if (kn) {
                     float ux = fx * arah * jauh, uy = fy * arah * jauh, h1 = kz;
@@ -1452,6 +1452,7 @@ int main(int argc, char **argv) {
                 static float vz = 0.0f;
                 const float dt = 1.0f / 30.0f, grav = 32.0f;
                 float tz = kz; tanah(cx, cy, &tz);
+                if (kz - lantai_mobil > 0.5f * TSC && tz > kz + 0.3f * TSC && tz > lantai_mobil + 2.5f * TSC) tz = lantai_mobil;
                 if (nabrak > 0) { nabrak--; if (tz > kz + 0.8f * TSC) tz = kz; }
                 int ngebut = fabsf(laju) > 30.0f && !nabrak;
                 if (!ngebut && vz > 0.0f) vz = 0.0f;
@@ -1464,6 +1465,7 @@ int main(int argc, char **argv) {
                     if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
                 } else { vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
+                    lantai_mobil = kz;
                     static int giliran = 0; giliran ^= 1;
                     float jr = (giliran ? 1.3f : 0.8f) * TSC;
                     float ax = giliran ? sinf(ang) : -cosf(ang), ay = giliran ? cosf(ang) : sinf(ang);
