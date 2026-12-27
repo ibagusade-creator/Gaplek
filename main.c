@@ -855,17 +855,23 @@ static void basah_gambar(float ang) {
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
     sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuDepthMask(GU_TRUE);
-    unsigned int k3 = (unsigned int)(76.0f * basah); /* angka 3 dari 10 */
-    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
     sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 512, 512, BUF_W, kini);
     sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
     sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
     sceGuTexFlush(); sceGuTexSync();
+    for (int i = 0; i < 5; i++) { /* garis tegak: 5 salinan bergeser */
+        float r = 0.298f * basah / 5.0f;
+        unsigned int k3 = (unsigned int)(255.0f * r / (1.0f - r * (4 - i)));
+        sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
+        a.w.y = (2.0f * h - 136.0f + 10.0f * (i - 2)) / 512.0f;
+        sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&a); sceGumMultMatrix(&pv); sceGumMultMatrix(&basah_m);
+        sceGumMatrixMode(GU_MODEL);
     for (int q = 0; q < basah_n; q++) {
         Slot *sl = basah_s[q];
         for (unsigned int k = 0; k < sl->np; k++)
             if (sl->p[k].v && sl->p[k].i && kilap_jalan(sl->tid[k])) gambar_bagian(&sl->p[k]);
+    }
     }
     sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT); sceGuDepthMask(GU_FALSE);
