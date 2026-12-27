@@ -880,6 +880,34 @@ static void basah_gambar(float ang) {
     sceGuSetAllStatus(st);
 }
 static float cermin_z;
+static void gambar_dinding(const TPart *p) {
+    int ada = p->l && tampak_bit;
+    unsigned int nl = ada ? p->nl : 1;
+    for (unsigned int j = 0; j < nl; j++) {
+        unsigned int a = 0, n = p->ni;
+        if (ada) {
+            const Lari *l = &p->l[j];
+            if (((l->g & 0x7fff) < tampak_n && !(tampak_bit[(l->g & 0x7fff) >> 5] & (1u << (l->g & 31)))) || l->a + l->n > p->ni) continue;
+            a = l->a; n = l->n;
+        }
+        if (n < 3 || n > 30000) continue;
+        unsigned short *o = (unsigned short *)sceGuGetMemory(n * 2);
+        unsigned int m = 0;
+        for (unsigned int q = a; q + 2 < a + n; q += 3) {
+            const float *v[3];
+            for (int e = 0; e < 3; e++) v[e] = (const float *)((const char *)p->v + p->i[q + e] * sizeof(*p->v) + 12);
+            float ax = v[1][0] - v[0][0], ay = v[1][1] - v[0][1], az = v[1][2] - v[0][2];
+            float bx = v[2][0] - v[0][0], by = v[2][1] - v[0][1], bz = v[2][2] - v[0][2];
+            float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+            if (nz * nz > 0.12f * (nx * nx + ny * ny + nz * nz)) continue; /* bukan bidang tegak */
+            float lo = fminf(v[0][2], fminf(v[1][2], v[2][2])), hi = fmaxf(v[0][2], fmaxf(v[1][2], v[2][2]));
+            if (lo < cermin_z - 3.0f * TSC || hi < cermin_z + 2.0f * TSC) continue;
+            for (int e = 0; e < 3; e++) o[m++] = p->i[q + e];
+        }
+        sceKernelDcacheWritebackRange(o, m * 2);
+        if (m) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, m, o, p->v);
+    }
+}
 static void draw_tiles(float cx, float cy, float ang) {
     pilih_tampak(cx, cy);
     basah_n = 0; sceGumMatrixMode(GU_MODEL); sceGumStoreMatrix(&basah_m);
@@ -938,7 +966,7 @@ static void draw_tiles(float cx, float cy, float ang) {
                     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
                     sceGuTexImage(0, tx->w, tx->ht, tx->w, tx->px);
                 } else { sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); }
-                gambar_bagian(p);
+                gambar_dinding(p);
             }
         }
         sceGumPopMatrix();
