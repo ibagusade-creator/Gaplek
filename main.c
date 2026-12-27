@@ -330,8 +330,8 @@ static void percik(float px, float py, float pz, float ang) {
 #include <pspge.h>
 static void kabur(float laju) {
     float kmh = fabsf(laju) * 3.6f;
-    if (kmh <= 30.0f) return;
-    float masuk = fminf(1.0f, (kmh - 30.0f) / 30.0f), s = fminf(1.0f, (kmh - 30.0f) / 150.0f);
+    if (kmh <= 100.0f) return;
+    float masuk = fminf(1.0f, (kmh - 100.0f) / 30.0f), s = fminf(1.0f, (kmh - 100.0f) / 150.0f);
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
     if (!tampil || lebar != BUF_W || fmt != 3) return;
@@ -353,7 +353,7 @@ static void kabur(float laju) {
             static const int U[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
             for (int n = 0; n < 6; n++) {
                 float x = 480.0f * (i + U[n][0]) / NX, y = 272.0f * (j + U[n][1]) / NY;
-                float dx = (x - 240.0f) / 90.0f, dy = (y - 180.0f) / 80.0f;
+                float dx = (x - 240.0f) / 130.0f, dy = (y - 165.0f) / 105.0f;
                 float w = fminf(1.0f, fmaxf(0.0f, (sqrtf(dx * dx + dy * dy) - 1.0f) / 0.8f));
                 unsigned int a = (unsigned int)(w * masuk * 140.0f);
                 *o++ = (KV){ 240.0f + (x - 240.0f) / zoom, 115.0f + (y - 115.0f) / zoom, (a << 24) | 0xffffff, x, y, 0.0f };
