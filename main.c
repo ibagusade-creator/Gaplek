@@ -329,7 +329,7 @@ static void percik(float px, float py, float pz, float ang) {
 static void cerah(void) {
     typedef struct { unsigned int c; short x, y, z; } CV;
     CV *v = (CV *)sceGuGetMemory(2 * sizeof(CV));
-    v[0] = (CV){ 0xFF305060, 0, 0, 1 }; v[1] = (CV){ 0xFF305060, 480, 272, 1 };
+    v[0] = (CV){ 0xFF608090, 0, 0, 1 }; v[1] = (CV){ 0xFF608090, 480, 272, 1 };
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND);
@@ -465,7 +465,7 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
-        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 95, 105, 120 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
+        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 80, 88, 100 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
         if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
