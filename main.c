@@ -603,7 +603,18 @@ static void speedo(float laju) {
     hgambar(0, 128, 128, kotak);
     hgambar(1, 128, 128, kotak);
     /* jarum sementara mengikuti kecepatan 0-400, belum ada putaran mesin */
-    float a = 2.7402f + 3.9444f * fminf(1.0f, kmh / 400.0f), c = cosf(a), sn = sinf(a);
+    static const float rasio[6] = { 4.1f, 2.53f, 1.67f, 1.23f, 1.0f, 0.83f };
+    static int gg = 0;
+    const float kali = 60.0f / (2.0f * 3.14159265f * 0.3433f) * 3.4f;
+    float lj = fabsf(laju);
+    int mdr = laju < -0.3f;
+    if (mdr) gg = 0;
+    else {
+        while (gg < 5 && lj * kali * rasio[gg] > 8300.0f) gg++;
+        while (gg > 0 && lj * kali * rasio[gg - 1] < 7000.0f) gg--;
+    }
+    float rpm = fmaxf(800.0f, fminf(9500.0f, lj * kali * (mdr ? 3.2f : rasio[gg])));
+    float a = 2.7402f + 3.9444f * rpm / 10000.0f, c = cosf(a), sn = sinf(a);
     float jar[4][2];
     for (int i = 0; i < 4; i++) {
         float lx = (i & 1) ? 16.0f : -16.0f, ly = (i & 2) ? 64.0f : -64.0f;
@@ -629,8 +640,17 @@ static void speedo(float laju) {
     char t[8];
     snprintf(t, sizeof t, "%3d", (int)(kmh + 0.5f));
     sceGuDisable(GU_TEXTURE_2D);
-    HudV *v = (HudV *)sceGuGetMemory(3 * 64 * 2 * sizeof(HudV)), *o = v;
+    HudV *v = (HudV *)sceGuGetMemory(4 * 64 * 2 * sizeof(HudV)), *o = v;
     int px = (int)(ox + S / 2) - 11, py = (int)(oy + 53.0f);
+    {
+        char ch = mdr ? 'R' : (char)('1' + gg);
+        int gx = (int)(ox + S / 2) - 4, gy = (int)(oy + 26.0f);
+        for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (huruf(ch, r) & (0x80 >> b)) {
+            o[0] = (HudV){ 0xFF202020, gx + b, gy + r, 0 };
+            o[1] = (HudV){ 0xFF202020, gx + b + 1, gy + r + 1, 0 };
+            o += 2;
+        }
+    }
     for (const char *q = t; *q; q++, px += 8)
         for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (huruf(*q, r) & (0x80 >> b)) {
             o[0] = (HudV){ 0xFF202020, px + b * 2, py + r * 2, 0 };
@@ -1725,7 +1745,7 @@ int main(int argc, char **argv) {
             static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static int rem_kam = 0; static float jk = 6.0f, dk = 6.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) rem_kam = 0;
             if (pad.Buttons & PSP_CTRL_SQUARE) rem_kam = 1;
-            { float kj = fabsf(laju) * 3.6f, mau = 6.0f + 3.0f * fminf(1.0f, fmaxf(0.0f, (kj - 100.0f) / 200.0f));
+            { float kj = fabsf(laju) * 3.6f, mau = 6.0f + 2.0f * fminf(1.0f, fmaxf(0.0f, (kj - 100.0f) / 200.0f));
               if (rem_kam && kj < 80.0f) { float dkt = laju < -0.1f ? 3.2f : 4.2f; mau = dkt + (mau - dkt) * kj / 80.0f; }
               static float lama = 0.0f; static int kaget = 0, pulih = 0;
               { float v = fabsf(laju); static int hantam = 0; if (lama > 8.0f && lama - v > 1.2f + 0.02f * lama) hantam = 10; if (hantam > 0) { hantam--; if (v < 3.0f) { kaget = 30; pulih = 60; hantam = 0; } } lama = v; }
