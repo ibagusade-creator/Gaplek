@@ -326,6 +326,45 @@ static void percik(float px, float py, float pz, float ang) {
     sceGuDepthMask(GU_FALSE); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+/* blur kecepatan: pinggir layar ditarik memanjang dari titik lenyap, mobil tetap tajam */
+#include <pspge.h>
+static void kabur(float laju) {
+    float kmh = fabsf(laju) * 3.6f;
+    if (kmh <= 30.0f) return;
+    float masuk = fminf(1.0f, (kmh - 30.0f) / 30.0f), s = fminf(1.0f, (kmh - 30.0f) / 150.0f);
+    void *tampil = 0; int lebar = 0, fmt = 0;
+    sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
+    if (!tampil || lebar != BUF_W || fmt != 3) return;
+    unsigned int geser = ((unsigned int)tampil & 0x1FFFFF) ? 0 : BUF_W * 272 * 4;
+    void *kini = (char *)sceGeEdramGetAddr() + geser;
+    typedef struct { float u, v; unsigned int c; float x, y, z; } KV;
+    enum { NX = 16, NY = 10 };
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
+    for (int p = 0; p < 5; p++) {
+        float zoom = 1.0f + (0.006f + 0.020f * s) * masuk * (1.0f + 0.35f * p);
+        KV *v = (KV *)sceGuGetMemory(NX * NY * 6 * sizeof(KV)), *o = v;
+        for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) {
+            static const int U[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
+            for (int n = 0; n < 6; n++) {
+                float x = 480.0f * (i + U[n][0]) / NX, y = 272.0f * (j + U[n][1]) / NY;
+                float dx = (x - 240.0f) / 90.0f, dy = (y - 180.0f) / 80.0f;
+                float w = fminf(1.0f, fmaxf(0.0f, (sqrtf(dx * dx + dy * dy) - 1.0f) / 0.8f));
+                unsigned int a = (unsigned int)(w * masuk * 140.0f);
+                *o++ = (KV){ 240.0f + (x - 240.0f) / zoom, 115.0f + (y - 115.0f) / zoom, (a << 24) | 0xffffff, x, y, 0.0f };
+            }
+        }
+        sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
+        sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, o - v, 0, v);
+    }
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+    sceGuSetAllStatus(st);
+}
 static void cerah(void) {
     typedef struct { unsigned int c; short x, y, z; } CV;
     CV *v = (CV *)sceGuGetMemory(2 * sizeof(CV));
@@ -1485,6 +1524,7 @@ int main(int argc, char **argv) {
         }
 
         if (trk && hinit) cerah();
+        if (trk && hinit) kabur(laju);
         if (trk && hinit) percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang);
         if (trk && hinit) hujan(pad.Buttons, laju);
     if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
