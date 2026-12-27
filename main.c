@@ -1790,6 +1790,7 @@ int main(int argc, char **argv) {
                     if (naik < -batas) naik = -batas;
                     vz += (naik - vz) * 0.4f;
                     if (fabsf(tz - kz) < 0.15f * TSC) kz += (tz - kz) * 0.35f; else if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
+                    if (tz - kz > 0.04f * TSC) kz = tz - 0.04f * TSC;
                 } else { vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
                     static int giliran = 0; giliran ^= 1;
