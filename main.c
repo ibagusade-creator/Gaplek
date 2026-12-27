@@ -291,7 +291,7 @@ static void percik(float px, float py, float pz, float ang) {
     if (percik_sisa[0] <= 0 && percik_sisa[1] <= 0) return;
     t += 1.0f / 30.0f;
     typedef struct { unsigned int c; float x, y, z; } SV;
-    enum { N = 52 };
+    enum { N = 104 };
     int st = sceGuGetAllStatus();
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity();
     ScePspFVector3 pos = { px, py, pz };
@@ -305,7 +305,7 @@ static void percik(float px, float py, float pz, float ang) {
         float sisi = k == 0 ? 1.0f : -1.0f; /* lokal +y = kiri */
         SV *v = (SV *)sceGuGetMemory(N * 6 * sizeof(SV)), *o = v;
         for (int i = 0; i < N; i++) {
-            unsigned int h = (unsigned int)(i + 1 + 50 * k) * 2654435761u;
+            unsigned int h = (unsigned int)(i + 1 + 200 * k) * 2654435761u;
             float w = t * 1.8f + (float)((h >> 9) % 100) / 100.0f;
             unsigned int ke = (unsigned int)w;
             float f = w - (float)ke, d = f * 0.55f;
