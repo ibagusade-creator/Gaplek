@@ -432,9 +432,9 @@ static void hujan(unsigned int tombol, float laju) {
     if (nyala) {
         hujan_mendung = fminf(1.0f, hujan_mendung + 1.0f / 300.0f);
         if (hujan_mendung >= 1.0f) {
-            if (w < 570) w++;
-            float m = w < 90 ? 0.25f * w / 90.0f : w < 330 ? 0.25f : 0.25f + 0.75f * (w - 330) / 240.0f;
-            hujan_deras += fmaxf(-1.0f / 150.0f, fminf(1.0f / 150.0f, m - hujan_deras));
+            if (w < 90) w++;
+            float m = w < 30 ? 0.25f * w / 30.0f : 0.25f + 0.75f * (w - 30) / 60.0f;
+            hujan_deras += fmaxf(-1.0f / 150.0f, fminf(1.0f / 60.0f, m - hujan_deras));
         }
     } else {
         w = 0;
@@ -455,9 +455,9 @@ static void hujan(unsigned int tombol, float laju) {
     typedef struct { float x, y, r, u, a, tunda, v, jx[6], jy[6]; int nj; } TT; /* air kaca: hantam kaca lalu meluncur */
     typedef struct { unsigned int c; float x, y, z; } FV;
     typedef struct { float u, v; unsigned int c; float x, y, z; } VT;
-    static TT d[75]; static int siap = 0;
-    float vk = fminf(1.0f, fabsf(laju) * 3.6f / 300.0f);
-    int n = (int)(75.0f * hujan_deras + 0.5f);
+    static TT d[200]; static int siap = 0;
+    float vk = fminf(1.0f, fabsf(laju) * 3.6f / 150.0f);
+    int n = (int)(200.0f * hujan_deras + 0.5f);
     void *layar = 0; int lebar = 0, format = 0;
     sceDisplayGetFrameBuf(&layar, &lebar, &format, 0);
     if (layar) {
@@ -467,18 +467,18 @@ static void hujan(unsigned int tombol, float laju) {
         sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
     }
     sceGuShadeModel(GU_SMOOTH);
-    for (int i = 0; i < 75; i++) {
+    for (int i = 0; i < 200; i++) {
         TT *p = &d[i];
         int baru = !siap;
         if (siap) {
             p->a += 1.0f / 30.0f;
             if (p->a > p->tunda) {
                 if (vk < 0.05f) {
-                    p->v = fminf(8.0f, p->v + (p->r > 3.5f ? 0.24f : 0.1f));
+                    p->v = fminf(8.0f, p->v + (p->r > 2.3f ? 0.35f : 0.18f));
                     if (hujan_acak() < 0.08f) p->v *= 0.25f;
                     p->y += p->v; p->x += hujan_acak() * 0.5f - 0.25f;
                 } else {
-                    p->v = fminf(18.0f, p->v + 0.8f * vk + 0.2f);
+                    p->v = fminf(18.0f, p->v + 1.2f * vk + 0.3f);
                     float ax = p->x - 240.0f, ay = p->y - 136.0f, j = sqrtf(ax * ax + ay * ay);
                     if (j < 1.0f) j = 1.0f;
                     p->x += ax / j * p->v; p->y += ay / j * p->v;
@@ -494,34 +494,13 @@ static void hujan(unsigned int tombol, float laju) {
                 float t = hujan_acak() * 6.2832f, j = 60.0f + hujan_acak() * 200.0f;
                 p->x = 240.0f + cosf(t) * j; p->y = 136.0f + sinf(t) * j * 0.65f;
             }
-            p->r = hujan_acak() < 0.85f ? 1.5f + hujan_acak() * 1.75f : 4.0f + hujan_acak() * 1.6f;
-            p->tunda = 0.1f + hujan_acak() * 0.4f;
-            p->u = p->tunda + 0.25f + hujan_acak() * 0.5f;
+            p->r = hujan_acak() < 0.9f ? 0.9f + hujan_acak() * 1.1f : 2.4f + hujan_acak();
+            p->tunda = 0.05f + hujan_acak() * 0.25f;
+            p->u = 0.8f + hujan_acak() * 1.2f;
             p->a = siap ? 0.0f : hujan_acak() * 2.0f;
             p->v = 0.0f; p->nj = 0;
         }
         if (i >= n) continue;
-        if (vk >= 0.3333f) { /* garis mulai 100 km/jam */
-            unsigned int h = (unsigned int)(i + 1) * 2654435761u;
-            float a = f * (0.07f + ((h >> 4) % 100) * 0.0007f) + (h % 1000) / 1000.0f;
-            unsigned int k = (unsigned int)a; a -= (float)k;
-            h = (h ^ (k * 2246822519u)) * 3266489917u; h ^= h >> 15;
-            float t = (h % 6283) / 1000.0f, jj = (60.0f + (float)((h >> 13) % 200)) * (1.0f + a * vk * 0.8f);
-            float ux = cosf(t), uy = sinf(t) * 0.65f, j = sqrtf(ux * ux + uy * uy);
-            float px = 240.0f + ux * jj, py = 136.0f + uy * jj;
-            ux /= j; uy /= j;
-            float pj = 8.0f + (vk - 0.3333f) * 27.0f, bx = px - ux * pj, by = py - uy * pj;
-            if (bx > 190.0f && bx < 290.0f && by > 125.0f && by < 200.0f) continue;
-            float w = 1.0f + ((h >> 21) % 100) * 0.006f, sx = -uy * w * 0.5f, sy = ux * w * 0.5f;
-            float m = sinf(a * GU_PI);
-            unsigned int ekor = ((unsigned int)(0.0f * m) << 24) | 0xF8E8DC;
-            unsigned int kepala = ((unsigned int)(64.0f * m) << 24) | 0xF8E8DC;
-            FV *q = (FV *)sceGuGetMemory(4 * sizeof(FV));
-            q[0] = (FV){ ekor, bx + sx, by + sy, 0.0f }; q[1] = (FV){ ekor, bx - sx, by - sy, 0.0f };
-            q[2] = (FV){ kepala, px + sx, py + sy, 0.0f }; q[3] = (FV){ kepala, px - sx, py - sy, 0.0f };
-            sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, q);
-            continue;
-        }
         float r = p->r * (1.0f - 0.55f * vk);
         if (p->nj > 1) {
             FV *q = (FV *)sceGuGetMemory(p->nj * 2 * sizeof(FV));
@@ -867,7 +846,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
     if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
     else {
-        float t = 30.0f * fminf(1.0f, fmaxf(0.0f, (hujan_deras - 0.4f) / 0.4f));
+        float t = hujan_deras > 0.4f ? 30.0f : 0.0f;
         float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
         sceGuEnable(GU_FOG);
         sceGuFog(0.0f, jauh, 0x00927E70);
