@@ -284,35 +284,41 @@ static unsigned char huruf(int c, int r) {
     const char *k = c ? strchr(K, c) : 0;
     return k && r < 5 ? (unsigned char)(((G[k - K] >> (3 * (4 - r))) & 7) << 5) : 0;
 }
-/* blur kecepatan: gambar sebelumnya ditumpuk dan diperbesar di pinggir layar */
+/* blur kecepatan: jalan di samping mobil ditarik memanjang */
+#include <pspge.h>
 static void kabur(float laju) {
     float kmh = fabsf(laju) * 3.6f;
     if (kmh <= 30.0f) return;
-    float masuk = fminf(1.0f, (kmh - 30.0f) / 20.0f), s = fminf(1.0f, (kmh - 30.0f) / 170.0f);
-    float kuat = masuk * (90.0f + 90.0f * s), zoom = 1.0f + 0.025f + 0.045f * s;
-    void *lalu = 0; int lebar = 0, fmt = 0;
-    sceDisplayGetFrameBuf(&lalu, &lebar, &fmt, 1);
-    if (!lalu || lebar != BUF_W || fmt != 3) return;
-    typedef struct { short u, v; unsigned int c; short x, y, z; } KV;
-    enum { NX = 12, NY = 8 };
-    KV *v = (KV *)sceGuGetMemory(NX * NY * 6 * sizeof(KV)), *o = v;
-    for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) {
-        static const int U[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
-        for (int n = 0; n < 6; n++) {
-            float x = 480.0f * (i + U[n][0]) / NX, y = 26.0f + 246.0f * (j + U[n][1]) / NY;
-            float dx = (x - 240.0f) / 240.0f, dy = (y - 180.0f) / 140.0f;
-            float w = fminf(1.0f, fmaxf(0.0f, (sqrtf(dx * dx + dy * dy) - 0.45f) / 0.55f));
-            *o++ = (KV){ (short)(240.0f + (x - 240.0f) / zoom + 0.5f), (short)(136.0f + (y - 136.0f) / zoom + 0.5f),
-                         ((unsigned int)(w * kuat) << 24) | 0xffffff, (short)x, (short)y, 0 };
-        }
-    }
+    float s = fminf(1.0f, (kmh - 30.0f) / 150.0f);
+    void *tampil = 0; int lebar = 0, fmt = 0;
+    sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
+    if (!tampil || lebar != BUF_W || fmt != 3) return;
+    /* gambar yang sedang dibuat ada di buffer yang tidak ditampilkan */
+    unsigned int geser = ((unsigned int)tampil & 0x1FFFFF) ? 0 : BUF_W * 272 * 4;
+    void *kini = (char *)sceGeEdramGetAddr() + geser;
+    typedef struct { float u, v; unsigned int c; float x, y, z; } KV;
+    enum { NX = 16, NY = 6 };
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexImage(0, 512, 512, BUF_W, lalu); sceGuTexFlush();
-    sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, o - v, 0, v);
+    for (int p = 0; p < 3; p++) {
+        float zoom = 1.0f + (0.008f + 0.014f * s) * (float)(1 << p);
+        KV *v = (KV *)sceGuGetMemory(NX * NY * 6 * sizeof(KV)), *o = v;
+        for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) {
+            static const int U[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
+            for (int n = 0; n < 6; n++) {
+                float x = 480.0f * (i + U[n][0]) / NX, y = 130.0f + 142.0f * (j + U[n][1]) / NY;
+                float wx = fminf(1.0f, fmaxf(0.0f, (fabsf(x - 240.0f) - 60.0f) / 90.0f));
+                float wy = fminf(1.0f, fmaxf(0.0f, (y - 130.0f) / 50.0f));
+                unsigned int a = (unsigned int)(wx * wy * 128.0f);
+                *o++ = (KV){ 240.0f + (x - 240.0f) / zoom, 120.0f + (y - 120.0f) / zoom, (a << 24) | 0xffffff, x, y, 0.0f };
+            }
+        }
+        sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
+        sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, o - v, 0, v);
+    }
     sceGuSetAllStatus(st);
 }
 static void cerah(void) {
