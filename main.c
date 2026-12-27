@@ -495,12 +495,33 @@ static void hujan(unsigned int tombol, float laju) {
                 p->x = 240.0f + cosf(t) * j; p->y = 136.0f + sinf(t) * j * 0.65f;
             }
             p->r = hujan_acak() < 0.85f ? 1.5f + hujan_acak() * 1.75f : 4.0f + hujan_acak() * 1.6f;
-            p->tunda = p->r > 3.5f ? 0.15f + hujan_acak() * 0.85f : 0.6f + hujan_acak() * 2.4f;
-            p->u = p->tunda + 1.0f + hujan_acak() * 2.5f;
+            p->tunda = 0.1f + hujan_acak() * 0.4f;
+            p->u = p->tunda + 0.25f + hujan_acak() * 0.5f;
             p->a = siap ? 0.0f : hujan_acak() * 2.0f;
             p->v = 0.0f; p->nj = 0;
         }
         if (i >= n) continue;
+        if (vk >= 0.3333f) { /* garis mulai 100 km/jam */
+            unsigned int h = (unsigned int)(i + 1) * 2654435761u;
+            float a = f * (0.07f + ((h >> 4) % 100) * 0.0007f) + (h % 1000) / 1000.0f;
+            unsigned int k = (unsigned int)a; a -= (float)k;
+            h = (h ^ (k * 2246822519u)) * 3266489917u; h ^= h >> 15;
+            float t = (h % 6283) / 1000.0f, jj = (60.0f + (float)((h >> 13) % 200)) * (1.0f + a * vk * 0.8f);
+            float ux = cosf(t), uy = sinf(t) * 0.65f, j = sqrtf(ux * ux + uy * uy);
+            float px = 240.0f + ux * jj, py = 136.0f + uy * jj;
+            ux /= j; uy /= j;
+            float pj = 14.0f + (vk - 0.3333f) * 45.0f, bx = px - ux * pj, by = py - uy * pj;
+            if (bx > 190.0f && bx < 290.0f && by > 125.0f && by < 200.0f) continue;
+            float w = 2.0f + ((h >> 21) % 100) * 0.012f, sx = -uy * w * 0.5f, sy = ux * w * 0.5f;
+            float m = sinf(a * GU_PI);
+            unsigned int ekor = ((unsigned int)(40.0f * m) << 24) | 0xF8E8DC;
+            unsigned int kepala = ((unsigned int)(97.0f * m) << 24) | 0xF8E8DC;
+            FV *q = (FV *)sceGuGetMemory(4 * sizeof(FV));
+            q[0] = (FV){ ekor, bx + sx, by + sy, 0.0f }; q[1] = (FV){ ekor, bx - sx, by - sy, 0.0f };
+            q[2] = (FV){ kepala, px + sx, py + sy, 0.0f }; q[3] = (FV){ kepala, px - sx, py - sy, 0.0f };
+            sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, q);
+            continue;
+        }
         float r = p->r * (1.0f - 0.55f * vk);
         if (p->nj > 1) {
             FV *q = (FV *)sceGuGetMemory(p->nj * 2 * sizeof(FV));
