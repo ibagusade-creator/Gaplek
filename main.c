@@ -510,12 +510,12 @@ static void hujan(unsigned int tombol, float laju) {
             float ux = cosf(t), uy = sinf(t) * 0.65f, j = sqrtf(ux * ux + uy * uy);
             float px = 240.0f + ux * jj, py = 136.0f + uy * jj;
             ux /= j; uy /= j;
-            float pj = 14.0f + (vk - 0.3333f) * 45.0f, bx = px - ux * pj, by = py - uy * pj;
+            float pj = 8.0f + (vk - 0.3333f) * 27.0f, bx = px - ux * pj, by = py - uy * pj;
             if (bx > 190.0f && bx < 290.0f && by > 125.0f && by < 200.0f) continue;
-            float w = 2.0f + ((h >> 21) % 100) * 0.012f, sx = -uy * w * 0.5f, sy = ux * w * 0.5f;
+            float w = 1.0f + ((h >> 21) % 100) * 0.006f, sx = -uy * w * 0.5f, sy = ux * w * 0.5f;
             float m = sinf(a * GU_PI);
-            unsigned int ekor = ((unsigned int)(40.0f * m) << 24) | 0xF8E8DC;
-            unsigned int kepala = ((unsigned int)(97.0f * m) << 24) | 0xF8E8DC;
+            unsigned int ekor = ((unsigned int)(0.0f * m) << 24) | 0xF8E8DC;
+            unsigned int kepala = ((unsigned int)(64.0f * m) << 24) | 0xF8E8DC;
             FV *q = (FV *)sceGuGetMemory(4 * sizeof(FV));
             q[0] = (FV){ ekor, bx + sx, by + sy, 0.0f }; q[1] = (FV){ ekor, bx - sx, by - sy, 0.0f };
             q[2] = (FV){ kepala, px + sx, py + sy, 0.0f }; q[3] = (FV){ kepala, px - sx, py - sy, 0.0f };
