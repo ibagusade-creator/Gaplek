@@ -848,7 +848,7 @@ static void basah_gambar(float ang) {
                 float fx = (x % 8) / 8.0f, fy = (y % 8) / 8.0f;
                 float a0 = kisi[j][i] + (kisi[j][(i + 1) & 7] - kisi[j][i]) * fx;
                 float a1 = kisi[(j + 1) & 7][i] + (kisi[(j + 1) & 7][(i + 1) & 7] - kisi[(j + 1) & 7][i]) * fx;
-                float g = 0.12f + 0.88f * fmaxf(0.0f, (a0 + (a1 - a0) * fy - 0.45f) / 0.55f);
+                float g = 0.14f + 0.86f * fmaxf(0.0f, (a0 + (a1 - a0) * fy - 0.74f) / 0.26f);
                 bercak_px[y * 64 + x] = 0xff000000u | ((unsigned int)(190.0f * g) << 16) | ((unsigned int)(175.0f * g) << 8) | (unsigned int)(165.0f * g);
             }
         sceKernelDcacheWritebackAll();
