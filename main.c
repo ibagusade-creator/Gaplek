@@ -406,7 +406,7 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
         float tinggi = 0.15f + sinf(a * GU_PI) * (0.1f + 0.3f * p1) * (0.4f + 0.6f * kuat);
         float px = x + (rx * samping - dx * mundur) * sk, py = y + (ry * samping - dy * mundur) * sk, pz = z + tinggi * sk;
         float q = (0.05f + 0.15f * a) * sk;
-        unsigned int c = ((unsigned int)(42.0f * kuat * (1.0f - a)) << 24) | 0xE0D6CD;
+        unsigned int c = ((unsigned int)(80.0f * kuat * (1.0f - a)) << 24) | 0xE0D6CD;
         PV tengah = { c, px, py, pz };
         for (int k = 0; k < 8; k++) {
             float t0 = k * (GU_PI / 4.0f), t1 = (k + 1) * (GU_PI / 4.0f);
@@ -474,12 +474,12 @@ static void hujan(unsigned int tombol, float laju) {
             p->a += 1.0f / 30.0f;
             if (p->a > p->tunda) {
                 if (vk < 0.05f) {
-                    p->v = fminf(8.0f, p->v + (p->r > 3.0f ? 0.24f : 0.1f));
+                    p->v = fminf(8.0f, p->v + (p->r > 3.5f ? 0.24f : 0.1f));
                     if (hujan_acak() < 0.08f) p->v *= 0.25f;
                     p->y += p->v; p->x += hujan_acak() * 0.5f - 0.25f;
                 } else {
                     p->v = fminf(18.0f, p->v + 0.8f * vk + 0.2f);
-                    float ax = p->x - 240.0f, ay = p->y - 150.0f, j = sqrtf(ax * ax + ay * ay);
+                    float ax = p->x - 240.0f, ay = p->y - 136.0f, j = sqrtf(ax * ax + ay * ay);
                     if (j < 1.0f) j = 1.0f;
                     p->x += ax / j * p->v; p->y += ay / j * p->v;
                 }
@@ -490,8 +490,12 @@ static void hujan(unsigned int tombol, float laju) {
         }
         if (baru) {
             p->x = hujan_acak() * 480.0f; p->y = hujan_acak() * 250.0f;
-            p->r = hujan_acak() < 0.85f ? 1.2f + hujan_acak() * 1.4f : 3.2f + hujan_acak() * 1.3f;
-            p->tunda = p->r > 3.0f ? 0.15f + hujan_acak() * 0.85f : 0.6f + hujan_acak() * 2.4f;
+            if (siap && vk >= 0.05f) {
+                float t = hujan_acak() * 6.2832f, j = 110.0f + hujan_acak() * 150.0f;
+                p->x = 240.0f + cosf(t) * j; p->y = 136.0f + sinf(t) * j * 0.65f;
+            }
+            p->r = hujan_acak() < 0.85f ? 1.5f + hujan_acak() * 1.75f : 4.0f + hujan_acak() * 1.6f;
+            p->tunda = p->r > 3.5f ? 0.15f + hujan_acak() * 0.85f : 0.6f + hujan_acak() * 2.4f;
             p->u = p->tunda + 1.0f + hujan_acak() * 2.5f;
             p->a = siap ? 0.0f : hujan_acak() * 2.0f;
             p->v = 0.0f; p->nj = 0;
@@ -523,7 +527,7 @@ static void hujan(unsigned int tombol, float laju) {
         }
         float ux = 0.0f, uy = 1.0f;
         if (vk >= 0.05f) {
-            float ax = p->x - 240.0f, ay = p->y - 150.0f, j = sqrtf(ax * ax + ay * ay);
+            float ax = p->x - 240.0f, ay = p->y - 136.0f, j = sqrtf(ax * ax + ay * ay);
             if (j > 1.0f) { ux = ax / j; uy = ay / j; }
         }
         float rp = r * (1.0f + fminf(0.6f, p->v * 0.06f));
