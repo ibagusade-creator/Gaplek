@@ -1812,17 +1812,17 @@ int main(int argc, char **argv) {
             static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static int rem_kam = 0; static float jk = 6.0f, dk = 6.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) rem_kam = 0;
             if (pad.Buttons & PSP_CTRL_SQUARE) rem_kam = 1;
-            { float kj = fabsf(laju) * 3.6f, mau = 6.0f + 2.0f * fminf(1.0f, fmaxf(0.0f, (kj - 100.0f) / 200.0f));
-              if (rem_kam && kj < 80.0f) { float dkt = laju < -0.1f ? 3.2f : 4.2f; mau = dkt + (mau - dkt) * kj / 80.0f; }
+            { float kj = fabsf(laju) * 3.6f, mau = ((pad.Buttons & PSP_CTRL_CROSS) || kj > 5.0f) ? 8.0f : 5.0f;
+              if (rem_kam && kj < 80.0f) { float dkt = laju < -0.1f ? 3.2f : 5.0f; mau = dkt + (mau - dkt) * kj / 80.0f; }
               static float lama = 0.0f; static int kaget = 0, pulih = 0;
               { float v = fabsf(laju); static int hantam = 0; if (lama > 8.0f && lama - v > 1.2f + 0.02f * lama) hantam = 10; if (hantam > 0) { hantam--; if (v < 3.0f) { kaget = 30; pulih = 60; hantam = 0; } } lama = v; }
               float r = rem_kam ? 0.08f : 0.2f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau + (10.0f - mau) * nitro_k - jk) * r; }
             lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
-            { static float d_kam = 6.0f; static int gil_kam = 0;
-              if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; }
-              float d = fminf(d_kam, jk);
+            { static float d_kam = 6.0f, d_lalu = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
+              if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; d_sah = fmaxf(d_kam, d_lalu); d_lalu = d_kam; }
+              float d = fminf(d_sah, jk);
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
             float naik = fmaxf(0.0f, 3.2f - dk);
