@@ -491,7 +491,7 @@ static void hujan(unsigned int tombol, float laju) {
         if (baru) {
             p->x = hujan_acak() * 480.0f; p->y = hujan_acak() * 250.0f;
             if (siap && vk >= 0.05f) {
-                float t = hujan_acak() * 6.2832f, j = 110.0f + hujan_acak() * 150.0f;
+                float t = hujan_acak() * 6.2832f, j = 60.0f + hujan_acak() * 200.0f;
                 p->x = 240.0f + cosf(t) * j; p->y = 136.0f + sinf(t) * j * 0.65f;
             }
             p->r = hujan_acak() < 0.85f ? 1.5f + hujan_acak() * 1.75f : 4.0f + hujan_acak() * 1.6f;
@@ -846,7 +846,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
     if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
     else {
-        float t = hujan_deras <= 0.25f ? hujan_deras * 60.0f : 15.0f + 15.0f * fminf(1.0f, (hujan_deras - 0.25f) * 4.0f);
+        float t = 30.0f * fminf(1.0f, fmaxf(0.0f, (hujan_deras - 0.4f) / 0.4f));
         float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
         sceGuEnable(GU_FOG);
         sceGuFog(0.0f, jauh, 0x00927E70);
