@@ -828,6 +828,15 @@ static void gambar_bagian(const TPart *p) {
     if (n) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, p->i + a, p->v);
 }
 static Slot *basah_s[MAXS]; static int basah_n = 0; static ScePspFMatrix4 basah_m;
+static void perkecil(const void *src, int tb, int lebar_src, int w, int h, unsigned int tujuan, int stride, int dw, int dh) {
+    typedef struct { float u, v, x, y, z; } K2;
+    sceGuDrawBufferList(GU_PSM_8888, (void *)tujuan, stride);
+    sceGuScissor(0, 0, dw, dh);
+    sceGuTexImage(0, tb, tb, lebar_src, src); sceGuTexFlush(); sceGuTexSync();
+    K2 *v = (K2 *)sceGuGetMemory(2 * sizeof(K2));
+    v[0] = (K2){ 0, 0, 0, 0, 0 }; v[1] = (K2){ (float)w, (float)h, (float)dw, (float)dh, 0 };
+    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v);
+}
 static void basah_gambar(float ang) {
     static float basah = 0.0f;
     float mau = fminf(1.0f, hujan_deras * 2.0f);
@@ -837,7 +846,8 @@ static void basah_gambar(float ang) {
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
     if (!tampil || lebar != BUF_W || fmt != 3) return;
-    void *kini = (char *)sceGeEdramGetAddr() + (((unsigned int)tampil & 0x1FFFFF) ? 0 : BUF_W * 272 * 4);
+    unsigned int geser = ((unsigned int)tampil & 0x1FFFFF) ? 0 : BUF_W * 272 * 4;
+    char *dasar = (char *)sceGeEdramGetAddr();
     ScePspFMatrix4 p, v, pv, a;
     sceGumMatrixMode(GU_PROJECTION); sceGumStoreMatrix(&p);
     sceGumMatrixMode(GU_VIEW); sceGumStoreMatrix(&v);
@@ -845,34 +855,33 @@ static void basah_gambar(float ang) {
     gumMultMatrix(&pv, &p, &v);
     float fx = sinf(ang), fy = cosf(ang), cw = pv.x.w * fx + pv.y.w * fy;
     if (fabsf(cw) < 0.01f) return;
-    float h = 136.0f - 136.0f * (pv.x.y * fx + pv.y.y * fy) / cw; /* garis cakrawala */
+    float h = 136.0f - 136.0f * (pv.x.y * fx + pv.y.y * fy) / cw;
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG); sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
+    perkecil(dasar + geser, 512, BUF_W, 480, 272, 0x170000, 256, 240, 136);
+    perkecil(dasar + 0x170000, 256, 256, 240, 136, 0x1a0000, 128, 120, 68);
+    perkecil(dasar + 0x1a0000, 128, 128, 120, 68, 0x1b0000, 64, 60, 17);
+    sceGuDrawBufferList(GU_PSM_8888, (void *)geser, BUF_W);
+    sceGuScissor(0, 0, 480, 272);
     memset(&a, 0, sizeof a);
     a.x.x = 240.0f / 512.0f; a.y.y = 136.0f / 512.0f;
     a.w.x = 240.0f / 512.0f; a.w.y = (2.0f * h - 136.0f) / 512.0f; a.w.z = 1.0f; a.w.w = 1.0f;
     sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&a); sceGumMultMatrix(&pv); sceGumMultMatrix(&basah_m);
     sceGumMatrixMode(GU_MODEL); sceGumLoadMatrix(&basah_m);
-    int st = sceGuGetAllStatus();
-    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
-    sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
-    sceGuDepthMask(GU_TRUE);
-    static unsigned int __attribute__((aligned(16))) kilap_px[1024]; for (int e = 0; e < 1024; e++) { float g = fmaxf(0.0f, 1.0f - (e / 8) / 90.0f); g *= g; kilap_px[e] = 0xff000000u | ((unsigned int)(180.0f * g) << 16) | ((unsigned int)(189.0f * g) << 8) | (unsigned int)(201.0f * g); } sceKernelDcacheWritebackAll();
-    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 8, 128, 8, kilap_px);
-    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    unsigned int k = (unsigned int)(255.0f * 0.35f * basah);
+    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k * 0x010101u, (255u - k) * 0x010101u);
+    sceGuTexImage(0, 64, 32, 64, dasar + 0x1b0000);
     sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
     sceGuTexFlush(); sceGuTexSync();
-    for (int i = 0; i < 1; i++) { /* kilap langit */
-        float r = 0.25f * basah;
-        unsigned int k3 = (unsigned int)(255.0f * r);
-        sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
-        a.x.x = 0.0f; a.w.x = 0.5f; a.y.y = -136.0f / 128.0f; a.w.y = (136.0f - h) / 128.0f;
-        sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&a); sceGumMultMatrix(&pv); sceGumMultMatrix(&basah_m);
-        sceGumMatrixMode(GU_MODEL);
     for (int q = 0; q < basah_n; q++) {
         Slot *sl = basah_s[q];
-        for (unsigned int k = 0; k < sl->np; k++)
-            if (sl->p[k].v && sl->p[k].i && kilap_jalan(sl->tid[k])) gambar_bagian(&sl->p[k]);
-    }
+        for (unsigned int j = 0; j < sl->np; j++)
+            if (sl->p[j].v && sl->p[j].i && kilap_jalan(sl->tid[j])) gambar_bagian(&sl->p[j]);
     }
     sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT); sceGuDepthMask(GU_FALSE);
