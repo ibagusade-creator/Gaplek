@@ -1661,7 +1661,7 @@ int main(int argc, char **argv) {
         } else if (hinit && kz0) {
             float a = 0.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : dorong(laju);
-            if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
+            if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -(26.1f + 0.64f * laju * laju / 1300.0f) : -6.0f;
             int nos = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > -0.1f;
             { float mauk = nos ? 0.3f + 0.7f * fminf(1.0f, fabsf(laju) * 3.6f / 100.0f) : 0.0f; nitro_k += fmaxf(-0.05f, fminf(0.05f, mauk - nitro_k)); }
             a += 5.0f * nitro_k; /* nitro */
