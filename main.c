@@ -328,10 +328,13 @@ static void percik(float px, float py, float pz, float ang) {
 }
 /* blur kecepatan: pinggir layar ditarik memanjang dari titik lenyap, mobil tetap tajam */
 #include <pspge.h>
-static void kabur(float laju) {
+static void kabur(float laju, int nitro) {
+    static float ni = 0.0f;
     float kmh = fabsf(laju) * 3.6f;
-    if (kmh <= 250.0f) return;
-    float masuk = fminf(1.0f, (kmh - 250.0f) / 20.0f), s = 0.2f + 0.4f * fminf(1.0f, fmaxf(0.0f, (kmh - 320.0f) / 10.0f));
+    ni = fminf(1.0f, fmaxf(0.0f, ni + (nitro && kmh > 100.0f ? 0.17f : -0.17f)));
+    if (kmh <= 250.0f && ni <= 0.0f) return;
+    float masuk = fmaxf(ni, fminf(1.0f, fmaxf(0.0f, (kmh - 250.0f) / 20.0f))), s = 0.2f + 0.4f * fminf(1.0f, fmaxf(0.0f, (kmh - 320.0f) / 10.0f));
+    s += (1.0f - s) * ni;
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
     if (!tampil || lebar != BUF_W || fmt != 3) return;
@@ -361,6 +364,17 @@ static void kabur(float laju) {
         }
         sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
         sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, o - v, 0, v);
+    }
+    for (int p = 1; p <= 5 && ni > 0.0f; p++) { /* bayangan nitro */
+        float z = 1.0f + 0.028f * p * ni;
+        unsigned int a = (unsigned int)((0.55f - 0.07f * p) * 1.2f * ni * 255.0f);
+        KV *v = (KV *)sceGuGetMemory(30 * sizeof(KV));
+        for (int i = 0; i < 15; i++) for (int k = 0; k < 2; k++) {
+            float x = 32.0f * (i + k), y = 272.0f * k;
+            v[2 * i + k] = (KV){ 240.0f + (x - 240.0f) / z, 128.0f + (y - 128.0f) / z, (a << 24) | 0xffffff, x, y, 0.0f };
+        }
+        sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
+        sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 30, 0, v);
     }
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
     sceGuSetAllStatus(st);
@@ -1456,11 +1470,8 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_DOWN) terbang -= 1.0f * TSC;
         if (terbang < 0.0f || ((pad.Buttons & PSP_CTRL_UP) && (pad.Buttons & PSP_CTRL_DOWN))) terbang = 0.0f;
         if (terbang > 400.0f * TSC) terbang = 400.0f * TSC;
-        if (pad.Buttons & PSP_CTRL_RTRIGGER) tengok += 0.02f;
-        if (pad.Buttons & PSP_CTRL_LTRIGGER) tengok -= 0.02f;
         if (tengok > 1.0f) tengok = 1.0f;
         if (tengok < -1.0f) tengok = -1.0f;
-        if ((pad.Buttons & PSP_CTRL_RTRIGGER) && (pad.Buttons & PSP_CTRL_LTRIGGER)) tengok = 0.0f;
         unsigned int t0 = sceKernelGetSystemTimeLow();
         if (trk) update_tiles(cx, cy, &cz, &ang);
         f_muat = sceKernelGetSystemTimeLow() - t0; a_muat += f_muat; u0 = sceKernelGetSystemTimeLow();
@@ -1474,6 +1485,7 @@ int main(int argc, char **argv) {
             float a = 0.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 115.0f);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
+            if ((pad.Buttons & PSP_CTRL_LTRIGGER) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > 27.8f) a += 12.0f; /* nitro */
             laju += a / 30.0f;
             if (a == 0.0f) { laju *= 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
             if (laju > 105.6f) laju = 105.6f;
@@ -1620,7 +1632,7 @@ int main(int argc, char **argv) {
               { float v = fabsf(laju); static int hantam = 0; if (lama > 8.0f && lama - v > 1.2f + 0.02f * lama) hantam = 10; if (hantam > 0) { hantam--; if (v < 3.0f) { kaget = 30; pulih = 60; hantam = 0; } } lama = v; }
               float r = rem_kam ? 0.08f : 0.2f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
-              jk += (mau - jk) * r; }
+              jk += (((pad.Buttons & PSP_CTRL_LTRIGGER) && kj > 100.0f ? 12.0f : mau) - jk) * r; }
             { float d = jk; while (d > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca, -1.0f, d * TSC)) d -= 0.5f;
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
@@ -1673,7 +1685,7 @@ int main(int argc, char **argv) {
         }
 
         if (trk && hinit) cerah();
-        if (trk && hinit) kabur(laju);
+        if (trk && hinit) kabur(laju, (pad.Buttons & PSP_CTRL_LTRIGGER) != 0);
         if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
         if (trk && hinit) hujan(pad.Buttons, laju);
     if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
