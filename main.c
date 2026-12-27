@@ -1701,10 +1701,10 @@ int main(int argc, char **argv) {
                 int st = sceGuGetAllStatus();
                 sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE);
                 sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(rep ? GU_TFX_REPLACE : GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
-                for (int h = 3; h >= 1; h--) {
-                    unsigned int t = (unsigned int)((0.62f - 0.15f * h) * 255.0f * nb * (h == 1 ? 1.0f : fminf(1.0f, fmaxf(0.0f, (nb - 0.3f) / 0.7f))));
+                for (int h = 4; h >= 1; h--) {
+                    unsigned int t = (unsigned int)((0.40f - 0.08f * h) * 255.0f * nb * (h == 1 ? 1.0f : fminf(1.0f, fmaxf(0.0f, (nb - 0.3f) / 0.7f))));
                     sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, t * 0x010101u, (255u - t) * 0x010101u);
-                    ScePspFVector3 pm = { cx - mata.x, cy - mata.y, kz + terbang - mata.z }, mundur = { -0.333f * h * nb * TSC, 0.0f, 0.0f };
+                    ScePspFVector3 pm = { cx - mata.x, cy - mata.y, kz + terbang - mata.z }, mundur = { -0.25f * h * nb * TSC, 0.0f, 0.0f };
                     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumTranslate(&pm);
                     sceGumRotateZ(GU_PI / 2.0f - ang); sceGumRotateY(-dongak); sceGumRotateX(guling); sceGumTranslate(&mundur);
                     for (unsigned int k = 0; k < np; k++) {
