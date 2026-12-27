@@ -578,6 +578,7 @@ static float dorong(float v) {
     static int lama = 0;
     static float tunda = 0.0f, spool = 0.0f;
     const float dt = 1.0f / 30.0f, R = 0.3433f, M = 1300.0f;
+    if (v < 1.0f) { gg = 0; lama = 0; tunda = 0.0f; }
     if (gg != lama) { tunda = 0.25f * G[gg]; lama = gg; }
     float rpm = fmaxf(800.0f, fminf(8500.0f, v * 60.0f / (2.0f * 3.14159265f * R) * 3.4f * G[gg]));
     if (rpm >= 2340.0f && tunda <= 0.0f) spool = fminf(1.0f, spool + dt / 2.0f);
