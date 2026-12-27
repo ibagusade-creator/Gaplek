@@ -855,14 +855,15 @@ static void basah_gambar(float ang) {
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
     sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuDepthMask(GU_TRUE);
-    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 512, 512, BUF_W, kini);
+    static unsigned int __attribute__((aligned(16))) kilap_px[64]; for (int e = 0; e < 64; e++) kilap_px[e] = 0xffb4bdc9; sceKernelDcacheWritebackAll();
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 8, 8, 8, kilap_px);
     sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
     sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
     sceGuTexFlush(); sceGuTexSync();
-    for (int i = 0; i < 5; i++) { /* garis tegak: 5 salinan bergeser */
-        float r = 0.298f * basah / 5.0f;
-        unsigned int k3 = (unsigned int)(255.0f * r / (1.0f - r * (4 - i)));
+    for (int i = 0; i < 1; i++) { /* kilap langit */
+        float r = 0.18f * basah;
+        unsigned int k3 = (unsigned int)(255.0f * r);
         sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
         a.w.y = (2.0f * h - 136.0f + 10.0f * (i - 2)) / 512.0f;
         sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&a); sceGumMultMatrix(&pv); sceGumMultMatrix(&basah_m);
