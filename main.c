@@ -421,7 +421,7 @@ static void hujan(unsigned int tombol, float laju) {
         if (siap) {
             p->a += p->l;
             p->x += (p->x - 240.0f) * 0.012f * vk;
-            p->y += (p->y - 136.0f) * 0.012f * vk + 0.1f;
+            p->y += (p->y - 170.0f) * 0.012f * vk + 0.1f;
         }
         if (!siap || p->a > 1.0f || p->x < -8.0f || p->x > 488.0f || p->y < -8.0f || p->y > 280.0f) {
             p->x = hujan_acak() * 480.0f;
@@ -432,7 +432,7 @@ static void hujan(unsigned int tombol, float laju) {
         }
         if (i >= n) continue;
         float m = fmaxf(0.0f, fminf(1.0f, fminf(p->a * 10.0f, (1.0f - p->a) * 3.0f)));
-        float dx = p->x - 240.0f, dy = p->y - 136.0f, j2 = sqrtf(dx * dx + dy * dy);
+        float dx = p->x - 240.0f, dy = p->y - 170.0f, j2 = sqrtf(dx * dx + dy * dy);
         float ux = j2 > 1.0f ? dx / j2 : 1.0f, uy = j2 > 1.0f ? dy / j2 : 0.0f;
         float rp = p->r * (1.0f + vk * fminf(1.0f, j2 / 200.0f) * 1.6f);
         FV *v = (FV *)sceGuGetMemory(18 * sizeof(FV));
@@ -746,7 +746,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     else {
         float t = hujan_deras <= 0.25f ? hujan_deras * 100.0f : 25.0f + 35.0f * fminf(1.0f, (hujan_deras - 0.25f) * 4.0f);
         float c = fminf(1.0f, t / 25.0f), tb = fminf(0.96f, fmaxf(0.25f, t * 0.013f));
-        float miring = fmaxf(0.00001f, (tb - 0.25f) / 20.0f), jauh = 0.75f / miring;
+        float miring = fmaxf(0.00001f, (tb - 0.25f) / 7.5f), jauh = 0.75f / miring;
         unsigned int warna = (unsigned int)(224.0f - 112.0f * c) | ((unsigned int)(168.0f - 42.0f * c) << 8) | ((unsigned int)(104.0f + 42.0f * c) << 16);
         sceGuFog(jauh - 1.0f / miring, jauh, warna);
     } /* terang_jalan: rata 25% */
