@@ -463,6 +463,26 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 }
 
 #include <malloc.h>
+static void pantulan(float z, float sk) {
+    typedef struct { unsigned int c; float x, y, z; } PV;
+    float h = -z; if (h < 0.5f * sk) return;
+    float yt = -(h / tanf(0.26f) + 8.0f * sk);
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    sceGumPushMatrix(); sceGumLoadIdentity();
+    PV *v = (PV *)sceGuGetMemory(26 * sizeof(PV));
+    v[0] = (PV){ 0x5850B4FF, 0.0f, yt, z + 0.06f * sk };
+    for (int n = 0; n <= 24; n++) {
+        float t = n * (GU_PI / 12.0f);
+        v[n + 1] = (PV){ 0x0050B4FF, cosf(t) * 3.5f * sk, yt + sinf(t) * 28.0f * sk, z + 0.06f * sk };
+    }
+    sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+    sceGumPopMatrix();
+    sceGuDepthMask(GU_FALSE); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuSetAllStatus(st);
+}
 static void matahari(void) {
     typedef struct { unsigned int c; float x, y, z; } MV;
     const float az = 3.1416f, el = 0.26f, jr = 50.0f;
@@ -1511,7 +1531,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); gambar_tol(cx, cy); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); pantulan((kz - lantai_mobil > 1.2f * TSC && kz - lantai_mobil < 6.0f * TSC ? lantai_mobil : kz) - mata.z, TSC); gambar_tol(cx, cy); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
