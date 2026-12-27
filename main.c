@@ -465,7 +465,7 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 #include <malloc.h>
 static void matahari(void) {
     typedef struct { unsigned int c; float x, y, z; } MV;
-    const float az = 2.4f, el = 0.14f, jr = 50.0f;
+    const float az = 1.5708f, el = 0.14f, jr = 50.0f;
     float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
     float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
     static const float R[3] = { 18.0f, 9.0f, 4.0f };
@@ -504,7 +504,7 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
-        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 80, 88, 100 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
+        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 95, 105, 120 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
         if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
@@ -716,10 +716,10 @@ static void draw_tiles(float cx, float cy, float ang) {
         while (j > 0 && dd[j - 1] > dx * dx + dy * dy) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
         dd[j] = dx * dx + dy * dy; order[j] = s;
     }
-    sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffc8c8c8);
+    sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    sceGuFog(-2500.0f, 7500.0f, 0x00A0A0A0); /* terang_jalan: rata 25% */
+    sceGuFog(-2500.0f, 7500.0f, 0x00C0AC98); /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
         m[q] = -1;
