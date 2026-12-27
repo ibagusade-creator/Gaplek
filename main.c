@@ -1684,7 +1684,7 @@ int main(int argc, char **argv) {
                     float ux = fx * arah * jauh, uy = fy * arah * jauh, h1 = kz;
                     tanah(cx + ux * 0.5f, cy + uy * 0.5f, &h1);
                     float h2 = h1; tanah(cx + ux, cy + uy, &h2);
-                    if (h1 - kz > 0.1f * TSC && h2 - h1 > -0.1f * TSC) {
+                    if (0 && h1 - kz > 0.1f * TSC && h2 - h1 > -0.1f * TSC) {
                         zc += h2 - kz > 1.5f * TSC ? 1.5f * TSC : h2 - kz;
                         kn = moncong(cx, cy, zc, ang, arah, jauh);
                     }
@@ -1694,7 +1694,7 @@ int main(int argc, char **argv) {
                     tanah(cx, cy, &h0);
                     float hb = h0; tanah(cx - fx * arah * m15, cy - fy * arah * m15, &hb);
                     float naik = (h0 - hb) * (jauh + TSC) / m15;
-                    if (naik > 0.1f * TSC) {
+                    if (0 && naik > 0.1f * TSC) {
                         float z2 = h0 + 0.7f * TSC + (naik > 1.5f * TSC ? 1.5f * TSC : naik);
                         if (z2 > zc) { zc = z2; kn = moncong(cx, cy, zc, ang, arah, jauh); }
                     }
