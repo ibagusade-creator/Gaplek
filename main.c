@@ -1674,7 +1674,9 @@ int main(int argc, char **argv) {
             static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f - 0.15f * (kj - 100.0f) / 50.0f : kj < 200.0f ? 1.2f - 0.2f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.0f : 1.0f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
             
             if (laju != 0.0f) {
-                float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f) * TSC;
+                int ns = 1 + (int)(fabsf(laju) / 36.0f); if (ns > 3) ns = 3;
+ for (int sub = 0; sub < ns; sub++) { if (sub && laju == 0.0f) break;
+ float arah = laju > 0.0f ? 1.0f : -1.0f, jauh = (2.4f + fabsf(laju) / 30.0f / ns) * TSC;
                 float fx = sinf(ang), fy = cosf(ang);
                 float zc = (kz - lantai_mobil > 1.2f * TSC && kz - lantai_mobil < 6.0f * TSC ? lantai_mobil + 1.2f * TSC : kz) + 0.7f * TSC;
                 int kn = moncong(cx, cy, zc, ang, arah, jauh);
@@ -1714,7 +1716,7 @@ int main(int argc, char **argv) {
                     if (!bebas) laju = 0.0f;
                     fx = sinf(ang); fy = cosf(ang);
                 }
-                cx += fx * laju / 30.0f * TSC; cy += fy * laju / 30.0f * TSC;
+                cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC; }
             }
         }
         { if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
