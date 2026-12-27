@@ -1453,6 +1453,7 @@ int main(int argc, char **argv) {
                 const float dt = 1.0f / 30.0f, grav = 32.0f;
                 float tz = kz; tanah(cx, cy, &tz);
                 if (kz - lantai_mobil > 0.5f * TSC && tz > kz + 0.3f * TSC && tz > lantai_mobil + 2.5f * TSC) tz = lantai_mobil;
+                lantai_mobil = tz;
                 if (nabrak > 0) { nabrak--; if (tz > kz + 0.8f * TSC) tz = kz; }
                 int ngebut = fabsf(laju) > 30.0f && !nabrak;
                 if (!ngebut && vz > 0.0f) vz = 0.0f;
@@ -1465,7 +1466,6 @@ int main(int argc, char **argv) {
                     if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
                 } else { vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
-                    lantai_mobil = kz;
                     static int giliran = 0; giliran ^= 1;
                     float jr = (giliran ? 1.3f : 0.8f) * TSC;
                     float ax = giliran ? sinf(ang) : -cosf(ang), ay = giliran ? cosf(ang) : sinf(ang);
