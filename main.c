@@ -563,6 +563,69 @@ static void hujan(unsigned int tombol, float laju) {
     sceGuSetAllStatus(st);
 }
 typedef struct { unsigned int c; short x, y, z; } HudV;
+static unsigned char __attribute__((aligned(16))) hpx[3][16384];
+typedef struct { float u, v; unsigned int c; float x, y, z; } HT;
+static void hgambar(int n, int w, int h, const float q[4][2]) {
+    HT *v = (HT *)sceGuGetMemory(4 * sizeof(HT));
+    for (int i = 0; i < 4; i++) v[i] = (HT){ (i & 1) ? (float)w : 0.0f, (i & 2) ? (float)h : 0.0f, 0xffffffff, q[i][0], q[i][1], 0.0f };
+    sceGuTexImage(0, w, h, w, hpx[n]); sceGuTexFlush();
+    sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
+}
+static void speedo(float laju) {
+    static int ok = -1;
+    if (ok < 0) {
+        ok = 0;
+        FILE *f = fopen("hud.bin", "rb");
+        if (f) {
+            char m[4];
+            if (fread(m, 1, 4, f) == 4 && !memcmp(m, "HUD1", 4)) {
+                int i = 0;
+                for (; i < 3; i++) {
+                    unsigned short wh[2]; unsigned int sz;
+                    if (fread(wh, 2, 2, f) != 2 || fread(&sz, 4, 1, f) != 1 || sz > 16384 || fread(hpx[i], 1, sz, f) != sz) break;
+                }
+                ok = i == 3;
+            }
+            fclose(f);
+            sceKernelDcacheWritebackAll();
+        }
+    }
+    if (!ok) return;
+    float kmh = fabsf(laju) * 3.6f;
+    const float S = 88.0f, k = S / 128.0f, ox = 430.0f - S / 2, oy = 222.0f - S / 2;
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_STENCIL_TEST);
+    sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexMode(GU_PSM_DXT3, 0, 0, 0);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    const float kotak[4][2] = { { ox, oy }, { ox + S, oy }, { ox, oy + S }, { ox + S, oy + S } };
+    hgambar(0, 128, 128, kotak);
+    hgambar(1, 128, 128, kotak);
+    /* jarum sementara mengikuti kecepatan 0-400, belum ada putaran mesin */
+    float a = 2.7402f + 3.9444f * fminf(1.0f, kmh / 400.0f), c = cosf(a), sn = sinf(a);
+    float jar[4][2];
+    for (int i = 0; i < 4; i++) {
+        float lx = (i & 1) ? 16.0f : -16.0f, ly = (i & 2) ? 64.0f : -64.0f;
+        jar[i][0] = ox + k * (64.0f + lx * sn + ly * c);
+        jar[i][1] = oy + k * (66.0f - lx * c + ly * sn);
+    }
+    hgambar(2, 32, 128, jar);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+    char t[8];
+    snprintf(t, sizeof t, "%3d", (int)(kmh + 0.5f));
+    sceGuDisable(GU_TEXTURE_2D);
+    HudV *v = (HudV *)sceGuGetMemory(3 * 64 * 2 * sizeof(HudV)), *o = v;
+    int px = (int)(ox + S / 2) - 11, py = (int)(oy + 53.0f);
+    for (const char *q = t; *q; q++, px += 8)
+        for (int r = 0; r < 8; r++) for (int b = 0; b < 8; b++) if (huruf(*q, r) & (0x80 >> b)) {
+            o[0] = (HudV){ 0xFF202020, px + b * 2, py + r * 2, 0 };
+            o[1] = (HudV){ 0xFF202020, px + b * 2 + 2, py + r * 2 + 2, 0 };
+            o += 2;
+        }
+    if (o > v) sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, o - v, 0, v);
+    sceGuSetAllStatus(st);
+}
 static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr, unsigned gpu, unsigned draw, unsigned tri) {
     static unsigned lalu = 0, pc = 0, n = 0, sc = 0, sg = 0, sp = 0; static float fps = 0, mc = 0, mg = 0, mp = 0;
     unsigned kini = sceKernelGetSystemTimeLow();
@@ -1762,7 +1825,8 @@ int main(int argc, char **argv) {
             hujan_teduh += fmaxf(-1.0f / 15.0f, fminf(1.0f / 15.0f, (atap ? 1.0f : 0.0f) - hujan_teduh));
             hujan(pad.Buttons, laju);
         }
-    if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
+    if (trk && hinit) speedo(laju);
+        if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
