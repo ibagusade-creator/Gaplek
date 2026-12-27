@@ -394,23 +394,28 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGumPushMatrix(); sceGumLoadIdentity();
-    PV *v = (PV *)sceGuGetMemory(48 * 6 * sizeof(PV));
-    for (int i = 0; i < 48; i++) {
+    sceGuShadeModel(GU_SMOOTH);
+    PV *v = (PV *)sceGuGetMemory(160 * 24 * sizeof(PV));
+    for (int i = 0; i < 160; i++) {
         unsigned int h = (unsigned int)(i + 1) * 2654435761u;
-        float a = fmodf(f * 0.07f + (h % 1000) / 1000.0f, 1.0f);
-        float p1 = ((h >> 10) % 100) / 100.0f, p2 = ((h >> 20) % 100) / 100.0f;
-        float mundur = 1.4f + a * (1.0f + 2.5f * kuat) * (0.5f + p1) * arah;
-        float samping = ((i & 1) ? 1.0f : -1.0f) * (0.8f + a * (0.2f + 0.7f * p2));
-        float tinggi = 0.1f + sinf(a * GU_PI) * (0.25f + 0.75f * p1) * (0.4f + 0.6f * kuat);
+        float a = fmodf(f * (0.06f + ((h >> 4) % 100) * 0.0004f) + (h % 1000) / 1000.0f, 1.0f);
+        float p1 = ((h >> 10) % 100) / 100.0f, p2 = ((h >> 20) % 100) / 50.0f - 1.0f;
+        float sisi = (i & 1) ? 1.0f : -1.0f;
+        float mundur = 1.5f + a * (0.6f + 1.8f * kuat) * arah;
+        float samping = sisi * (0.75f + 0.1f * a) + p2 * (0.07f + 0.18f * a);
+        float tinggi = 0.15f + sinf(a * GU_PI) * (0.1f + 0.3f * p1) * (0.4f + 0.6f * kuat);
         float px = x + (rx * samping - dx * mundur) * sk, py = y + (ry * samping - dy * mundur) * sk, pz = z + tinggi * sk;
-        float q = (0.03f + 0.10f * a) * sk;
-        unsigned int c = ((unsigned int)(110.0f * kuat * (1.0f - a)) << 24) | 0xE6DCD2;
-        PV kiri = { c, px - rx * q, py - ry * q, pz }, kanan = { c, px + rx * q, py + ry * q, pz };
-        PV atas = { c, px, py, pz + q }, bawah = { c, px, py, pz - q };
-        v[i * 6] = kiri; v[i * 6 + 1] = kanan; v[i * 6 + 2] = atas;
-        v[i * 6 + 3] = kiri; v[i * 6 + 4] = bawah; v[i * 6 + 5] = kanan;
+        float q = (0.05f + 0.15f * a) * sk;
+        unsigned int c = ((unsigned int)(42.0f * kuat * (1.0f - a)) << 24) | 0xE0D6CD;
+        PV tengah = { c, px, py, pz };
+        for (int k = 0; k < 8; k++) {
+            float t0 = k * (GU_PI / 4.0f), t1 = (k + 1) * (GU_PI / 4.0f);
+            v[i * 24 + k * 3] = tengah;
+            v[i * 24 + k * 3 + 1] = (PV){ 0x00E0D6CD, px + rx * cosf(t0) * q, py + ry * cosf(t0) * q, pz + sinf(t0) * q };
+            v[i * 24 + k * 3 + 2] = (PV){ 0x00E0D6CD, px + rx * cosf(t1) * q, py + ry * cosf(t1) * q, pz + sinf(t1) * q };
+        }
     }
-    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 48 * 6, 0, v);
+    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 160 * 24, 0, v);
     sceGumPopMatrix();
     sceGuDepthMask(GU_FALSE);
     sceGuSetAllStatus(st);
@@ -447,7 +452,7 @@ static void hujan(unsigned int tombol, float laju) {
     unsigned int c = ((unsigned int)(104.0f * hujan_mendung) << 24) | 0x302018;
     g[0] = (RV){ c, 0, 0, 0 }; g[1] = (RV){ c, 480, 272, 0 };
     sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, g);
-    typedef struct { float x, y, r, u, a, e, t; } TT; /* air kaca */
+    typedef struct { float x, y, r, u, a, tunda, v, jx[6], jy[6]; int nj; } TT; /* air kaca: hantam kaca lalu meluncur */
     typedef struct { unsigned int c; float x, y, z; } FV;
     typedef struct { float u, v; unsigned int c; float x, y, z; } VT;
     static TT d[75]; static int siap = 0;
@@ -461,45 +466,68 @@ static void hujan(unsigned int tombol, float laju) {
         sceGuTexImage(0, 512, 512, lebar, layar);
         sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
     }
+    sceGuShadeModel(GU_SMOOTH);
     for (int i = 0; i < 75; i++) {
         TT *p = &d[i];
         int baru = !siap;
         if (siap) {
             p->a += 1.0f / 30.0f;
-            if (vk < 0.05f) { if (p->r > 3.0f && p->a > 1.5f) p->y += 0.6f; }
-            else {
-                float k = vk * 0.024f * fmaxf(0.6f, p->r / 3.0f);
-                p->x += (p->x - 240.0f) * k; p->y += (p->y - 136.0f) * k; p->t = p->y;
+            if (p->a > p->tunda) {
+                if (vk < 0.05f) {
+                    p->v = fminf(8.0f, p->v + (p->r > 3.0f ? 0.24f : 0.1f));
+                    if (hujan_acak() < 0.08f) p->v *= 0.25f;
+                    p->y += p->v; p->x += hujan_acak() * 0.5f - 0.25f;
+                } else {
+                    p->v = fminf(18.0f, p->v + 0.8f * vk + 0.2f);
+                    float ax = p->x - 240.0f, ay = p->y - 150.0f, j = sqrtf(ax * ax + ay * ay);
+                    if (j < 1.0f) j = 1.0f;
+                    p->x += ax / j * p->v; p->y += ay / j * p->v;
+                }
+                if (p->nj == 6) { for (int k = 0; k < 5; k++) { p->jx[k] = p->jx[k + 1]; p->jy[k] = p->jy[k + 1]; } p->nj = 5; }
+                p->jx[p->nj] = p->x; p->jy[p->nj] = p->y; p->nj++;
             }
             if (p->a > p->u || p->x < -9.0f || p->x > 489.0f || p->y < -9.0f || p->y > 281.0f) baru = 1;
         }
         if (baru) {
-            p->x = hujan_acak() * 480.0f; p->y = hujan_acak() * 272.0f;
-            if (siap && vk >= 0.05f) {
-                float t = hujan_acak() * 6.2832f, j = 90.0f + hujan_acak() * 140.0f;
-                p->x = 240.0f + cosf(t) * j; p->y = 136.0f + sinf(t) * j * 0.65f;
-            }
+            p->x = hujan_acak() * 480.0f; p->y = hujan_acak() * 250.0f;
             p->r = hujan_acak() < 0.85f ? 1.2f + hujan_acak() * 1.4f : 3.2f + hujan_acak() * 1.3f;
-            p->u = 6.0f + hujan_acak() * 8.0f;
-            p->a = siap ? 0.0f : hujan_acak() * 5.0f;
-            p->e = 0.8f + hujan_acak() * 0.45f;
-            p->t = p->y;
+            p->tunda = p->r > 3.0f ? 0.15f + hujan_acak() * 0.85f : 0.6f + hujan_acak() * 2.4f;
+            p->u = p->tunda + 1.0f + hujan_acak() * 2.5f;
+            p->a = siap ? 0.0f : hujan_acak() * 2.0f;
+            p->v = 0.0f; p->nj = 0;
         }
         if (i >= n) continue;
         float r = p->r * (1.0f - 0.55f * vk);
-        float dx = p->x - 240.0f, dy = p->y - 136.0f, j2 = sqrtf(dx * dx + dy * dy);
-        float ux = 0.0f, uy = 1.0f;
-        if (vk >= 0.05f && j2 > 1.0f) { ux = dx / j2; uy = dy / j2; }
-        float rp = r * p->e * (1.0f + vk * 0.7f * fminf(1.0f, j2 / 200.0f));
-        if (vk < 0.05f && p->r > 3.0f && p->y - p->t > 3.0f) {
-            FV *q = (FV *)sceGuGetMemory(4 * sizeof(FV));
-            unsigned int cj = 0x2EF5EBE1;
-            q[0] = (FV){ cj, p->x - r * 0.3f, p->t, 0.0f }; q[1] = (FV){ cj, p->x + r * 0.3f, p->t, 0.0f };
-            q[2] = (FV){ cj, p->x - r * 0.3f, p->y - r, 0.0f }; q[3] = (FV){ cj, p->x + r * 0.3f, p->y - r, 0.0f };
-            sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, q);
+        if (p->nj > 1) {
+            FV *q = (FV *)sceGuGetMemory(p->nj * 2 * sizeof(FV));
+            for (int k = 0; k < p->nj; k++) {
+                int k0 = k ? k - 1 : 0, k1 = k ? k : 1;
+                float ax = p->jx[k1] - p->jx[k0], ay = p->jy[k1] - p->jy[k0], j = sqrtf(ax * ax + ay * ay);
+                if (j < 0.01f) { ax = 0.0f; ay = 1.0f; j = 1.0f; }
+                float sx = -ay / j * r * 0.4f, sy = ax / j * r * 0.4f;
+                unsigned int cj = ((unsigned int)(41.0f * (k + 1) / p->nj) << 24) | 0xF8ECE1;
+                q[2 * k] = (FV){ cj, p->jx[k] + sx, p->jy[k] + sy, 0.0f };
+                q[2 * k + 1] = (FV){ cj, p->jx[k] - sx, p->jy[k] - sy, 0.0f };
+            }
+            sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, p->nj * 2, 0, q);
         }
+        if (p->a < 0.12f) {
+            float rc = r * (1.0f + p->a * 14.0f);
+            unsigned int cc = ((unsigned int)(102.0f * (1.0f - p->a / 0.12f)) << 24) | 0xFAF2EB;
+            FV *q = (FV *)sceGuGetMemory(11 * sizeof(FV));
+            for (int k = 0; k <= 10; k++) {
+                float t = k * (GU_PI / 5.0f);
+                q[k] = (FV){ cc, p->x + cosf(t) * rc, p->y + sinf(t) * rc, 0.0f };
+            }
+            sceGuDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 11, 0, q);
+        }
+        float ux = 0.0f, uy = 1.0f;
+        if (vk >= 0.05f) {
+            float ax = p->x - 240.0f, ay = p->y - 150.0f, j = sqrtf(ax * ax + ay * ay);
+            if (j > 1.0f) { ux = ax / j; uy = ay / j; }
+        }
+        float rp = r * (1.0f + fminf(0.6f, p->v * 0.06f));
         VT *v = (VT *)sceGuGetMemory(10 * sizeof(VT));
-        FV *g2 = (FV *)sceGuGetMemory(10 * sizeof(FV));
         v[0] = (VT){ p->x, p->y, 0xFFFFFFFF, p->x, p->y, 0.0f };
         for (int j = 0; j <= 8; j++) {
             float t = j * (GU_PI / 4.0f), c = cosf(t) * rp, w = sinf(t) * r;
@@ -507,17 +535,21 @@ static void hujan(unsigned int tombol, float laju) {
             float tu = fmaxf(0.0f, fminf(479.0f, p->x - ox * 3.0f));
             float tv = fmaxf(0.0f, fminf(271.0f, p->y - oy * 3.0f));
             v[1 + j] = (VT){ tu, tv, 0xFFFFFFFF, p->x + ox, p->y + oy, 0.0f };
-            g2[j] = (FV){ 0x38201610, p->x + ox, p->y + oy, 0.0f };
         }
         if (layar) {
             sceGuEnable(GU_TEXTURE_2D);
             sceGuDrawArray(GU_TRIANGLE_FAN, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 10, 0, v);
             sceGuDisable(GU_TEXTURE_2D);
         }
-        sceGuDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 9, 0, g2);
+        FV *g2 = (FV *)sceGuGetMemory(6 * sizeof(FV));
+        for (int k = 0; k < 6; k++) {
+            float t = 0.3f + k * 0.51f;
+            g2[k] = (FV){ 0x4D201610, p->x + cosf(t) * r, p->y + r * 0.15f + sinf(t) * r, 0.0f };
+        }
+        sceGuDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 6, 0, g2);
         FV *k2 = (FV *)sceGuGetMemory(2 * sizeof(FV));
         float hx = p->x - r * 0.4f, hy = p->y - r * 0.55f;
-        k2[0] = (FV){ 0x8CFFFFFF, hx, hy, 0.0f }; k2[1] = (FV){ 0x8CFFFFFF, hx + r * 0.35f + 0.5f, hy + 1.0f, 0.0f };
+        k2[0] = (FV){ 0xA6FFFFFF, hx, hy, 0.0f }; k2[1] = (FV){ 0xA6FFFFFF, hx + r * 0.35f + 0.5f, hy + 1.0f, 0.0f };
         sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, k2);
     }
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
