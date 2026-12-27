@@ -867,7 +867,7 @@ static void cermin_gambar(Slot **kc, int nk, float bs) {
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k * 0x010101u, (255u - k) * 0x010101u);
     ScePspFVector3 naik = { 0.0f, 0.0f, 2.0f * cermin_z }, balik = { 1.0f, 1.0f, -1.0f };
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumTranslate(&naik); sceGumScale(&balik);
-    for (int q = 0; q < nk && q < 2; q++) {
+    for (int q = 0; q < nk && q < 1; q++) {
         Slot *sl = kc[q];
         for (unsigned int j = 0; j < sl->np; j++) {
             TPart *p = &sl->p[j];
