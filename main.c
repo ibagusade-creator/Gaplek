@@ -1489,6 +1489,46 @@ static int cb_thread(SceSize args, void *argp) {
     return 0;
 }
 
+static float roda_setir = 0.0f;
+static void gambar_roda(unsigned int k, float laju) {
+    static unsigned short *ri[4]; static int rn[4], siap = 0; static ScePspFVector3 pus[4]; static float putar = 0.0f;
+    if (!siap) {
+        float lo[4][3], hi[4][3];
+        for (int w = 0; w < 4; w++) {
+            ri[w] = (unsigned short *)memalign(16, parts[k].ni * 2); rn[w] = 0;
+            if (!ri[w]) return;
+            for (int a = 0; a < 3; a++) { lo[w][a] = 1e9f; hi[w][a] = -1e9f; }
+        }
+        for (unsigned int q = 0; q + 2 < parts[k].ni; q += 3) {
+            unsigned short *t = parts[k].i + q;
+            float x = 0.0f, y = 0.0f;
+            for (int e = 0; e < 3; e++) { x += parts[k].v[t[e]].x / 3.0f; y += parts[k].v[t[e]].y / 3.0f; }
+            int w = (x > 0.235f * TSC ? 0 : 2) + (y > 0.0f ? 0 : 1);
+            for (int e = 0; e < 3; e++) {
+                Vtx *v = &parts[k].v[t[e]];
+                float c[3] = { v->x, v->y, v->z };
+                for (int a = 0; a < 3; a++) { if (c[a] < lo[w][a]) lo[w][a] = c[a]; if (c[a] > hi[w][a]) hi[w][a] = c[a]; }
+                ri[w][rn[w]++] = t[e];
+            }
+        }
+        for (int w = 0; w < 4; w++) pus[w] = (ScePspFVector3){ (lo[w][0] + hi[w][0]) / 2, (lo[w][1] + hi[w][1]) / 2, (lo[w][2] + hi[w][2]) / 2 };
+        sceKernelDcacheWritebackAll();
+        siap = 1;
+    }
+    /* dibatasi per frame agar roda tidak tampak mundur saat ngebut */
+    putar = fmodf(putar + fmaxf(-0.5f, fminf(0.5f, laju / 30.0f / 0.343f)), 6.2831853f);
+    for (int w = 0; w < 4; w++) {
+        if (!rn[w]) continue;
+        ScePspFVector3 balik = { -pus[w].x, -pus[w].y, -pus[w].z };
+        sceGumMatrixMode(GU_MODEL); sceGumPushMatrix();
+        sceGumTranslate(&pus[w]);
+        if (w < 2) sceGumRotateZ(-0.45f * roda_setir);
+        sceGumRotateY(putar);
+        sceGumTranslate(&balik);
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, rn[w], ri[w], parts[k].v);
+        sceGumPopMatrix();
+    }
+}
 static int load_car(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -1631,7 +1671,7 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f - 0.15f * (kj - 100.0f) / 50.0f : kj < 200.0f ? 1.2f - 0.2f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.0f : 1.0f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f - 0.15f * (kj - 100.0f) / 50.0f : kj < 200.0f ? 1.2f - 0.2f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.0f : 1.0f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
             
             if (laju != 0.0f) {
                 int ns = 1 + (int)(fabsf(laju) / 36.0f); if (ns > 3) ns = 3;
@@ -1822,7 +1862,7 @@ int main(int argc, char **argv) {
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
-            sceGumDrawArray(GU_TRIANGLES,
+            if (ti == -2) gambar_roda(k, laju); else sceGumDrawArray(GU_TRIANGLES,
                 GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D,
                 parts[k].ni, parts[k].i, parts[k].v);
         }
