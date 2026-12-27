@@ -792,6 +792,7 @@ static int panorama(const TPart *p, unsigned int i) {
         if (i >= p->l[j].a && i < p->l[j].a + p->l[j].n) return p->l[j].g & 0x8000;
     return 0;
 }
+static int daun(unsigned int h);
 static void tanah(float x, float y, float *z) {
     float tw = TT * TSC, bawah = -1e30f, atas = 1e30f, batas = *z + 1.0f * TSC;
     for (int s = 0; s < MAXS; s++) {
@@ -801,6 +802,7 @@ static void tanah(float x, float y, float *z) {
         if (fabsf(((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - x) > 0.8f * tw) continue;
         if (fabsf(((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - y) > 0.8f * tw) continue;
         for (unsigned int k = 0; k < sls[s].np; k++) {
+            if (daun(sls[s].tid[k])) continue;
             TPart *p = &sls[s].p[k];
             const float *kb = kotak(s, k);
 for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
