@@ -331,8 +331,9 @@ static void percik(float px, float py, float pz, float ang) {
 #include <pspge.h>
 static void kabur(float laju, float ni) {
     float kmh = fabsf(laju) * 3.6f;
-    if (kmh <= 250.0f && ni <= 0.0f) return;
-    float masuk = fmaxf(ni, fminf(1.0f, fmaxf(0.0f, (kmh - 250.0f) / 20.0f))), s = 0.2f + 0.4f * fminf(1.0f, fmaxf(0.0f, (kmh - 320.0f) / 10.0f));
+    if (kmh <= 180.0f && ni <= 0.0f) return;
+    float t = fminf(1.0f, fmaxf(0.0f, (kmh - 180.0f) / 200.0f));
+    float masuk = fmaxf(ni, sqrtf(t)), s = 0.2f + 0.4f * t;
     s += (1.0f - s) * ni;
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
@@ -355,7 +356,7 @@ static void kabur(float laju, float ni) {
             static const int U[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
             for (int n = 0; n < 6; n++) {
                 float x = 480.0f * (i + U[n][0]) / NX, y = 272.0f * (j + U[n][1]) / NY;
-                float dx = (x - 240.0f) / (155.0f - 30.0f * ni), dy = (y - 160.0f) / (y < 160.0f ? 120.0f - 50.0f * ni : 120.0f);
+                float dx = (x - 240.0f) / (155.0f - fmaxf(30.0f * ni, 40.0f * t)), dy = (y - 160.0f) / (y < 160.0f ? 120.0f - fmaxf(50.0f * ni, 35.0f * t) : 120.0f - 25.0f * t);
                 float w = fminf(1.0f, fmaxf(0.0f, (sqrtf(dx * dx + dy * dy) - 1.0f) / 0.8f));
                 unsigned int a = (unsigned int)(w * masuk * 140.0f);
                 *o++ = (KV){ 240.0f + (x - 240.0f) / zoom, 115.0f + (y - 115.0f) / zoom, (a << 24) | 0xffffff, x, y, 0.0f };
@@ -1668,7 +1669,7 @@ int main(int argc, char **argv) {
             a += 5.0f * nitro_k; /* nitro */
             static int luncur = 0; if (nos) luncur = 90; else if (luncur > 0) luncur--;
             laju += a / 30.0f;
-            if (a == 0.0f) { laju *= luncur > 0 ? 0.999f : 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
+            if (a == 0.0f) { laju *= luncur > 0 ? 0.999f : 0.995f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
@@ -1816,7 +1817,7 @@ int main(int argc, char **argv) {
               if (kam_nitro) mau = 10.0f;
               static float lama = 0.0f; static int kaget = 0, pulih = 0;
               { float v = fabsf(laju); static int hantam = 0; if (lama > 8.0f && lama - v > 1.2f + 0.02f * lama) hantam = 10; if (hantam > 0) { hantam--; if (v < 3.0f) { kaget = 30; pulih = 60; hantam = 0; } } lama = v; }
-              float r = kam_nitro ? 0.2f : 0.07f;
+              float r = kam_nitro ? 0.06f : 0.07f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau - jk) * r; }
             lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
