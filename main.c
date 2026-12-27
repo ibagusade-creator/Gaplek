@@ -1672,7 +1672,16 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f - 0.15f * (kj - 100.0f) / 50.0f : kj < 200.0f ? 1.2f - 0.2f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.0f : 1.0f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f - 0.15f * (kj - 100.0f) / 50.0f : kj < 200.0f ? 1.2f - 0.2f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.0f : 1.0f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } if (!(pad.Buttons & PSP_CTRL_RTRIGGER)) {
+                static const float sudut_game[10] = { 40.0f, 20.0f, 10.0f, 5.5f, 4.5f, 3.25f, 2.9f, 2.9f, 2.9f, 2.9f };
+                float v = fabsf(laju), t = fminf(v / 160.0f * 9.0f, 8.999f); int i = (int)t;
+                float derajat = sudut_game[i] + (sudut_game[i + 1] - sudut_game[i]) * (t - i);
+                float putar = v * tanf(setir * derajat * 0.0174533f) / 2.73f;
+                float batas = 3.0f * 9.81f / fmaxf(v, 1.0f); /* batas 3 g: buatan sendiri */
+                putar = fmaxf(-batas, fminf(batas, putar));
+                belok = (laju < 0.0f ? -putar : putar) / 30.0f;
+            } else belok *= setir;
+            ang += belok;
             
             if (laju != 0.0f) {
                 int ns = 1 + (int)(fabsf(laju) / 36.0f); if (ns > 3) ns = 3;
