@@ -1598,7 +1598,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float lantai_mobil = 0.0f; float kz = 0.0f, kh = 2.2f; float tengok = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float lantai_mobil = 0.0f; float kz = 0.0f, kh = 2.2f; float tengok = 0.0f, lirik = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -1775,12 +1775,13 @@ int main(int argc, char **argv) {
               float r = rem_kam ? 0.08f : 0.2f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau + (10.0f - mau) * nitro_k - jk) * r; }
-            { float d = jk; while (d > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca, -1.0f, d * TSC)) d -= 0.5f;
+            lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
+            { float d = jk; while (d > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d * TSC)) d -= 0.5f;
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
             float naik = fmaxf(0.0f, 3.2f - dk);
-            ScePspFVector3 ey = { cx - sinf(ca) * dk * TSC, cy - cosf(ca) * dk * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
-            ScePspFVector3 ce = { cx + sinf(ca) * naik * TSC, cy + cosf(ca) * naik * TSC, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
+            ScePspFVector3 ey = { cx - sinf(ca + lirik) * dk * TSC, cy - cosf(ca + lirik) * dk * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
+            ScePspFVector3 ce = { cx + sinf(ca + lirik) * naik * TSC, cy + cosf(ca + lirik) * naik * TSC, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
             sceGumLoadIdentity();
             sceGumMatrixMode(GU_VIEW);
@@ -1796,7 +1797,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca); gambar_tol(cx, cy); bayang_peta(cx, cy, ca); draw_benda(cx, cy, ca, mata); }
+        if (trk && hinit) { langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
