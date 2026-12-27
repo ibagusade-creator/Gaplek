@@ -291,7 +291,7 @@ static void percik(float px, float py, float pz, float ang) {
     if (percik_sisa[0] <= 0 && percik_sisa[1] <= 0) return;
     t += 1.0f / 30.0f;
     typedef struct { unsigned int c; float x, y, z; } SV;
-    enum { N = 36 };
+    enum { N = 52 };
     int st = sceGuGetAllStatus();
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity();
     ScePspFVector3 pos = { px, py, pz };
@@ -306,15 +306,16 @@ static void percik(float px, float py, float pz, float ang) {
         SV *v = (SV *)sceGuGetMemory(N * 6 * sizeof(SV)), *o = v;
         for (int i = 0; i < N; i++) {
             unsigned int h = (unsigned int)(i + 1 + 50 * k) * 2654435761u;
-            float w = t * 3.0f + (float)((h >> 9) % 100) / 100.0f;
+            float w = t * 1.8f + (float)((h >> 9) % 100) / 100.0f;
             unsigned int ke = (unsigned int)w;
-            float f = w - (float)ke, d = f * 0.33f;
+            float f = w - (float)ke, d = f * 0.55f;
             unsigned int r = (h ^ (ke * 2246822519u)) * 3266489917u;
-            float x = 1.5f - (3.0f + (float)((r >> 4) % 70) / 10.0f) * d;
-            float y = sisi * (1.0f + (0.3f + (float)((r >> 12) % 30) / 10.0f) * d);
-            float z = 0.45f + (0.5f + (float)((r >> 20) % 30) / 10.0f) * d - 9.0f * d * d;
-            float u = (0.025f + (float)((r >> 26) % 4) * 0.01f) * (1.0f - 0.6f * f);
+            float x = 1.5f - (6.0f + (float)((r >> 4) % 110) / 10.0f) * d;
+            float y = sisi * (1.0f + (0.8f + (float)((r >> 12) % 42) / 10.0f) * d);
+            float z = 0.45f + (0.8f + (float)((r >> 20) % 30) / 10.0f) * d - 5.0f * d * d;
+            float u = (((r >> 26) & 1) ? 0.042f : 0.028f) * (1.0f - 0.4f * f);
             unsigned int c = ((unsigned int)(255.0f * (1.0f - f)) << 24) | (f < 0.25f ? 0xA0F0FF : f < 0.65f ? 0x20D0FF : 0x0890FF);
+            if (z < 0.04f) z = 0.04f;
             x *= TSC; y *= TSC; z *= TSC; u *= TSC;
             SV a = { c, x, y - u, z }, b = { c, x, y, z + u }, e = { c, x, y + u, z }, g = { c, x, y, z - u };
             *o++ = a; *o++ = b; *o++ = e; *o++ = a; *o++ = e; *o++ = g;
@@ -1328,7 +1329,7 @@ int main(int argc, char **argv) {
                 if (terbang > 0.0f) kn = 0;
                 if (kn) {
                     nabrak = 10;
-                    if (fabsf(laju) > 3.0f) { if ((kn & 1) && !(kn & 4)) percik_sisa[0] = 9; if ((kn & 4) && !(kn & 1)) percik_sisa[1] = 9; }
+                    if (fabsf(laju) > 3.0f) { if ((kn & 1) && !(kn & 4)) percik_sisa[0] = 15; if ((kn & 4) && !(kn & 1)) percik_sisa[1] = 15; }
                     int bebas = 0;
                     if (kn != 5 && kn != 7 && !lurus(cx, cy, zc, ang, arah, jauh)) {
                         static const float D[4] = { 0.05f, 0.12f, 0.22f, 0.35f };
