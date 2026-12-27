@@ -990,7 +990,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         if (m[q] != -3) {
             TEnt *te = &tle[sl->e];
             float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -0.5f * tw);
+            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -1.0f * tw);
             if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
             else if (m[q] >= 0) sl = &sls[m[q]];
             else continue;
@@ -1662,7 +1662,7 @@ int main(int argc, char **argv) {
         } else if (hinit && kz0) {
             float a = 0.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : dorong(laju);
-            if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -(26.1f + 0.64f * laju * laju / 1300.0f) : -6.0f;
+            if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -1.3f * (26.1f + 0.64f * laju * laju / 1300.0f) : -6.0f;
             int nos = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > -0.1f;
             { float mauk = nos ? 0.3f + 0.7f * fminf(1.0f, fabsf(laju) * 3.6f / 100.0f) : 0.0f; nitro_k += fmaxf(-0.05f, fminf(0.05f, mauk - nitro_k)); }
             a += 5.0f * nitro_k; /* nitro */
@@ -1812,11 +1812,11 @@ int main(int argc, char **argv) {
             static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static int rem_kam = 0; static float jk = 6.0f, dk = 6.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) rem_kam = 0;
             if (pad.Buttons & PSP_CTRL_SQUARE) rem_kam = 1;
-            { float kj = fabsf(laju) * 3.6f, mau = ((pad.Buttons & PSP_CTRL_CROSS) || kj > 5.0f) ? 8.0f : 5.0f;
+            { float kj = fabsf(laju) * 3.6f, mau = kj > 5.0f ? 8.0f : 5.0f;
               if (rem_kam && kj < 80.0f) { float dkt = laju < -0.1f ? 3.2f : 5.0f; mau = dkt + (mau - dkt) * kj / 80.0f; }
               static float lama = 0.0f; static int kaget = 0, pulih = 0;
               { float v = fabsf(laju); static int hantam = 0; if (lama > 8.0f && lama - v > 1.2f + 0.02f * lama) hantam = 10; if (hantam > 0) { hantam--; if (v < 3.0f) { kaget = 30; pulih = 60; hantam = 0; } } lama = v; }
-              float r = rem_kam ? 0.08f : 0.2f;
+              float r = rem_kam ? 0.08f : 0.07f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau + (10.0f - mau) * nitro_k - jk) * r; }
             lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
