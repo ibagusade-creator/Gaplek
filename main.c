@@ -476,7 +476,7 @@ static void pantulan(float z, float sk) {
     v[0] = (PV){ 0x5850B4FF, 0.0f, yt, z + 0.06f * sk };
     for (int n = 0; n <= 24; n++) {
         float t = n * (GU_PI / 12.0f);
-        v[n + 1] = (PV){ 0x0050B4FF, cosf(t) * 3.5f * sk, yt + sinf(t) * 28.0f * sk, z + 0.06f * sk };
+        v[n + 1] = (PV){ 0x0050B4FF, cosf(t) * 35.0f * sk, yt + sinf(t) * 28.0f * sk, z + 0.06f * sk };
     }
     sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
     sceGumPopMatrix();
