@@ -465,10 +465,10 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 #include <malloc.h>
 static void matahari(void) {
     typedef struct { unsigned int c; float x, y, z; } MV;
-    const float az = 1.5708f, el = 0.26f, jr = 50.0f;
+    const float az = 3.1416f, el = 0.26f, jr = 50.0f;
     float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
     float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
-    static const float R[3] = { 24.0f, 12.0f, 5.0f };
+    static const float R[3] = { 38.0f, 19.0f, 7.0f };
     static const unsigned int C[3] = { 0x8010B8FF, 0x9020D0FF, 0xB050E4FF };
     sceGumLoadIdentity();
     sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
