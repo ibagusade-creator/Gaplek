@@ -745,10 +745,9 @@ static void draw_tiles(float cx, float cy, float ang) {
     if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
     else {
         float t = hujan_deras <= 0.25f ? hujan_deras * 100.0f : 25.0f + 35.0f * fminf(1.0f, (hujan_deras - 0.25f) * 4.0f);
-        float c = fminf(1.0f, t / 25.0f), tb = fminf(0.96f, fmaxf(0.25f, t * 0.013f));
-        float miring = fmaxf(0.00001f, (tb - 0.25f) / 7.5f), jauh = 0.75f / miring;
-        unsigned int warna = (unsigned int)(224.0f - 112.0f * c) | ((unsigned int)(168.0f - 42.0f * c) << 8) | ((unsigned int)(104.0f + 42.0f * c) << 16);
-        sceGuFog(jauh - 1.0f / miring, jauh, warna);
+        float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
+        sceGuEnable(GU_FOG);
+        sceGuFog(0.0f, jauh, 0x00927E70);
     } /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
