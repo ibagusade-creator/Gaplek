@@ -969,7 +969,7 @@ typedef struct { BRec a; float x, y, z, vx, vy, vz, yaw, tum, wt, hp; int kena, 
 typedef struct { unsigned int np; TPart *p; unsigned int *tid; } BMod;
 static BMod *bm; static Benda *bd; static unsigned int nbm = 0, nbd = 0;
 static int besar(const BRec *a) { return a->r > 2.5f * TSC || a->z1 - a->z0 > 6.0f * TSC; }
-static int tiang(const BRec *a) { float t = (a->z1 - a->z0) / TSC; return t > 8.0f && t < 13.0f; }
+static int tiang(const BRec *a) { float t = (a->z1 - a->z0) / TSC; return t > 7.0f && t < 13.0f; }
 static void tegak(Benda *b) { b->x = b->a.p[0]; b->y = b->a.p[1]; b->z = b->a.p[2]; b->tum = b->yaw = 0.0f; b->kena = 0; b->hp = 0.0f; }
 static void garis(Benda *b) {
     const float *t = b->a.mt; BMod *md = &bm[b->a.m];
