@@ -1480,8 +1480,18 @@ int main(int argc, char **argv) {
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f; { float d = atan2f(sinf(ang - ca), cosf(ang - ca)); if (d > 0.25f) ca = ang - 0.25f; if (d < -0.25f) ca = ang + 0.25f; }
                 { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
             }
-            static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; ScePspFVector3 ey = { cx - sinf(ca) * 6.0f * TSC, cy - cosf(ca) * 6.0f * TSC, kz + (kh - 6.0f * tanf(kdg)) * TSC };
-            ScePspFVector3 ce = { cx, cy, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
+            static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static int rem_kam = 0; static float jk = 6.0f, dk = 6.0f;
+            if (pad.Buttons & PSP_CTRL_CROSS) rem_kam = 0;
+            if (pad.Buttons & PSP_CTRL_SQUARE) rem_kam = 1;
+            { float kj = fabsf(laju) * 3.6f, mau = 6.0f + 2.0f * fminf(1.0f, fmaxf(0.0f, (kj - 100.0f) / 200.0f));
+              if (rem_kam && kj < 80.0f) mau = 3.2f + (mau - 3.2f) * kj / 80.0f;
+              jk += (mau - jk) * 0.08f; }
+            { float d = jk; while (d > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca, -1.0f, d * TSC)) d -= 0.5f;
+              if (d < 1.0f) d = 1.0f;
+              if (d < dk) dk = d; else dk += (d - dk) * 0.15f; }
+            float naik = fmaxf(0.0f, 3.2f - dk);
+            ScePspFVector3 ey = { cx - sinf(ca) * dk * TSC, cy - cosf(ca) * dk * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
+            ScePspFVector3 ce = { cx + sinf(ca) * naik * TSC, cy + cosf(ca) * naik * TSC, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
             sceGumLoadIdentity();
             sceGumMatrixMode(GU_VIEW);
