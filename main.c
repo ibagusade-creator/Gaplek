@@ -423,7 +423,7 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
     sceGuSetAllStatus(st);
 }
 /* hujan: mendung, gerimis, lebat; butiran di lensa; SEGITIGA */
-static float hujan_deras = 0.0f, hujan_mendung = 0.0f;
+static float hujan_deras = 0.0f, hujan_mendung = 0.0f, hujan_teduh = 0.0f;
 static unsigned int hujan_benih = 12345u;
 static float hujan_acak(void) { hujan_benih = hujan_benih * 1664525u + 1013904223u; return (hujan_benih >> 16) / 65536.0f; }
 static void hujan(unsigned int tombol, float laju) {
@@ -459,7 +459,7 @@ static void hujan(unsigned int tombol, float laju) {
     typedef struct { float u, v; unsigned int c; float x, y, z; } VT;
     static TT d[200]; static int siap = 0;
     float vk = fminf(1.0f, fabsf(laju) * 3.6f / 150.0f);
-    int n = (int)(200.0f * hujan_deras + 0.5f);
+    int n = (int)(200.0f * hujan_deras * (1.0f - hujan_teduh) + 0.5f);
     void *layar = 0; int lebar = 0, format = 0;
     sceDisplayGetFrameBuf(&layar, &lebar, &format, 0);
     if (layar) {
@@ -964,6 +964,34 @@ for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
 
 #include <stdio.h>
 static float gr[12000][5]; static int ngr = -1;
+static int ada_atap(float x, float y, float z) {
+    float tw = TT * TSC;
+    for (int s = 0; s < MAXS; s++) {
+        if (sls[s].e < 0) continue;
+        TEnt *t = &tle[sls[s].e];
+        if (t->lv != 0) continue;
+        if (fabsf(((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - x) > 0.8f * tw) continue;
+        if (fabsf(((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - y) > 0.8f * tw) continue;
+        for (unsigned int k = 0; k < sls[s].np; k++) {
+            if (daun(sls[s].tid[k])) continue;
+            TPart *p = &sls[s].p[k];
+            const float *kb = kotak(s, k);
+            for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
+                if (kb && i % 96 == 0) { const float *q = kb + i / 96 * 6; if (q[0] > x || q[1] < x || q[2] > y || q[3] < y || q[5] < z + 2.0f * TSC) { i += 93; continue; } }
+                TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
+                if (panorama(p, i)) continue;
+                float d = (b->y - c->y) * (a->x - c->x) + (c->x - b->x) * (a->y - c->y);
+                if (fabsf(d) < 1e-7f) continue;
+                float u = ((b->y - c->y) * (x - c->x) + (c->x - b->x) * (y - c->y)) / d;
+                float v = ((c->y - a->y) * (x - c->x) + (a->x - c->x) * (y - c->y)) / d;
+                if (u < -0.001f || v < -0.001f || u + v > 1.001f) continue;
+                float h = u * a->z + v * b->z + (1.0f - u - v) * c->z;
+                if (h > z + 2.0f * TSC && h < z + 30.0f * TSC) return 1;
+            }
+        }
+    }
+    return 0;
+}
 static int kena_barrier(float x, float y, float z, float dx, float dy, float lx, float ly) {
     if (ngr < 0) {
         ngr = 0; unsigned int hd[2];
@@ -1728,7 +1756,12 @@ int main(int argc, char **argv) {
                 sceGuSetAllStatus(st);
             }
         }
-        if (trk && hinit) hujan(pad.Buttons, laju);
+        if (trk && hinit) {
+            static int hitung = 0, atap = 0;
+            if (hujan_deras > 0.0f && ++hitung >= 6) { hitung = 0; atap = ada_atap(cx, cy, kz + terbang); }
+            hujan_teduh += fmaxf(-1.0f / 15.0f, fminf(1.0f / 15.0f, (atap ? 1.0f : 0.0f) - hujan_teduh));
+            hujan(pad.Buttons, laju);
+        }
     if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
