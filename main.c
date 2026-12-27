@@ -846,7 +846,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
     if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
     else {
-        float t = hujan_deras > 0.4f ? 30.0f : 0.0f;
+        float t = 12.0f * fminf(1.0f, hujan_deras);
         float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
         sceGuEnable(GU_FOG);
         sceGuFog(0.0f, jauh, 0x00927E70);
