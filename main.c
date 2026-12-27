@@ -334,7 +334,6 @@ static void kabur(float laju, int nitro) {
     ni = fminf(1.0f, fmaxf(0.0f, ni + (nitro && kmh > 100.0f ? 0.17f : -0.17f)));
     if (kmh <= 250.0f && ni <= 0.0f) return;
     float masuk = fmaxf(ni, fminf(1.0f, fmaxf(0.0f, (kmh - 250.0f) / 20.0f))), s = 0.2f + 0.4f * fminf(1.0f, fmaxf(0.0f, (kmh - 320.0f) / 10.0f));
-    s += (1.0f - s) * ni;
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
     if (!tampil || lebar != BUF_W || fmt != 3) return;
@@ -364,17 +363,6 @@ static void kabur(float laju, int nitro) {
         }
         sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
         sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, o - v, 0, v);
-    }
-    for (int p = 1; p <= 5 && ni > 0.0f; p++) { /* bayangan nitro */
-        float z = 1.0f + 0.028f * p * ni;
-        unsigned int a = (unsigned int)((0.55f - 0.07f * p) * 1.2f * ni * 255.0f);
-        KV *v = (KV *)sceGuGetMemory(30 * sizeof(KV));
-        for (int i = 0; i < 15; i++) for (int k = 0; k < 2; k++) {
-            float x = 32.0f * (i + k), y = 272.0f * k;
-            v[2 * i + k] = (KV){ 240.0f + (x - 240.0f) / z, 128.0f + (y - 128.0f) / z, (a << 24) | 0xffffff, x, y, 0.0f };
-        }
-        sceGuTexImage(0, 512, 512, BUF_W, kini); sceGuTexFlush(); sceGuTexSync();
-        sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 30, 0, v);
     }
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
     sceGuSetAllStatus(st);
@@ -430,6 +418,39 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
         }
     }
     sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 160 * 24, 0, v);
+    sceGumPopMatrix();
+    sceGuDepthMask(GU_FALSE);
+    sceGuSetAllStatus(st);
+}
+static void ekor_nitro(float x, float y, float z, float ang, float sk, int aktif) {
+    typedef struct { unsigned int c; float x, y, z; } EV;
+    static float n = 0.0f, lalu[9]; static int siap = 0;
+    if (!siap) { for (int k = 0; k < 9; k++) lalu[k] = ang; siap = 1; }
+    for (int k = 8; k > 0; k--) lalu[k] = lalu[k - 1];
+    lalu[0] = ang;
+    n = fminf(1.0f, fmaxf(0.0f, n + (aktif ? 0.12f : -0.12f)));
+    if (n <= 0.0f) return;
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xFFFFFFFF);
+    sceGuShadeModel(GU_SMOOTH);
+    sceGumPushMatrix(); sceGumLoadIdentity();
+    for (int m = -1; m <= 1; m += 2) for (int tegak = 0; tegak < 2; tegak++) {
+        EV *v = (EV *)sceGuGetMemory(18 * sizeof(EV));
+        for (int k = 0; k <= 8; k++) {
+            float t = k / 8.0f, a = lalu[k];
+            float dx = sinf(a), dy = cosf(a), rx = dy, ry = -dx;
+            float mundur = 2.2f + 3.0f * t * n, samping = m * 0.62f;
+            float px = x + (rx * samping - dx * mundur) * sk, py = y + (ry * samping - dy * mundur) * sk, pz = z + 0.85f * sk;
+            float l = tegak ? 0.0f : 0.17f * sk, h = tegak ? 0.09f * sk : 0.0f;
+            unsigned int c = ((unsigned int)(170.0f * n * (1.0f - t)) << 24) | 0x002030FF;
+            v[2 * k] = (EV){ c, px - rx * l, py - ry * l, pz - h };
+            v[2 * k + 1] = (EV){ c, px + rx * l, py + ry * l, pz + h };
+        }
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, v);
+    }
     sceGumPopMatrix();
     sceGuDepthMask(GU_FALSE);
     sceGuSetAllStatus(st);
@@ -1686,7 +1707,7 @@ int main(int argc, char **argv) {
 
         if (trk && hinit) cerah();
         if (trk && hinit) kabur(laju, (pad.Buttons & PSP_CTRL_LTRIGGER) != 0);
-        if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
+        if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); ekor_nitro(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, TSC, (pad.Buttons & PSP_CTRL_LTRIGGER) && laju > 27.8f); }
         if (trk && hinit) hujan(pad.Buttons, laju);
     if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         sceGuFinish();
