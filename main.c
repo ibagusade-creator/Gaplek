@@ -563,7 +563,7 @@ static void hujan(unsigned int tombol, float laju) {
     sceGuSetAllStatus(st);
 }
 typedef struct { unsigned int c; short x, y, z; } HudV;
-static unsigned char __attribute__((aligned(16))) hpx[3][16384];
+static unsigned char __attribute__((aligned(16))) hpx[5][16384];
 typedef struct { float u, v; unsigned int c; float x, y, z; } HT;
 static void hgambar(int n, int w, int h, const float q[4][2]) {
     HT *v = (HT *)sceGuGetMemory(4 * sizeof(HT));
@@ -580,11 +580,11 @@ static void speedo(float laju) {
             char m[4];
             if (fread(m, 1, 4, f) == 4 && !memcmp(m, "HUD1", 4)) {
                 int i = 0;
-                for (; i < 3; i++) {
+                for (; i < 5; i++) {
                     unsigned short wh[2]; unsigned int sz;
                     if (fread(wh, 2, 2, f) != 2 || fread(&sz, 4, 1, f) != 1 || sz > 16384 || fread(hpx[i], 1, sz, f) != sz) break;
                 }
-                ok = i == 3;
+                ok = i == 5;
             }
             fclose(f);
             sceKernelDcacheWritebackAll();
@@ -611,6 +611,20 @@ static void speedo(float laju) {
         jar[i][1] = oy + k * (66.0f - lx * c + ly * sn);
     }
     hgambar(2, 32, 128, jar);
+    /* turbo sementara: naik saat melaju, turun saat melambat */
+    static float lalu = 0.0f, g = 0.0f;
+    float mau = fmaxf(-1.0f, fminf(1.0f, (kmh - lalu) * 1.2f));
+    lalu = kmh; g += (mau - g) * 0.1f;
+    const float tl[4][2] = { { ox, oy + 100.0f * k }, { ox + S, oy + 100.0f * k }, { ox, oy + 132.0f * k }, { ox + S, oy + 132.0f * k } };
+    hgambar(3, 128, 32, tl);
+    float a2 = 1.5708f - g * 0.7854f, c2 = cosf(a2), s2 = sinf(a2);
+    float jt[4][2];
+    for (int i = 0; i < 4; i++) {
+        float lx = (i & 1) ? 16.0f : -16.0f, ly = (i & 2) ? 64.0f : -64.0f;
+        jt[i][0] = ox + k * (64.0f + lx * s2 + ly * c2);
+        jt[i][1] = oy + k * (66.0f - lx * c2 + ly * s2);
+    }
+    hgambar(4, 32, 128, jt);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
     char t[8];
     snprintf(t, sizeof t, "%3d", (int)(kmh + 0.5f));
