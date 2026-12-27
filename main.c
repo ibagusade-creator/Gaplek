@@ -330,8 +330,8 @@ static void percik(float px, float py, float pz, float ang) {
 #include <pspge.h>
 static void kabur(float laju) {
     float kmh = fabsf(laju) * 3.6f;
-    if (kmh <= 100.0f) return;
-    float masuk = fminf(1.0f, (kmh - 100.0f) / 30.0f), s = fminf(1.0f, (kmh - 100.0f) / 150.0f);
+    if (kmh <= 250.0f) return;
+    float masuk = fminf(1.0f, (kmh - 250.0f) / 30.0f), s = fminf(1.0f, (kmh - 250.0f) / 130.0f);
     void *tampil = 0; int lebar = 0, fmt = 0;
     sceDisplayGetFrameBuf(&tampil, &lebar, &fmt, 1);
     if (!tampil || lebar != BUF_W || fmt != 3) return;
@@ -1339,11 +1339,11 @@ int main(int argc, char **argv) {
         if (pad.Buttons & PSP_CTRL_SQUARE) { dist += 0.1f; cx -= sinf(ang) * SPD; cy -= cosf(ang) * SPD; }
         } else if (hinit && kz0) {
             float a = 0.0f;
-            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 90.0f);
+            if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : 22.0f * (1.0f - laju / 115.0f);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -30.0f : -6.0f;
             laju += a / 30.0f;
             if (a == 0.0f) { laju *= 0.984f; if (fabsf(laju) < 0.3f) laju = 0.0f; }
-            if (laju > 70.0f) laju = 70.0f;
+            if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
             static float setir = 0.0f; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } ang += belok * setir;
