@@ -893,7 +893,7 @@ static int kena_dinding(float x, float y, float z, float dx, float dy, float lx,
 }
 /* tekstur daun: tembus */
 static int daun(unsigned int h) {
-    static const unsigned int J[] = { 0x1b73b00bu, 0x49e9b8deu, 0x520a6429u, 0x6c7945eau, 0x8b8d2166u, 0x8b8dadc7u, 0x8b8e3a28u, 0x8b8fe06fu, 0xa2d37f55u, 0xc6cfe4deu, 0xc874ac8fu, 0xd12e028au, 0xd65417bfu, 0xd7cb1758u, 0xdbf97a3du };
+    static const unsigned int J[] = { 0x1b73b00bu, 0x149bb535u, 0x49e9b8deu, 0x520a6429u, 0x6c7945eau, 0x8b8d2166u, 0x8b8dadc7u, 0x8b8e3a28u, 0x8b8fe06fu, 0xa2d37f55u, 0xc6cfe4deu, 0xc874ac8fu, 0xd12e028au, 0xd65417bfu, 0xd7cb1758u, 0xdbf97a3du };
     for (unsigned int i = 0; i < sizeof J / sizeof J[0]; i++) if (J[i] == h) return 1;
     return 0;
 }
