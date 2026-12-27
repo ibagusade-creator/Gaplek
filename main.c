@@ -298,7 +298,7 @@ static void percik(float px, float py, float pz, float ang) {
     sceGumTranslate(&pos); sceGumRotateZ(GU_PI / 2.0f - ang);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND);
-    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDepthMask(GU_TRUE);
     for (int k = 0; k < 2; k++) {
         if (percik_sisa[k] <= 0) continue;
         percik_sisa[k]--;
@@ -314,7 +314,7 @@ static void percik(float px, float py, float pz, float ang) {
             float y = sisi * (1.0f + (0.8f + (float)((r >> 12) % 42) / 10.0f) * d);
             float z = 0.45f + (0.8f + (float)((r >> 20) % 30) / 10.0f) * d - 5.0f * d * d;
             float u = (((r >> 26) & 1) ? 0.042f : 0.028f) * (1.0f - 0.4f * f);
-            unsigned int c = ((unsigned int)(255.0f * (1.0f - f)) << 24) | (f < 0.25f ? 0xA0F0FF : f < 0.65f ? 0x20D0FF : 0x0890FF);
+            unsigned int c = ((unsigned int)(210.0f * (1.0f - f)) << 24) | (f < 0.25f ? 0x88C0D0 : f < 0.65f ? 0x4890B8 : 0x306080);
             if (z < 0.04f) z = 0.04f;
             x *= TSC; y *= TSC; z *= TSC; u *= TSC;
             SV a = { c, x, y - u, z }, b = { c, x, y, z + u }, e = { c, x, y + u, z }, g = { c, x, y, z - u };
