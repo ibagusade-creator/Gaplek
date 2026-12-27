@@ -855,7 +855,7 @@ static void basah_gambar(float ang) {
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
     sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuDepthMask(GU_TRUE);
-    unsigned int k3 = (unsigned int)(76.0f * basah); /* angka 3 dari 10 */
+    unsigned int k3 = (unsigned int)(255.0f * basah); /* angka 3 dari 10 */
     sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, k3 * 0x010101u, (255u - k3) * 0x010101u);
     sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 512, 512, BUF_W, kini);
     sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
