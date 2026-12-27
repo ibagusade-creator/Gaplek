@@ -420,11 +420,11 @@ static void hujan(unsigned int tombol, float laju) {
         TT *p = &d[i];
         if (siap) {
             p->a += p->l;
-            p->x += (p->x - 240.0f) * 0.05f * vk;
-            p->y += (p->y - 136.0f) * 0.05f * vk + 0.3f;
+            p->x += (p->x - 240.0f) * (0.03f + 0.05f * vk);
+            p->y += (p->y - 136.0f) * (0.03f + 0.05f * vk);
         }
         if (!siap || p->a > 1.0f) {
-            float t = hujan_acak() * 6.2832f, j = 30.0f + hujan_acak() * 220.0f;
+            float t = hujan_acak() * 6.2832f, j = 110.0f + hujan_acak() * 160.0f;
             p->x = 240.0f + cosf(t) * j;
             p->y = 136.0f + sinf(t) * j * 0.65f;
             p->r = 0.5f + hujan_acak() * 0.9f;
@@ -435,20 +435,20 @@ static void hujan(unsigned int tombol, float laju) {
         float m = fmaxf(0.0f, sinf(fminf(1.0f, p->a) * GU_PI));
         float dx = p->x - 240.0f, dy = p->y - 136.0f, j2 = sqrtf(dx * dx + dy * dy);
         float ux = j2 > 1.0f ? dx / j2 : 1.0f, uy = j2 > 1.0f ? dy / j2 : 0.0f;
-        float pj = 1.0f + vk * fminf(1.0f, j2 / 200.0f) * 16.0f;
+        float pj = 7.0f + vk * fminf(1.0f, j2 / 200.0f) * 16.0f;
         float sx = -uy * p->r * 0.5f, sy = ux * p->r * 0.5f;
         float bx = p->x - ux * pj, by = p->y - uy * pj;
         FV *v = (FV *)sceGuGetMemory(6 * sizeof(FV));
         unsigned int ekor = ((unsigned int)(102.0f * m) << 24) | 0xF8E8DC;
         unsigned int kepala = ((unsigned int)(140.0f * m) << 24) | 0xFFFAF5;
-        v[0] = (FV){ ekor, bx + sx, by + sy, 0.0f };
-        v[1] = (FV){ ekor, bx - sx, by - sy, 0.0f };
+        v[0] = (FV){ ekor & 0x00FFFFFF, bx + sx, by + sy, 0.0f };
+        v[1] = (FV){ ekor & 0x00FFFFFF, bx - sx, by - sy, 0.0f };
         v[2] = (FV){ ekor, p->x + sx, p->y + sy, 0.0f };
         v[3] = (FV){ ekor, p->x - sx, p->y - sy, 0.0f };
         v[4] = (FV){ kepala, p->x - p->r * 0.7f, p->y - p->r * 0.7f, 0.0f };
         v[5] = (FV){ kepala, p->x + p->r * 0.7f, p->y + p->r * 0.7f, 0.0f };
         sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
-        sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v + 4);
+        
     }
     siap = 1;
     sceGuSetAllStatus(st);
@@ -740,7 +740,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     if (hujan_deras <= 0.0f) sceGuFog(-2500.0f, 7500.0f, 0x0068A8E0);
     else {
         float t = hujan_deras <= 0.25f ? hujan_deras * 100.0f : 25.0f + 35.0f * fminf(1.0f, (hujan_deras - 0.25f) * 4.0f);
-        float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
+        float tb = fminf(0.96f, t * 0.008f), jauh = 7.5f / fmaxf(0.001f, tb);
         sceGuEnable(GU_FOG);
         sceGuFog(0.0f, jauh, 0x00927E70);
     } /* terang_jalan: rata 25% */
