@@ -1800,8 +1800,10 @@ int main(int argc, char **argv) {
                     float maks = !ngebut ? 0.0f : naik > 0.2f * fabsf(laju) ? 6.0f : 1.5f; if (naik > maks) naik = maks;
                     if (naik < -batas) naik = -batas;
                     vz += (naik - vz) * 0.4f;
-                    if (fabsf(tz - kz) < 0.15f * TSC) kz += (tz - kz) * 0.35f; else if (tz > kz) kz += (tz - kz) * 0.6f; else kz = tz;
-                    if (tz > kz) kz = tz;
+                    static float laju_naik = 0.0f;
+                    float kira = kz + laju_naik, sisa = tz - kira;
+                    if (fabsf(sisa) > 0.6f * TSC) { kz = tz; laju_naik = 0.0f; }
+                    else { kz = kira + 0.35f * sisa; laju_naik += 0.07f * sisa; if (tz - kz > 0.05f * TSC) kz = tz - 0.05f * TSC; }
                 } else { vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
                     static int giliran = 0; giliran ^= 1;
