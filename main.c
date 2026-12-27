@@ -429,7 +429,7 @@ static float hujan_acak(void) { hujan_benih = hujan_benih * 1664525u + 101390422
 static void hujan(unsigned int tombol, float laju) {
     static int nyala = 0, tekan = 0, w = 0; static unsigned int f = 0; 
     int kini = (tombol & PSP_CTRL_TRIANGLE) != 0;
-    if (kini && !tekan) nyala = !nyala;
+    (void)kini; /* hujan dimatikan sementara: nyala = !nyala */
     tekan = kini; (void)laju;
     if (nyala) {
         hujan_mendung = fminf(1.0f, hujan_mendung + 1.0f / 300.0f);
