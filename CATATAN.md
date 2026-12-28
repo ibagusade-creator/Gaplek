@@ -30,3 +30,6 @@ python3 08_bayang.py berkas_keluaran (mis. tiles/bayang.bin); keperluannya sama 
 
 ## Tahap 9: titik jalan (skrip/final/09_jalan.py)
 python3 09_jalan.py berkas_keluaran (mis. tiles/jalan.bin); jalankan sesudah tahap 4 (perlu tiles/garis.bin). Hasil 57524 titik, berkas lama 57073; belum diuji di game.
+
+## Tahap 10: air animasi (skrip/final/10_air.py)
+python3 10_air.py berkas_keluaran (mis. tiles/air.bin)
