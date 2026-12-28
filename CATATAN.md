@@ -9,3 +9,6 @@ vinyl, peta, benda dan garis
 
 ## Tahap 2: mobil (skrip/final/02_mobil.sh)
 GEOM c0889415 (chunk pertama), jd.py 9c13b48d, zc6.py -> car4.bin, tex4.bin
+
+## Tahap 3: vinyl
+02_mobil.sh [folder], lalu HOME=folder python3 03_vinyl.py -> car.bin, tex.bin
