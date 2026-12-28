@@ -1047,6 +1047,19 @@ static void pantul_aspal(const TPart *p) {
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
     sceGuTexScale(1.0f, kp_flip ? -1.0f : 1.0f); sceGuTexOffset(0.0f, kp_flip ? 1.0f : 0.0f);
 }
+/* suasana sore: hangat kekuningan */
+static void sore(void) {
+    typedef struct { unsigned int c; short x, y, z; } SR;
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffffu, 0x00BCE4FFu);
+    SR *g = (SR *)sceGuGetMemory(2 * sizeof(SR));
+    g[0] = (SR){ 0xff000a18u, 0, 0, 0 }; g[1] = (SR){ 0xff000a18u, 480, 272, 0 };
+    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, g);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuSetAllStatus(st);
+}
 static void draw_tiles(float cx, float cy, float ang) {
     pilih_tampak(cx, cy);
     float fx = sinf(ang), fy = cosf(ang), tw = TT * TSC;
@@ -1115,7 +1128,7 @@ static void draw_tiles(float cx, float cy, float ang) {
                 sceGuDisable(GU_ALPHA_TEST);
             }
             int aspal = kilap_jalan(sl->tid[k]);
-            if (aspal) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0); } /* aspal gelap */
+            if (aspal) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 130u * 0x010101u, 0); } /* aspal gelap */
             else sceGuDisable(GU_BLEND);
             gambar_bagian(p);
             if (aspal) pantul_aspal(p);
@@ -1978,6 +1991,7 @@ int main(int argc, char **argv) {
         }
 
         if (trk && hinit) cerah();
+        if (trk && hinit) sore();
         if (trk && hinit) kabur(laju, nitro_k);
         if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
         if (trk && hinit) { /* mobil bayangan nitro */
