@@ -711,7 +711,7 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 #include <malloc.h>
 static void matahari(void) {
     typedef struct { unsigned int c; float x, y, z; } MV;
-    const float az = 3.1416f, el = 0.26f, jr = 50.0f;
+    const float az = 1.637f, el = 0.361f, jr = 50.0f; /* ISO SUNSET: 4500,-300,1700 */
     float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
     float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
     static const float R[3] = { 38.0f, 19.0f, 7.0f };
@@ -1744,10 +1744,10 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         if (light) { sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0); } else sceGuDisable(GU_LIGHTING);
-        ScePspFVector3 ld = { 0.3f, 0.6f, 0.8f };
+        ScePspFVector3 ld = { 0.933f, -0.062f, 0.353f };
         sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &ld);
         sceGuLightColor(0, GU_DIFFUSE, 0xffffffff);
-        sceGuAmbient(0xff383838);
+        sceGuAmbient(0xff505050);
         sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
 
         sceGuTexMode(GU_PSM_8888, 0, 0, 0);
