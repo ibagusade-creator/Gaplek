@@ -5,4 +5,7 @@
 3. zc.py: -> mw_idx.csv
 4. zn.py lalu zx.py: -> mw_names.csv
 ## Tahap berikutnya (belum disusun)
-mobil, tekstur dan vinyl, peta, benda dan garis
+vinyl, peta, benda dan garis
+
+## Tahap 2: mobil (skrip/final/02_mobil.sh)
+GEOM c0889415 (chunk pertama), jd.py 9c13b48d, zc6.py -> car4.bin, tex4.bin
