@@ -754,7 +754,6 @@ static void matahari(const char *dir) {
     sceGuTexWrap(GU_REPEAT, GU_REPEAT); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
     sceGuDisable(GU_TEXTURE_2D);
 }
-static unsigned int kilap_warna = 0xff6b5646u; /* warna langit ISO (langit.bin), ABGR */
 static void langit(const char *dir, int flip) {
     static int siap = 0;
     static unsigned nv[2], ni[2], w[2], h[2];
@@ -776,13 +775,7 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
-        if (ok) {
-            sceKernelDcacheWritebackAll(); siap = 1;
-            unsigned int *pp = (unsigned int *)pal[0], sr = 0, sg = 0, sb = 0, sn = (unsigned int)w[0] * h[0];
-            unsigned char *px = (unsigned char *)pix[0];
-            for (unsigned int j = 0; j < sn; j++) { unsigned int c = pp[px[j]]; sr += c & 255; sg += (c >> 8) & 255; sb += (c >> 16) & 255; }
-            if (sn) kilap_warna = 0xff000000u | ((sr / sn) & 255) | (((sg / sn) & 255) << 8) | (((sb / sn) & 255) << 16);
-        }
+        if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
     int st = sceGuGetAllStatus();
@@ -1044,23 +1037,9 @@ static void draw_tiles(float cx, float cy, float ang) {
                 sceGuDisable(GU_TEXTURE_2D);
                 sceGuDisable(GU_ALPHA_TEST);
             }
-            int aspal = kilap_jalan(sl->tid[k]);
-            if (aspal) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0); } /* aspal gelap */
+            if (kilap_jalan(sl->tid[k])) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0); } /* aspal gelap */
             else sceGuDisable(GU_BLEND);
             gambar_bagian(p);
-            if (aspal && hujan_mendung > 0.0f) { /* kilap basah mengikuti hujan, warna dari langit ISO */
-                float basah = fminf(1.0f, hujan_mendung * (0.35f + 0.65f * hujan_deras)) * (1.0f - hujan_teduh);
-                unsigned int kq = (unsigned int)(basah * 150.0f + 0.5f);
-                if (kq > 150u) kq = 150u;
-                if (kq) {
-                    sceGuDisable(GU_TEXTURE_2D);
-                    sceGuColor(kilap_warna);
-                    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, kq * 0x010101u, 0);
-                    gambar_bagian(p);
-                    sceGuColor(0xffe6dcd2);
-                    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0);
-                }
-            }
         }
     }
     sceGuDisable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
