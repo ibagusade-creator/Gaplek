@@ -21,3 +21,9 @@ python3 05_matahari.py folder_hasil -> matahari.bin (perlu mw_list.txt, mw_idx.c
 
 ## Tahap 6: langit (skrip/final/06_langit.py)
 python3 06_langit.py berkas_keluaran (mis. tiles/langit.bin) -> kubah SKYDOME + SKY_MIDDAY_A_CAP_A dan CLOUDS_A
+
+## Tahap 7: laut (skrip/final/07_laut.py)
+python3 07_laut.py berkas_keluaran (mis. tiles/laut.bin); perlu mw_list.txt, mw_idx.csv, penempatan.zip, tiles/tiles.txt di HOME, dan skrip/arsip
+
+## Tahap 8: bayangan (skrip/final/08_bayang.py)
+python3 08_bayang.py berkas_keluaran (mis. tiles/bayang.bin); keperluannya sama dengan tahap 7
