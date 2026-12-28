@@ -988,21 +988,55 @@ static void pantul_aspal(const TPart *p) {
     if (!kp_pix || kp_mati) return;
     if (!buf) buf = (TVtx *)memalign(16, KP_MAKS * sizeof(TVtx));
     if (!buf || kp_n + (int)p->nv > KP_MAKS) return;
-    TVtx *v = buf + kp_n; kp_n += p->nv;
-    for (unsigned int i = 0; i < p->nv; i++) {
-        float dx = p->v[i].x - kp_mx, dy = p->v[i].y - kp_my, dz = kp_mz - p->v[i].z;
-        float el = atan2f(fmaxf(0.0f, dz), sqrtf(dx * dx + dy * dy));
-        float az = atan2f(dx, dy) - kp_arah;
-        while (az > GU_PI) az -= 2.0f * GU_PI;
-        while (az < -GU_PI) az += 2.0f * GU_PI;
-        float k = 0.45f - 0.27f * fminf(1.0f, el / 0.5f);
-        v[i] = p->v[i];
-        v[i].u = (az + kp_arah) * 3.0f / (2.0f * GU_PI) + 0.5f;
-        v[i].v = fmaxf(0.0f, 1.0f - el / (GU_PI / 4.0f));
-        v[i].c = ((unsigned int)(k * 255.0f) << 24) | kp_dasar;
+    static unsigned short ib[36000], peta[65536];
+    static unsigned int cap[65536], gil = 0;
+    static int ni_pakai = 0;
+    if (kp_n == 0) ni_pakai = 0;
+    TVtx *v = buf + kp_n; unsigned short *ix = ib + ni_pakai;
+    unsigned int nv = 0, ni = 0; gil++;
+    const float R = 30.0f * TSC, R2 = R * R;
+    unsigned int nl = (p->l && tampak_bit) ? p->nl : 1;
+    for (unsigned int j = 0; j < nl; j++) {
+        unsigned int aw = 0, jm = p->ni;
+        if (p->l && tampak_bit) {
+            const Lari *l = &p->l[j];
+            if (((l->g & 0x7fff) < tampak_n && !(tampak_bit[(l->g & 0x7fff) >> 5] & (1u << (l->g & 31)))) || l->a + l->n > p->ni) continue;
+            aw = l->a; jm = l->n;
+        }
+        for (unsigned int t = aw; t + 2 < aw + jm; t += 3) {
+            int dekat = 0;
+            for (int c = 0; c < 3; c++) {
+                const TVtx *q0 = &p->v[p->i[t + c]];
+                float ex = q0->x - kp_mx, ey = q0->y - kp_my;
+                if (ex * ex + ey * ey < R2) { dekat = 1; break; }
+            }
+            if (!dekat || ni_pakai + ni + 3 > 36000) continue;
+            for (int c = 0; c < 3; c++) {
+                unsigned short o = p->i[t + c];
+                if (cap[o] != gil) {
+                    cap[o] = gil; peta[o] = nv;
+                    float dx = p->v[o].x - kp_mx, dy = p->v[o].y - kp_my, dz = kp_mz - p->v[o].z;
+                    float d = sqrtf(dx * dx + dy * dy);
+                    float el = atan2f(fmaxf(0.0f, dz), d);
+                    float az = atan2f(dx, dy) - kp_arah;
+                    while (az > GU_PI) az -= 2.0f * GU_PI;
+                    while (az < -GU_PI) az += 2.0f * GU_PI;
+                    float k = (0.45f - 0.27f * fminf(1.0f, el / 0.5f)) * fminf(1.0f, fmaxf(0.0f, (R - d) / (0.3f * R)));
+                    v[nv] = p->v[o];
+                    v[nv].u = (az + kp_arah) * 3.0f / (2.0f * GU_PI) + 0.5f;
+                    v[nv].v = fmaxf(0.0f, 1.0f - el / (GU_PI / 4.0f));
+                    v[nv].c = ((unsigned int)(k * 255.0f) << 24) | kp_dasar;
+                    nv++;
+                }
+                ix[ni++] = peta[o];
+            }
+        }
     }
-    sceKernelDcacheWritebackRange(v, p->nv * sizeof(TVtx));
-    TPart q = *p; q.v = v;
+    if (!ni) return;
+    kp_n += nv; ni_pakai += ni;
+    sceKernelDcacheWritebackRange(v, nv * sizeof(TVtx));
+    sceKernelDcacheWritebackRange(ix, ni * 2);
+    TPart q = *p; q.v = v; q.i = ix; q.ni = ni; q.l = NULL;
     sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_BLEND);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(32, kp_pal);
