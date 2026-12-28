@@ -757,7 +757,7 @@ static void matahari(const char *dir) {
 /* pantulan langit di aspal */
 static const void *kp_pix; static unsigned int kp_w, kp_h, kp_dasar;
 static unsigned int __attribute__((aligned(16))) kp_pal[256];
-static float kp_mx, kp_my, kp_mz, kp_arah; static int kp_flip, kp_n;
+static int kp_mati; static float kp_mx, kp_my, kp_mz, kp_arah; static int kp_flip, kp_n;
 static void langit(const char *dir, int flip) {
     static int siap = 0;
     static unsigned nv[2], ni[2], w[2], h[2];
@@ -985,7 +985,7 @@ static void gambar_bagian(const TPart *p) {
 #define KP_MAKS 24000
 static void pantul_aspal(const TPart *p) {
     static TVtx *buf = NULL;
-    if (!kp_pix) return;
+    if (!kp_pix || kp_mati) return;
     if (!buf) buf = (TVtx *)memalign(16, KP_MAKS * sizeof(TVtx));
     if (!buf || kp_n + (int)p->nv > KP_MAKS) return;
     TVtx *v = buf + kp_n; kp_n += p->nv;
@@ -1912,6 +1912,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
+        { static int t0s = 0; int t1s = (pad.Buttons & PSP_CTRL_TRIANGLE) != 0; if (t1s && !t0s) kp_mati = !kp_mati; t0s = t1s; }
         if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
