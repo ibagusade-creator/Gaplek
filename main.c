@@ -709,26 +709,50 @@ static void hud(float x, float y, float z, float ang, unsigned cpu, unsigned gbr
 }
 
 #include <malloc.h>
-static void matahari(void) {
-    typedef struct { unsigned int c; float x, y, z; } MV;
-    const float az = 1.637f, el = 0.361f, jr = 50.0f; /* ISO SUNSET: 4500,-300,1700 */
+static void matahari(const char *dir) {
+    typedef struct { int tex, alfa; float terang, ukuran, gx, gy; unsigned int warna; int sudut; float sapu; } SL;
+    typedef struct { float s, t; unsigned int c; float x, y, z; } SV;
+    static int siap = 0; static unsigned int n = 0; static SL L[6]; static void *tx[2];
+    if (!siap) {
+        siap = -1;
+        char q[300]; snprintf(q, sizeof q, "%smatahari.bin", dir);
+        FILE *f = fopen(q, "rb");
+        if (!f) return;
+        char m[4];
+        int ok = fread(m, 1, 4, f) == 4 && m[0] == 'M' && m[3] == 'T' && fread(&n, 4, 1, f) == 1 && n <= 6 && fread(L, 36, n, f) == n;
+        for (int i = 0; i < 2 && ok; i++) { tx[i] = memalign(16, 65536); ok = tx[i] && fread(tx[i], 1, 65536, f) == 65536; }
+        fclose(f);
+        if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
+    }
+    if (siap != 1) return;
+    const float az = 1.637f, el = 0.361f, jr = 50.0f, skala = 0.095f; /* ISO SUNSET: 4500,-300,1700 */
     float sa = sinf(az), ca = cosf(az), se = sinf(el), ce = cosf(el);
     float px = sa * ce * jr, py = ca * ce * jr, pz = se * jr;
-    static const float R[3] = { 38.0f, 19.0f, 7.0f };
-    static const unsigned int C[3] = { 0x8010B8FF, 0x9020D0FF, 0xB050E4FF };
+    static const int Q[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
     sceGumLoadIdentity();
-    sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
-    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-    for (int k = 0; k < 3; k++) {
-        MV *v = (MV *)sceGuGetMemory(26 * sizeof(MV));
-        unsigned int ck = (C[k] & 0x00FFFFFF) | ((unsigned int)((C[k] >> 24) * (1.0f - hujan_mendung)) << 24);
-        v[0] = (MV){ ck, px, py, pz };
-        for (int n = 0; n <= 24; n++) {
-            float t = n * (GU_PI / 12.0f), u = cosf(t) * R[k], w = sinf(t) * R[k];
-            v[n + 1] = (MV){ ck & 0x00FFFFFF, px + ca * u - sa * se * w, py - sa * u - ca * se * w, pz + ce * w };
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xFFFFFFFF);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    for (unsigned int k = 0; k < n; k++) {
+        const SL *l = &L[k];
+        float hs = l->ukuran * skala * 0.5f, sd = l->sudut * (2.0f * GU_PI / 65536.0f), cr = cosf(sd), sr = sinf(sd);
+        float al = l->terang * 255.0f * (1.0f - hujan_mendung);
+        al = al < 0 ? 0 : al > 255 ? 255 : al;
+        unsigned int col = (l->warna & 0x00FFFFFF) | ((unsigned int)al << 24);
+        SV *v = (SV *)sceGuGetMemory(96 * sizeof(SV)), *o = v;
+        for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) for (int c = 0; c < 6; c++) {
+            float s = (i + Q[c][0]) * 0.25f, t = (j + Q[c][1]) * 0.25f;
+            float u = (s * 2 - 1) * hs, w = (1 - t * 2) * hs;
+            float ur = u * cr - w * sr + l->gx * skala, wr = u * sr + w * cr - l->gy * skala;
+            *o++ = (SV){ s, t, col, px + ca * ur - sa * se * wr, py - sa * ur - ca * se * wr, pz + ce * wr };
         }
-        sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+        sceGuTexImage(0, 128, 128, 128, tx[l->tex ? 1 : 0]);
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 96, 0, v);
     }
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
+    sceGuDisable(GU_TEXTURE_2D);
 }
 static void langit(const char *dir, int flip) {
     static int siap = 0;
@@ -772,7 +796,7 @@ static void langit(const char *dir, int flip) {
         sceGuTexImage(0, w[i], h[i], w[i], pix[i]);
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, ni[i], idx[i], ver[i]);
     }
-    matahari();
+    matahari(dir);
     sceGumPopMatrix();
     sceGuDepthMask(GU_FALSE);
     sceGuTexScale(1.0f, flip ? -1.0f : 1.0f); sceGuTexOffset(0.0f, flip ? 1.0f : 0.0f);
