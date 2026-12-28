@@ -1048,14 +1048,13 @@ static void draw_tiles(float cx, float cy, float ang) {
             if (aspal) { sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0); } /* aspal gelap */
             else sceGuDisable(GU_BLEND);
             gambar_bagian(p);
-            if (aspal && hujan_mendung > 0.0f) { /* kilap basah mengikuti hujan, warna dari langit ISO */
+            if (aspal && hujan_mendung > 0.0f) { /* kilap basah aditif: dst tetap, tekstur/marka tetap, warna langit ISO */
                 float basah = fminf(1.0f, hujan_mendung * (0.35f + 0.65f * hujan_deras)) * (1.0f - hujan_teduh);
-                unsigned int kq = (unsigned int)(basah * 150.0f + 0.5f);
-                if (kq > 150u) kq = 150u;
+                unsigned int kq = (unsigned int)(basah * 200.0f + 0.5f);
+                if (kq > 200u) kq = 200u;
                 if (kq) {
-                    sceGuDisable(GU_TEXTURE_2D);
                     sceGuColor(kilap_warna);
-                    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, kq * 0x010101u, 0);
+                    sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, kq * 0x010101u, 0xffffffu); /* src*kq + dst*1 */
                     gambar_bagian(p);
                     sceGuColor(0xffe6dcd2);
                     sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 180u * 0x010101u, 0);
