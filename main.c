@@ -751,7 +751,6 @@ static void langit(const char *dir, int flip) {
                 && fread(ver[i], 24, nv[i], lf) == nv[i] && fread(idx[i], 2, ni[i], lf) == ni[i];
         }
         fclose(lf);
-        if (ok) { unsigned char *c = (unsigned char *)pal[0]; static const int K[3] = { 95, 105, 120 }; for (int i = 0; i < 1024; i++) if ((i & 3) < 3) { int v = c[i] * K[i & 3] / 100; c[i] = v > 255 ? 255 : v; } }
         if (ok) { sceKernelDcacheWritebackAll(); siap = 1; }
     }
     if (siap != 1) return;
