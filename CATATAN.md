@@ -15,3 +15,9 @@ GEOM c0889415 (chunk pertama), jd.py 9c13b48d, zc6.py -> car4.bin, tex4.bin
 
 ## Tahap 4: peta (skrip/final/04_peta.sh)
 p1.py -> penempatan.zip, t2.py -> texkota.bin; vis.bin, e10-e12, dinding.py (grup 0) -> tiles/
+
+## Tahap 5: matahari (skrip/final/05_matahari.py)
+python3 05_matahari.py folder_hasil -> matahari.bin (perlu mw_list.txt, mw_idx.csv)
+
+## Tahap 6: langit (skrip/final/06_langit.py)
+python3 06_langit.py berkas_keluaran (mis. tiles/langit.bin) -> kubah SKYDOME + SKY_MIDDAY_A_CAP_A dan CLOUDS_A
