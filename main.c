@@ -995,7 +995,7 @@ static void pantul_aspal(const TPart *p) {
         float az = atan2f(dx, dy) - kp_arah;
         while (az > GU_PI) az -= 2.0f * GU_PI;
         while (az < -GU_PI) az += 2.0f * GU_PI;
-        float k = 0.75f - 0.45f * fminf(1.0f, el / 0.5f);
+        float k = 0.45f - 0.27f * fminf(1.0f, el / 0.5f);
         v[i] = p->v[i];
         v[i].u = (az + kp_arah) * 3.0f / (2.0f * GU_PI) + 0.5f;
         v[i].v = fmaxf(0.0f, 1.0f - el / (GU_PI / 4.0f));
