@@ -1,7 +1,7 @@
 import re,struct,os,sys
 import numpy as np
 HOME=os.path.expanduser('~/')
-ISO='/storage/emulated/0/MostWanted/NFSBLACKp.iso'
+ISO=__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso')
 ACUAN='/storage/emulated/0/Gapleknfs/langit.bin.cadangan'
 def jdlz(d):
     n=struct.unpack_from('<I',d,8)[0];o=bytearray();p=16;f1=f2=1

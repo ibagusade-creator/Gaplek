@@ -33,3 +33,5 @@ python3 09_jalan.py berkas_keluaran (mis. tiles/jalan.bin); jalankan sesudah tah
 
 ## Tahap 10: air animasi (skrip/final/10_air.py)
 python3 10_air.py berkas_keluaran (mis. tiles/air.bin)
+
+vis.bin dibaca e10.py dari HOME. Sesudah perubahan lokasi ISO dan vis.bin, uji penuh belum diulang.

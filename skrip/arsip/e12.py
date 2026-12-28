@@ -8,7 +8,7 @@ for l in open(E('~/mw_list.txt')):
     m=re.search(r'ZZDATA(\d+)\.BIN',l,re.I)
     if m: base[int(m.group(1))]=int(l.split()[1])
 r=[x for x in csv.reader(open(E('~/mw_idx.csv'))) if x[0]=='4b91a993'][0]
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek((base[int(r[1])]+int(r[2]))*2048);A=f.read(int(r[3]))
 Z=zipfile.ZipFile(E('~/penempatan.zip'));sec=Z.read('sections.bin')
 M={int(x['hash'],16):(x['nama'],int(x['objek']),int(x['panjang'])) for x in csv.DictReader(Z.read('models.csv').decode().splitlines())}

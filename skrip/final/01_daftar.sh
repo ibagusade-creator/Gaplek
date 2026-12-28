@@ -1,6 +1,6 @@
 # pakai: bash 01_daftar.sh [folder_hasil]  (bawaan: HOME, menimpa)
 set -e
-ISO=/storage/emulated/0/MostWanted/NFSBLACKp.iso
+ISO=${ISO:-/storage/emulated/0/MostWanted/NFSBLACKp.iso}
 S=$(cd "$(dirname "$0")/../arsip" && pwd)
 export HOME=${1:-$HOME}
 python3 $S/xl.py $ISO > $HOME/mw_list.txt

@@ -1,6 +1,6 @@
 import csv,re,struct,os,zipfile,collections
 E=os.path.expanduser
-ISO='/storage/emulated/0/MostWanted/NFSBLACKp.iso'
+ISO=__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso')
 base={}
 for l in open(E('~/mw_list.txt')):
     m=re.search(r'ZZDATA(\d+)\.BIN',l,re.I)

@@ -56,7 +56,7 @@ def lari(g):
     return r
 def ekor(R):
     return b'VIS1'+b''.join(struct.pack('<H',len(r))+b''.join(struct.pack('<IIH',*x) for x in r) for r in R)
-def tulis_tampak(OUT,gid,Cc,vis='/storage/emulated/0/Gapleknfs/vis.bin'):
+def tulis_tampak(OUT,gid,Cc,vis=__import__('os').path.expanduser('~/vis.bin')):
     d=open(vis,'rb').read();p=0;C={}
     while p+8<=len(d):
         i,n=struct.unpack_from('<II',d,p);C[i]=d[p+8:p+8+n];p+=8+n
@@ -251,7 +251,7 @@ if __name__=='__main__':
         m=re.search(r'ZZDATA(\d+)\.BIN',l,re.I)
         if m: base[int(m.group(1))]=int(l.split()[1])
     r=[x for x in csv.reader(open(E('~/mw_idx.csv'))) if x[0]=='4b91a993'][0]
-    f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+    f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
     f.seek((base[int(r[1])]+int(r[2]))*2048);A=f.read(int(r[3]))
     Z=zipfile.ZipFile(E('~/penempatan.zip'))
     buat(A,Z.read('sections.bin'),list(csv.DictReader(Z.read('models.csv').decode().splitlines())),E('~/tiles'),ids(E('~/texkota.bin')))

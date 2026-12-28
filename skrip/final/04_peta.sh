@@ -11,7 +11,7 @@ for l in open(h+'mw_list.txt'):
     m=re.match(r'(\d+) (\d+) NFS/ZZDATA(\d+)\.BIN',l)
     if m: base[int(m[3])]=int(m[2])*2048
 r=next(x for x in (l.strip().split(',') for l in open(h+'mw_idx.csv')) if x[0]=='a620e008')
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek(base[int(r[1])]+int(r[2])*2048+93640)
 open(h+'vis.bin','wb').write(f.read(103584))
 PY

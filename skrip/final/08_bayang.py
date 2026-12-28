@@ -5,7 +5,7 @@ import numpy as np,t2,e10
 E=e10.E
 base={int(m.group(1)):int(l.split()[1]) for l in open(E('~/mw_list.txt')) for m in [re.search(r'ZZDATA(\d+)\.BIN',l,re.I)] if m}
 r=[x for x in csv.reader(open(E('~/mw_idx.csv'))) if x[0]=='4b91a993'][0]
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek((base[int(r[1])]+int(r[2]))*2048);A=f.read(int(r[3]));T=t2.olah(A)[1]
 Z=zipfile.ZipFile(E('~/penempatan.zip'));sec=Z.read('sections.bin')
 M={int(x['hash'],16):x for x in csv.DictReader(Z.read('models.csv').decode().splitlines()) if x['nama'].upper().startswith('SHD')}

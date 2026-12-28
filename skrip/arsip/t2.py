@@ -58,6 +58,6 @@ if __name__=='__main__':
         m=re.search(r'ZZDATA(\d+)\.BIN',l,re.I)
         if m: base[int(m.group(1))]=int(l.split()[1])
     r=[x for x in csv.reader(open(E('~/mw_idx.csv'))) if x[0]=='4b91a993'][0]
-    f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+    f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
     f.seek((base[int(r[1])]+int(r[2]))*2048)
     tulis(E('~/texkota.bin'),*olah(f.read(int(r[3]))))

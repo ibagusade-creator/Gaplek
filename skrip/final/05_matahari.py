@@ -7,7 +7,7 @@ for l in open(h+'mw_list.txt'):
     m=re.match(r'(\d+) (\d+) NFS/ZZDATA(\d+)\.BIN',l)
     if m: base[int(m[3])]=int(m[2])*2048
 r=next(x for x in (l.strip().split(',') for l in open(h+'mw_idx.csv')) if x[0]=='5a914411')
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek(3092588096-128); assert b'SUNSET' in f.read(128),'GAGAL: data SUNSET'
 f.seek(3092588096+24); lapis=f.read(36*4)
 f.seek(base[int(r[1])]+int(r[2])*2048); D=f.read(int(r[3]))

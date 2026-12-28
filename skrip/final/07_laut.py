@@ -6,7 +6,7 @@ import numpy as np
 E=e10.E
 base={int(m.group(1)):int(l.split()[1]) for l in open(E('~/mw_list.txt')) for m in [re.search(r'ZZDATA(\d+)\.BIN',l,re.I)] if m}
 r=[x for x in csv.reader(open(E('~/mw_idx.csv'))) if x[0]=='4b91a993'][0]
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek((base[int(r[1])]+int(r[2]))*2048);A=f.read(int(r[3]))
 Cc=np.array(open(E('~/tiles/tiles.txt')).readline().split()[1:4],float)
 blok={};nama=set()

@@ -1,7 +1,7 @@
 import struct,os,shutil,subprocess
 import numpy as np
 H='/data/data/com.termux/files/home/'
-ISO='/storage/emulated/0/MostWanted/NFSBLACKp.iso'
+ISO=__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso')
 V='/storage/emulated/0/IDM/PSP/GAME/MWVIEW/tiles/'
 MAIN=H+'NFSMW-PSP/main.c'
 

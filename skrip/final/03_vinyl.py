@@ -66,7 +66,7 @@ def huff(x):
     assert len(o)==n
     return bytes(o)
 r=ix[H('CARS\\BMWM3GTRE46\\VINYLS.BIN')]
-f=open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb')
+f=open(__import__('os').environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
 f.seek(base[int(r[1])]+int(r[2])*2048); d=f.read(int(r[3]))
 b,s=cari(d,0,len(d),0x33310003)
 T={t[0]:t for t in (struct.unpack_from('<6I',d,b+i*24) for i in range(s//24))}
