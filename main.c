@@ -1079,12 +1079,10 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    if (hujan_deras <= 0.0f) sceGuFog(0.0f, 7500.0f, 0x0068A8E0);
-    else {
-        float t = 5.0f * fminf(1.0f, hujan_deras);
-        float tb = fminf(0.96f, t * 0.026f), jauh = 7.5f / fmaxf(0.001f, tb);
+    { /* kabut selalu ada, lebih tebal saat hujan (jarak dalam meter) */
+        float jauh = 450.0f - 230.0f * fminf(1.0f, fmaxf(0.0f, hujan_deras));
         sceGuEnable(GU_FOG);
-        sceGuFog(0.0f, jauh, 0x00927E70);
+        sceGuFog(8.0f * TSC, jauh * TSC, 0x00A89C94);
     } /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
@@ -1135,7 +1133,6 @@ static void draw_tiles(float cx, float cy, float ang) {
         }
     }
     sceGuDisable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-    sceGuDisable(GU_FOG);
 }
 
 
@@ -1959,7 +1956,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); }
+        if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); sceGuDisable(GU_FOG); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
