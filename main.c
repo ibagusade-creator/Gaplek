@@ -1862,6 +1862,7 @@ int main(int argc, char **argv) {
                 sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                 sceGuEnable(GU_TEXTURE_2D);
                 if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
+                sceGuTexFunc(ti == (int)nt - 1 && texs[ti].w == 512 ? GU_TFX_MODULATE : GU_TFX_REPLACE, GU_TCC_RGBA);
                 sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
             } else {
                 unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0x90302018 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : ti == -7 ? 0xff2e302e : 0xffb0b0b0;
