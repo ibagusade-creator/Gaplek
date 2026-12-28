@@ -1,6 +1,6 @@
 import re,struct,os,sys
 import numpy as np
-HOME='/data/data/com.termux/files/home/'
+HOME=os.path.expanduser('~/')
 ISO='/storage/emulated/0/MostWanted/NFSBLACKp.iso'
 ACUAN='/storage/emulated/0/Gapleknfs/langit.bin.cadangan'
 def jdlz(d):
