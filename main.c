@@ -1776,7 +1776,7 @@ int main(int argc, char **argv) {
     float ang = 0.0f, dist = 7.5f, pit = trk ? 0.05f : 0.8f;
     float cx = gcx, cy = gcy, cz = gcz;
     int flip = 0, atest = 1, light = 1, rep = 1;
-    float lantai_mobil = 0.0f; float kz = 0.0f, kh = 2.2f; float tengok = 0.0f, lirik = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
+    float lantai_mobil = 0.0f; float kz = 0.0f, kh = 1.95f; float tengok = 0.0f, lirik = 0.0f; float terbang = 0.0f; int kz0 = 0, nabrak = 0; float dongak = 0.0f, guling = 0.0f; float laju = 0.0f, ca = 0.0f; ScePspFVector3 mata = { 0.0f, 0.0f, 0.0f };
     unsigned int prevb = 0;
 
     for (;;) {
@@ -1961,10 +1961,10 @@ int main(int argc, char **argv) {
               float r = kam_nitro ? 0.06f : 0.07f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau - jk) * r; }
-            { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? 0.3f * roda_setir : 0.0f; goyang += (mau - goyang) * 0.12f;
+            { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? -0.3f * roda_setir : 0.0f; goyang += (mau - goyang) * 0.12f;
               lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : goyang; }
-            { static float d_kam = 6.0f, d_lalu = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
-              if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; d_sah = fmaxf(d_kam, d_lalu); d_lalu = d_kam; }
+            { static float d_kam = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
+              if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; static float riw[5] = { 6.0f, 6.0f, 6.0f, 6.0f, 6.0f }; riw[gil_kam / 3 % 5] = d_kam; d_sah = d_kam; for (int i = 0; i < 5; i++) d_sah = fmaxf(d_sah, riw[i]); }
               float d = fminf(d_sah, jk);
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
