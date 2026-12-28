@@ -1809,13 +1809,13 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir * ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? 1.5f : 1.0f);
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } static float putar = 0.0f; { int rt = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f; putar += (belok * setir * (rt ? 1.2f : 1.0f) - putar) * (rt ? 0.07f : 1.0f); } ang += putar;
             /* rem tangan R: arah gerak (gerak) menyusul moncong (ang); perilaku buatan sendiri */
             static float gerak = 0.0f, grip = 0.35f; float slip = remainderf(ang - gerak, 6.2831853f);
             { int rt = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f;
-              if (rt) { grip = 0.04f; laju *= 0.994f; } else grip = fminf(0.35f, grip + 0.008f);
+              if (rt) { grip = 0.08f; laju -= 0.27f; } else grip = fminf(0.35f, grip + 0.004f);
               if (laju <= 3.0f || fabsf(slip) > 1.5f) slip = 0.0f; else slip *= 1.0f - grip;
-              slip = fmaxf(-0.9f, fminf(0.9f, slip)); }
+              slip = fmaxf(-0.6f, fminf(0.6f, slip)); }
             gerak = ang - slip; ang = gerak; /* gerak dan tabrakan memakai arah gerak */
             
             if (laju != 0.0f) {
