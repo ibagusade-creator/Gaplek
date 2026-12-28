@@ -398,8 +398,8 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGumPushMatrix(); sceGumLoadIdentity();
     sceGuShadeModel(GU_SMOOTH);
-    PV *v = (PV *)sceGuGetMemory(160 * 24 * sizeof(PV));
-    for (int i = 0; i < 160; i++) {
+    PV *v = (PV *)sceGuGetMemory(60 * 24 * sizeof(PV));
+    for (int i = 0; i < 60; i++) {
         unsigned int h = (unsigned int)(i + 1) * 2654435761u;
         float a = fmodf(f * (0.06f + ((h >> 4) % 100) * 0.0004f) + (h % 1000) / 1000.0f, 1.0f);
         float p1 = ((h >> 10) % 100) / 100.0f, p2 = ((h >> 20) % 100) / 50.0f - 1.0f;
@@ -418,7 +418,7 @@ static void hujan_roda(float x, float y, float z, float ang, float laju, float s
             v[i * 24 + k * 3 + 2] = (PV){ 0x00E0D6CD, px + rx * cosf(t1) * q, py + ry * cosf(t1) * q, pz + sinf(t1) * q };
         }
     }
-    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 160 * 24, 0, v);
+    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 60 * 24, 0, v);
     sceGumPopMatrix();
     sceGuDepthMask(GU_FALSE);
     sceGuSetAllStatus(st);
@@ -430,7 +430,7 @@ static float hujan_acak(void) { hujan_benih = hujan_benih * 1664525u + 101390422
 static void hujan(unsigned int tombol, float laju) {
     static int nyala = 0, tekan = 0, w = 0; static unsigned int f = 0; 
     int kini = (tombol & PSP_CTRL_TRIANGLE) != 0;
-    (void)kini; /* hujan dimatikan sementara: nyala = !nyala */
+    if (kini && !tekan) nyala = !nyala;
     tekan = kini; (void)laju;
     if (nyala) {
         hujan_mendung = fminf(1.0f, hujan_mendung + 1.0f / 300.0f);
@@ -460,7 +460,7 @@ static void hujan(unsigned int tombol, float laju) {
     typedef struct { float u, v; unsigned int c; float x, y, z; } VT;
     static TT d[200]; static int siap = 0;
     float vk = fminf(1.0f, fabsf(laju) * 3.6f / 150.0f);
-    int n = (int)(200.0f * hujan_deras * (1.0f - hujan_teduh) + 0.5f);
+    int n = (int)(70.0f * hujan_deras * (1.0f - hujan_teduh) + 0.5f);
     void *layar = 0; int lebar = 0, format = 0;
     sceDisplayGetFrameBuf(&layar, &lebar, &format, 0);
     if (layar) {
@@ -1069,7 +1069,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     if (hujan_deras <= 0.0f) sceGuFog(0.0f, 7500.0f, 0x0068A8E0);
     else {
         float t = 5.0f * fminf(1.0f, hujan_deras);
-        float tb = fminf(0.96f, t * 0.013f), jauh = 7.5f / fmaxf(0.001f, tb);
+        float tb = fminf(0.96f, t * 0.026f), jauh = 7.5f / fmaxf(0.001f, tb);
         sceGuEnable(GU_FOG);
         sceGuFog(0.0f, jauh, 0x00927E70);
     } /* terang_jalan: rata 25% */
@@ -1946,7 +1946,6 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         a_cpu += sceKernelGetSystemTimeLow() - u0; st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        { static int t0s = 0; int t1s = (pad.Buttons & PSP_CTRL_TRIANGLE) != 0; if (t1s && !t0s) kp_mati = !kp_mati; t0s = t1s; }
         if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
