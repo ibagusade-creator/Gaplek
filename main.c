@@ -1800,6 +1800,8 @@ int main(int argc, char **argv) {
             float a = 0.0f;
             if (pad.Buttons & PSP_CTRL_CROSS) a = laju < 0.0f ? 30.0f : dorong(laju);
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -1.3f * (26.1f + 0.64f * laju * laju / 1300.0f) : -6.0f;
+            /* rem tangan R: rem lebih kuat dari rem kaki, tanpa slip; buatan sendiri */
+            if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 0.0f) a = -1.5f * (26.1f + 0.64f * laju * laju / 1300.0f);
             int nos = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > -0.1f;
             { float mauk = nos ? 0.3f + 0.7f * fminf(1.0f, fabsf(laju) * 3.6f / 100.0f) : 0.0f; nitro_k += fmaxf(-0.05f, fminf(0.05f, mauk - nitro_k)); }
             a += 5.0f * nitro_k; /* nitro */
@@ -1809,14 +1811,10 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } static float putar = 0.0f; { int rt = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f; putar += (belok * setir * (rt ? 1.2f : 1.0f) - putar) * (rt ? 0.07f : 1.0f); } ang += putar;
-            /* rem tangan R: arah gerak (gerak) menyusul moncong (ang); perilaku buatan sendiri */
-            static float gerak = 0.0f, grip = 0.35f; float slip = remainderf(ang - gerak, 6.2831853f);
-            { int rt = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f;
-              if (rt) { grip = 0.08f; laju -= 0.27f; } else grip = fminf(0.35f, grip + 0.004f);
-              if (laju <= 3.0f || fabsf(slip) > 1.5f) slip = 0.0f; else slip *= 1.0f - grip;
-              slip = fmaxf(-0.6f, fminf(0.6f, slip)); }
-            gerak = ang - slip; ang = gerak; /* gerak dan tabrakan memakai arah gerak */
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
+            /* R saat analog lurus: mobil nyerong sedikit ke kiri/kanan; buatan sendiri */
+            { static int tahan = 0, sisi = 1; if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f) { if (tahan == 0) sisi = (sceKernelGetSystemTimeLow() >> 4) & 1 ? 1 : -1;
+                if (tahan < 20 && fabsf(setir) < 0.1f) ang += 0.006f * sisi; tahan++; } else tahan = 0; }
             
             if (laju != 0.0f) {
                 int ns = 1 + (int)(fabsf(laju) / 36.0f); ns = 1;
@@ -1863,8 +1861,6 @@ int main(int argc, char **argv) {
                 }
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC; }
             }
-            if (nabrak == 10) slip = 0.0f;
-            gerak = ang; ang += slip;
         }
         { if (kh < 0.8f) kh = 0.8f; if (kh > 15.0f) kh = 15.0f; }
         
@@ -1965,7 +1961,8 @@ int main(int argc, char **argv) {
               float r = kam_nitro ? 0.06f : 0.07f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau - jk) * r; }
-            lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : 0.0f;
+            { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? 0.3f * roda_setir : 0.0f; goyang += (mau - goyang) * 0.12f;
+              lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : goyang; }
             { static float d_kam = 6.0f, d_lalu = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
               if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; d_sah = fmaxf(d_kam, d_lalu); d_lalu = d_kam; }
               float d = fminf(d_sah, jk);
