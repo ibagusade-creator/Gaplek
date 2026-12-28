@@ -757,7 +757,7 @@ static void matahari(const char *dir) {
 /* pantulan langit di aspal */
 static const void *kp_pix; static unsigned int kp_w, kp_h, kp_dasar;
 static unsigned int __attribute__((aligned(16))) kp_pal[256];
-static int kp_mati; static float kp_mx, kp_my, kp_mz, kp_arah; static int kp_flip, kp_n;
+static float kp_basah; static int kp_mati; static float kp_mx, kp_my, kp_mz, kp_arah; static int kp_flip, kp_n;
 static void langit(const char *dir, int flip) {
     static int siap = 0;
     static unsigned nv[2], ni[2], w[2], h[2];
@@ -789,6 +789,7 @@ static void langit(const char *dir, int flip) {
         }
     }
     kp_flip = flip; kp_n = 0;
+    kp_basah = hujan_deras > 0.05f ? fminf(1.0f, kp_basah + 1.0f / 450.0f) : fmaxf(0.0f, kp_basah - 1.0f / 900.0f);
     if (siap != 1) return;
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST);
@@ -983,9 +984,37 @@ static void gambar_bagian(const TPart *p) {
     if (n) sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, p->i + a, p->v);
 }
 #define KP_MAKS 24000
+static unsigned int *genangan_tex(void) {
+    static unsigned int *t = NULL;
+    static const int B[7][3] = { {30,40,17}, {112,22,9}, {200,70,21}, {70,128,11}, {160,150,15}, {40,208,20}, {214,222,10} };
+    if (t) return t;
+    t = (unsigned int *)memalign(16, 256 * 256 * 4);
+    if (!t) return NULL;
+    const float w = 2.0f * GU_PI / 256.0f;
+    for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) {
+        float gx = x + 6.0f * sinf(y * 7 * w) + 3.0f * sinf((x + y) * 13 * w);
+        float gy = y + 5.0f * sinf(x * 9 * w) + 3.0f * sinf((x - y) * 11 * w);
+        float a = 0.0f;
+        for (int k = 0; k < 7; k++) {
+            float dx = gx - B[k][0], dy = (gy - B[k][1]) * 1.5f;
+            dx -= 256.0f * floorf(dx / 256.0f + 0.5f);
+            dy -= 384.0f * floorf(dy / 384.0f + 0.5f);
+            a = fmaxf(a, fminf(1.0f, fmaxf(0.0f, (B[k][2] - sqrtf(dx * dx + dy * dy)) / 4.0f)));
+        }
+        float m = 1.25f + 0.2f * sinf((x * 2 + y * 3) * w) + 0.12f * sinf((x * 5 - y * 4) * w);
+        unsigned int r = (unsigned int)fminf(255.0f, (kp_dasar & 255) * m + 25.0f);
+        unsigned int g = (unsigned int)fminf(255.0f, ((kp_dasar >> 8) & 255) * m + 25.0f);
+        unsigned int b = (unsigned int)fminf(255.0f, ((kp_dasar >> 16) & 255) * m + 25.0f);
+        t[y * 256 + x] = ((unsigned int)(a * 255.0f) << 24) | (b << 16) | (g << 8) | r;
+    }
+    sceKernelDcacheWritebackRange(t, 256 * 256 * 4);
+    return t;
+}
 static void pantul_aspal(const TPart *p) {
     static TVtx *buf = NULL;
-    if (!kp_pix || kp_mati) return;
+    if (!kp_pix || kp_basah <= 0.0f) return;
+    unsigned int *gt = genangan_tex();
+    if (!gt) return;
     if (!buf) buf = (TVtx *)memalign(16, KP_MAKS * sizeof(TVtx));
     if (!buf || kp_n + (int)p->nv > KP_MAKS) return;
     static unsigned short ib[36000], peta[65536];
@@ -1015,17 +1044,13 @@ static void pantul_aspal(const TPart *p) {
                 unsigned short o = p->i[t + c];
                 if (cap[o] != gil) {
                     cap[o] = gil; peta[o] = nv;
-                    float dx = p->v[o].x - kp_mx, dy = p->v[o].y - kp_my, dz = kp_mz - p->v[o].z;
+                    float dx = p->v[o].x - kp_mx, dy = p->v[o].y - kp_my;
                     float d = sqrtf(dx * dx + dy * dy);
-                    float el = atan2f(fmaxf(0.0f, dz), d);
-                    float az = atan2f(dx, dy) - kp_arah;
-                    while (az > GU_PI) az -= 2.0f * GU_PI;
-                    while (az < -GU_PI) az += 2.0f * GU_PI;
-                    float k = (0.45f - 0.27f * fminf(1.0f, el / 0.5f)) * fminf(1.0f, fmaxf(0.0f, (R - d) / (0.3f * R)));
+                    float k = 0.7f * kp_basah * fminf(1.0f, fmaxf(0.0f, (R - d) / (0.3f * R)));
                     v[nv] = p->v[o];
-                    v[nv].u = (az + kp_arah) * 3.0f / (2.0f * GU_PI) + 0.5f;
-                    v[nv].v = fmaxf(0.0f, 1.0f - el / (GU_PI / 4.0f));
-                    v[nv].c = ((unsigned int)(k * 255.0f) << 24) | kp_dasar;
+                    v[nv].u = (p->v[o].x * 0.8f + p->v[o].y * 0.6f) / (40.0f * TSC);
+                    v[nv].v = (p->v[o].y * 0.8f - p->v[o].x * 0.6f) / (40.0f * TSC);
+                    v[nv].c = ((unsigned int)(k * 255.0f) << 24) | 0x00ffffffu;
                     nv++;
                 }
                 ix[ni++] = peta[o];
@@ -1039,9 +1064,8 @@ static void pantul_aspal(const TPart *p) {
     TPart q = *p; q.v = v; q.i = ix; q.ni = ni; q.l = NULL;
     sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_BLEND);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-    sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(32, kp_pal);
-    sceGuTexMode(GU_PSM_T8, 0, 0, 0); sceGuTexImage(0, kp_w, kp_h, kp_w, kp_pix);
-    sceGuTexFunc(GU_TFX_DECAL, GU_TCC_RGBA); sceGuTexWrap(GU_REPEAT, GU_CLAMP);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 256, 256, 256, gt);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
     sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
     gambar_bagian(&q);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
@@ -1079,10 +1103,10 @@ static void draw_tiles(float cx, float cy, float ang) {
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
     int extra = 72000, m[MAXS], first = 1, penuh = 0;
-    { /* kabut selalu ada, lebih tebal saat hujan (jarak dalam meter) */
-        float jauh = 450.0f - 230.0f * fminf(1.0f, fmaxf(0.0f, hujan_deras));
-        sceGuEnable(GU_FOG);
-        sceGuFog(8.0f * TSC, jauh * TSC, 0x00A89C94);
+    { /* kabut hanya saat hujan, halus mengikuti lebatnya */
+        float lebat = fminf(1.0f, fmaxf(0.0f, hujan_deras));
+        if (lebat > 0.01f) { sceGuEnable(GU_FOG); sceGuFog(8.0f * TSC, 450.0f * TSC / lebat, 0x00A89C94); }
+        else sceGuDisable(GU_FOG);
     } /* terang_jalan: rata 25% */
     for (int q = 0; q < n; q++) {
         TEnt *t = &tle[sls[order[q]].e];
