@@ -1,37 +1,60 @@
 # Cara membuat ulang port dari ISO
-## Tahap 1: daftar isi ISO (skrip/final/01_daftar.sh)
-1. xl.py: ISO -> mw_list.txt
-2. NFS/ZDIR.BIN disalin dari ISO
-3. zc.py: -> mw_idx.csv
-4. zn.py lalu zx.py: -> mw_names.csv
-## Tahap berikutnya (belum disusun)
-vinyl, peta, benda dan garis
 
-## Tahap 2: mobil (skrip/final/02_mobil.sh)
-GEOM c0889415 (chunk pertama), jd.py 9c13b48d, zc6.py -> car4.bin, tex4.bin
+## Persiapan
+- Termux dengan izin penyimpanan, python3, numpy, git
+- ISO: /storage/emulated/0/MostWanted/NFSBLACKp.iso
+- car4.bin dan tex4.bin di Download akan tertimpa
 
-## Tahap 3: vinyl
-02_mobil.sh [folder], lalu HOME=folder python3 03_vinyl.py -> car.bin, tex.bin
+## Jalankan semua (satu blok)
 
-## Tahap 4: peta (skrip/final/04_peta.sh)
-p1.py -> penempatan.zip, t2.py -> texkota.bin; vis.bin, e10-e12, dinding.py (grup 0) -> tiles/
+( set -e
+export HOME=/storage/emulated/0/Gapleknfs/port
+mkdir -p $HOME
+R=/data/data/com.termux/files/home/NFSMW-PSP/skrip/final
+T=$HOME/tiles
+bash $R/04_peta.sh $HOME
+bash $R/02_mobil.sh $HOME
+python3 -B $R/03_vinyl.py
+python3 -B $R/05_matahari.py $T
+python3 -B $R/06_langit.py $T/langit.bin
+python3 -B $R/07_laut.py $T/laut.bin
+python3 -B $R/08_bayang.py $T/bayang.bin
+python3 -B $R/09_jalan.py $T/jalan.bin
+python3 -B $R/10_air.py $T/air.bin
+echo SELESAI )
 
-## Tahap 5: matahari (skrip/final/05_matahari.py)
-python3 05_matahari.py folder_hasil -> matahari.bin (perlu mw_list.txt, mw_idx.csv)
+## Pasang
+Salin car.bin, tex.bin, texkota.bin, dan folder tiles/
+ke PSP/GAME/MWVIEW/ bersama EBOOT.PBP
 
-## Tahap 6: langit (skrip/final/06_langit.py)
-python3 06_langit.py berkas_keluaran (mis. tiles/langit.bin) -> kubah SKYDOME + SKY_MIDDAY_A_CAP_A dan CLOUDS_A
+## Isi tahap
+1. 01_daftar.sh: mw_list.txt, ZDIR.BIN, mw_idx.csv,
+   mw_names.csv (sudah dipanggil oleh tahap 4)
+2. 02_mobil.sh: car4.bin, tex4.bin
+3. 03_vinyl.py: car.bin, tex.bin
+4. 04_peta.sh: penempatan.zip, texkota.bin, vis.bin,
+   tiles/ (termasuk dinding.bin)
+5. 05_matahari.py: matahari.bin
+6. 06_langit.py: langit.bin
+7. 07_laut.py: laut.bin
+8. 08_bayang.py: bayang.bin
+9. 09_jalan.py: jalan.bin (perlu tiles/garis.bin)
+10. 10_air.py: air.bin
 
-## Tahap 7: laut (skrip/final/07_laut.py)
-python3 07_laut.py berkas_keluaran (mis. tiles/laut.bin); perlu mw_list.txt, mw_idx.csv, penempatan.zip, tiles/tiles.txt di HOME, dan skrip/arsip
+## Lokasi ISO lain
+ISO=/lokasi/berkas.iso baru berlaku sebagian.
+zc.py, zn.py, zx.py, jd.py masih lokasi tetap,
+jadi untuk sekarang pakai lokasi bawaan.
 
-## Tahap 8: bayangan (skrip/final/08_bayang.py)
-python3 08_bayang.py berkas_keluaran (mis. tiles/bayang.bin); keperluannya sama dengan tahap 7
+## Hasil uji clean dari GitHub (29 Des 2026)
+- Tahap 2, 3, 5-10: kode 0, tiles 3592 berkas
+- Banding dengan MWVIEW lama (tiles, car.bin, tex.bin,
+  texkota.bin): 3594 sama, 1 beda (tiles/jalan.bin)
+- Jalan di PPSSPP, mobil tampil
+- Tiang hilang: sama di kedua port, aman
 
-## Tahap 9: titik jalan (skrip/final/09_jalan.py)
-python3 09_jalan.py berkas_keluaran (mis. tiles/jalan.bin); jalankan sesudah tahap 4 (perlu tiles/garis.bin). Hasil 57524 titik, berkas lama 57073; belum diuji di game.
-
-## Tahap 10: air animasi (skrip/final/10_air.py)
-python3 10_air.py berkas_keluaran (mis. tiles/air.bin)
-
-vis.bin dibaca e10.py dari HOME. Sesudah perubahan lokasi ISO dan vis.bin, uji penuh belum diulang.
+## Belum
+- hud.bin belum ada generatornya
+- jalan.bin (57524 titik, lama 57073) belum diuji
+  khusus di game
+- Blok "Jalankan semua" belum diuji sekali jalan
