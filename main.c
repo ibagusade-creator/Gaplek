@@ -2235,7 +2235,9 @@ int main(int argc, char **argv) {
                         float lempar = !ujung ? 0.25f : fa < 0.0f ? 0.70f : 0.25f; /* bagian ke taksi */
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
                         else { float bg = bawa ? 1.0f : jeda ? 0.1f : lempar; cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
-                        float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - (tkvx * nx + tkvy * ny);
+                        float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f; /* laju taksi berjalan */
+                        float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - ((tkvx + hx * jln) * nx + (tkvy + hy * jln) * ny);
+                        float bag = fabsf(laju) > 0.5f ? fmaxf(0.0f, fminf(1.0f, vn * depan / laju)) : 0.0f; /* bagian lajuku yang terkena */
                         if (vn > 0.0f && !menempel && jeda == 0 && bawa == 0) {
                             float u = fmaxf(-1.0f, fminf(1.0f, fa / 2.25f));
                             /* jarak dorong (m): depan/samping 2, 5, 6 pada 60, 150, 250 km/jam; belakang +2 s.d. 2,5 */
@@ -2245,10 +2247,10 @@ int main(int argc, char **argv) {
                             float putar = u * (nx * cosf(tka) - ny * sinf(tka)) * sd * 0.08f;
                             if (depan * depan < 0.25f) { /* serempet: tidak terbawa */
                                 tkvx += nx * sd + sinf(ang) * laju * 0.05f; tkvy += ny * sd + cosf(ang) * laju * 0.05f;
-                                tkw += putar; laju *= 1.0f - fmaxf(0.03f, rugi * depan * depan);
+                                tkw += putar; laju *= 1.0f - fmaxf(0.03f, rugi * bag);
                             } else {
                                 bawa = 9; bm = 0.0f; bx = nx; by = ny; bd = depan; bsd = sd; bputar = putar;
-                                bpot = laju * rugi * depan * depan / 9.0f; tkvx = tkvy = 0.0f;
+                                bpot = laju * rugi * bag / 9.0f; tkvx = tkvy = 0.0f;
                             }
                         } else if (vn > 0.0f && bawa == 0) laju -= vn * depan * 0.25f;
                         jeda = 20;
