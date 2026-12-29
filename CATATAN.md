@@ -136,3 +136,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Warna siang terik kebiruan + taksi diredam: COCOK
 - PROSES UJI: tekstur dunia dipertajam saat dimuat (saturasi 1,45); buatan sendiri
 - Tekstur dunia dipertajam (saturasi 1,45): COCOK
+## Belum masuk blok "Jalankan semua": ban dan taksi
+- Ban: skrip/final/11_ban.py folder_hasil -> ban.bin
+- Taksi (dari HOME Termux): python3 -B NFSMW-PSP/skrip/arsip/jd.py 8d6ecace (tekstur ke ~/tex_8d6ecace), lalu python3 -B NFSMW-PSP/skrip/final/12_taksi.py folder_hasil
+- Salin taksi.bin dan takstex.bin ke folder MWVIEW
+- Urutan taksi ini belum diuji dari nol
