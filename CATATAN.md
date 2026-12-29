@@ -105,3 +105,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - jalan telat = gundukan tanah di tengah jalan (>300 km/jam + nitro); log jatah/belum ditambah
 - hasil log ngebut: jatah 236, belum 165. PROSES UJI: petak depan diutamakan untuk jatah
 - urutan jatah depan: gundukan MAKIN PARAH, dibatalkan
+- DIKEMBALIKAN: dahulukan petak depan, antrean 4, urutan jatah depan (tembus makin parah). Radius belakang tetap

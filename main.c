@@ -225,13 +225,11 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
     }
     int fly = 0, pend = 0;
     for (int s = 0; s < MAXS; s++) if (sls[s].job) fly++;
-    const float ax = sinf(*ang), ay = cosf(*ang);
-    for (int ps = 0; ps < 8; ps++) for (int dpn = 0; dpn < 2; dpn++) for (int e = 0; e < ntle; e++) {
+    for (int ps = 0; ps < 8; ps++) for (int e = 0; e < ntle; e++) {
         TEnt *t = &tle[e];
         int dx = abs(t->tx - ctx), dy = abs(t->ty - cty), r = dx > dy ? dx : dy;
         if (tfail[e] || r > 6) continue;
         if (ps == 0 ? t->lv != 3 : (r != ps - 1 || t->lv == 3 || t->lv != LR[r])) continue;
-        if ((((t->tx - ctx) * ax + (t->ty - cty) * ay) >= 0.0f) != (dpn == 0)) continue;
         int have = 0, fr = -1;
         for (int s = 0; s < MAXS; s++) {
             if (sls[s].e == e) have = 1;
@@ -240,7 +238,7 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         }
         if (have) continue;
         if (r <= 1) pend++;
-        if (fr < 0 || fly >= 4) continue;
+        if (fr < 0 || fly >= 2) continue;
         sls[fr].je = e; sls[fr].job = 1; fly++;
         sceKernelSignalSema(lsema, 1);
     }
