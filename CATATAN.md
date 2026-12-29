@@ -80,3 +80,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Tabrak lurus: berhenti, kamera bergetar (cocok)
 - Serempetan: laju berkurang lebih banyak (cocok)
 - Nanti saat traffic ada: traffic -30% laju, truk -80%, polisi SUV memental ringan
+
+- PROSES UJI: tinggi loncat = 0.25 x laju x tanjakan x (1300/bobot), maks 3 m (angka buatan sendiri, bobot masih tetap 1300)

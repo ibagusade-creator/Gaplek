@@ -2014,7 +2014,7 @@ int main(int argc, char **argv) {
                   }
                   lama = tekan; }
                 if (!kz0) { kz = spada ? spz : (202.0f - TC[2]) * TSC; if (spada) ang = spang; tanah(cx, cy, &kz); ca = ang; kz0 = 1; }
-                static float vz = 0.0f;
+                static float vz = 0.0f; static int darat = 0;
                 const float dt = 1.0f / 30.0f, grav = 32.0f;
                 float tz = kz; tanah(cx, cy, &tz);
                 if (kz - lantai_mobil > 0.5f * TSC && tz > kz + 0.3f * TSC && tz > lantai_mobil + 2.5f * TSC) tz = lantai_mobil;
@@ -2025,14 +2025,18 @@ int main(int argc, char **argv) {
                 float jatuh = kz + (vz - grav * dt) * dt * TSC;
                 if (tz >= jatuh - (ngebut ? 0.03f : 0.3f) * TSC) {
                     float naik = (tz - kz) / TSC / dt, batas = 0.25f * fabsf(laju);
-                    float maks = !ngebut ? 0.0f : naik > 0.2f * fabsf(laju) ? 6.0f : 1.5f; if (naik > maks) naik = maks;
+                    float maks = !ngebut ? 0.0f : 14.0f; if (naik > maks) naik = maks;
                     if (naik < -batas) naik = -batas;
-                    vz += (naik - vz) * 0.4f;
+                    vz += (naik - vz) * 0.4f; darat++;
                     static float laju_naik = 0.0f;
                     float kira = kz + laju_naik, sisa = tz - kira;
                     if (fabsf(sisa) > 0.6f * TSC) { kz = tz; laju_naik = 0.0f; }
                     else { kz = kira + 0.35f * sisa; laju_naik += 0.07f * sisa; if (tz - kz > 0.05f * TSC) kz = tz - 0.05f * TSC; }
-                } else { vz -= grav * dt; kz = jatuh; }
+                } else {
+                    /* lepas landas: tinggi sebanding laju x tanjakan, berbanding terbalik bobot */
+                    if (darat >= 3 && ngebut && vz > 0.0f) { const float bobot = 1300.0f;
+                        float h = fminf(3.0f, 0.25f * vz * (1300.0f / bobot)); vz = sqrtf(2.0f * grav * h); }
+                    darat = 0; vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
                     static int giliran = 0; giliran ^= 1;
                     float jr = (giliran ? 1.3f : 0.8f) * TSC;
