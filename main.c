@@ -1887,7 +1887,9 @@ int main(int argc, char **argv) {
             static float br = 0.0f, sk = 0.0f, yaw = 0.0f, gerak = 0.0f;
             br += fmaxf(-0.1f, fminf(0.1f, (drift ? 1.0f : 0.0f) - br));
             sk += fmaxf(-0.05f, fminf(0.025f, (drift ? fminf(1.0f, (13.9f - laju) / 5.6f) : 0.0f) - sk));
-            if (drift) a += (-5.0f - a) * br;
+            if (drift) { a += (-3.0f - a) * br;
+                /* laju ditahan sekitar 20 km/jam agar manuver selesai, tidak berhenti */
+                if (laju + a / 30.0f < 5.5f) a = laju > 5.5f ? (5.5f - laju) * 30.0f : 0.001f; }
             int nos = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > -0.1f;
             { float mauk = nos ? 0.3f + 0.7f * fminf(1.0f, fabsf(laju) * 3.6f / 100.0f) : 0.0f; nitro_k += fmaxf(-0.05f, fminf(0.05f, mauk - nitro_k)); }
             a += 5.0f * nitro_k; /* nitro */
