@@ -1681,7 +1681,9 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         }
         if (fr % (rem && !putar ? 6 : 3) == 0) for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; kuat[na] = rem && !putar ? 22.0f : 38.0f; na = (na + 1) % 48; }
     } else sambung = 0;
-    int kabut = hujan_deras > 0.4f && hujan_teduh < 0.5f && fabsf(laju) > 2.8f && udara <= 0.0f && !(sisa > 0 || rem || selip_hujan);
+    static float kab = 0.0f; /* kabut hujan 0..1: muncul dan hilang bertahap */
+    { int ada_kabut = hujan_deras > 0.4f && hujan_teduh < 0.5f && fabsf(laju) > 2.8f && udara <= 0.0f;
+      kab += fmaxf(-0.03f, fminf(0.02f, (ada_kabut ? 1.0f : 0.0f) - kab)); }
     int st = sceGuGetAllStatus();
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumUpdateMatrix();
     sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND);
@@ -1711,11 +1713,11 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         *o++ = a; *o++ = b; *o++ = e; *o++ = e; *o++ = b; *o++ = g;
     }
     /* kabut hujan: rupa asap awal akselerasi, menempel di roda pada laju berapa pun */
-    if (kabut) for (int k = 0; k < 16; k++) {
+    if (kab > 0.01f) for (int k = 0; k < 16; k++) {
         int w = k & 1, umur = (fr + (k >> 1) * 3) % 24;
         float t = umur / 24.0f, r = (0.25f + 0.6f * t) * TSC, blk = umur * 0.06f * (laju < 0.0f ? -TSC : TSC);
         float x = rd[w][0] - fx * blk - m.x, y = rd[w][1] - fy * blk - m.y, z = rd[w][2] + (0.2f + 0.7f * t) * TSC - m.z;
-        unsigned int c = ((unsigned int)(38.0f * (1.0f - t)) << 24) | 0xffffff;
+        unsigned int c = ((unsigned int)(38.0f * kab * (1.0f - t)) << 24) | 0xffffff;
         BV a = { 0, 0, c, x - rx * r, y - ry * r, z + r }, b = { 1, 0, c, x + rx * r, y + ry * r, z + r },
            e = { 0, 1, c, x - rx * r, y - ry * r, z - r }, g = { 1, 1, c, x + rx * r, y + ry * r, z - r };
         *o++ = a; *o++ = b; *o++ = e; *o++ = e; *o++ = b; *o++ = g;
