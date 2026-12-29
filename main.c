@@ -1109,7 +1109,7 @@ static void draw_tiles(float cx, float cy, float ang) {
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
-    int extra = 96000, m[MAXS], first = 1, penuh = 0;
+    int extra = 72000, m[MAXS], first = 1, penuh = 0;
     { /* kabut hanya saat hujan, halus mengikuti lebatnya */
         float lebat = fminf(1.0f, fmaxf(0.0f, hujan_deras));
         if (lebat > 0.01f) { sceGuEnable(GU_FOG); sceGuFog(8.0f * TSC, 450.0f * TSC / lebat, 0x00A89C94); }
@@ -1133,7 +1133,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         if (m[q] != -3) {
             TEnt *te = &tle[sl->e];
             float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-            int boleh = te->lv != 0 || (penuh < 8 && ex * fx + ey * fy > -2.0f * tw);
+            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -2.0f * tw);
             if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
             else { if (ex * fx + ey * fy >= 0.0f && ex * ex + ey * ey < 2.25f * tw * tw) a_jatah++;
                 if (m[q] >= 0) sl = &sls[m[q]]; else continue; }

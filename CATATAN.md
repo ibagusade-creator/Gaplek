@@ -109,3 +109,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: radius belakang dimatikan sementara (cek penyebab tembus)
 - diam: jatah 74, belum 0 -> gundukan karena jatah segitiga
 - PROSES UJI: jatah 96000, petak penuh 8, radius belakang dipasang
+- jatah dinaikkan hanya menurunkan FPS: dikembalikan. Rencana: jalan tidak disederhanakan di generator petak (e11)
