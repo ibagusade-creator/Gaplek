@@ -1084,9 +1084,9 @@ static void sore(void) {
     int st = sceGuGetAllStatus();
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING);
     sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
-    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffffu, 0x00BCE4FFu);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, 0, GU_FIX, 0, 0xffffffu);
     SR *g = (SR *)sceGuGetMemory(2 * sizeof(SR));
-    g[0] = (SR){ 0xff000a18u, 0, 0, 0 }; g[1] = (SR){ 0xff000a18u, 480, 272, 0 };
+    g[0] = (SR){ 0xff5c3a34u, 0, 0, 0 }; g[1] = (SR){ 0xff5c3a34u, 480, 272, 0 };
     sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, g);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
@@ -2207,7 +2207,7 @@ int main(int argc, char **argv) {
                 if (ti >= 0 && ti < (int)tknt) {
                     sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                     sceGuEnable(GU_TEXTURE_2D);
-                    sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
+                    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuModelColor(0x00a6a6a6, 0, 0, 0); sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
                 } else {
                     unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff50391e : 0xff787878;
                     sceGuModelColor(0x00000000, c, c, 0xff000000);
