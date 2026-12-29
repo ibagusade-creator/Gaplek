@@ -2064,7 +2064,7 @@ int main(int argc, char **argv) {
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
             float naik = fmaxf(0.0f, 3.2f - dk);
-            float dg = dk; if (getar_n > 0) { dg += 0.5f * getar_a * (getar_n / 14.0f) * (getar_n / 14.0f) * ((getar_n & 1) ? 1.0f : -1.0f); getar_n--; }
+            float dg = dk; if (getar_n > 0) { dg += 0.16f * getar_a * (getar_n / 14.0f) * ((getar_n & 1) ? 1.0f : -1.0f); getar_n--; }
             ScePspFVector3 ey = { cx - sinf(ca + lirik) * dg * TSC, cy - cosf(ca + lirik) * dg * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
             ScePspFVector3 ce = { cx + sinf(ca + lirik) * naik * TSC, cy + cosf(ca + lirik) * naik * TSC, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
