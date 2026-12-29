@@ -116,3 +116,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Gundukan tanah di jalan (commit 4edf961): sudah lebih baik saat diam dan ngebut nitro; FPS aman (dites di HP).
 - Loncat (65fccba): moncong menunduk, miring kena pagar, getar halus mendarat: AMAN
 - Kamera saat mentok tembok (pencarian jarak dihemat): AMAN
+- PROSES UJI: licin saat hujan (mulai 20%): rem -25%, belok -15%, ekor melebar >100 km/jam, bekas ban + asap; angka buatan sendiri

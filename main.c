@@ -1636,6 +1636,7 @@ static int cb_thread(SceSize args, void *argp) {
 }
 
 static float roda_setir = 0.0f;
+static float licin = 0.0f; static int selip_hujan = 0; /* jalan licin saat hujan; buatan sendiri */
 /* bekas roda + asap saat roda selip; tekstur asli (ban.bin), perilaku buatan sendiri */
 typedef struct { float u, v; unsigned int c; float x, y, z; } BV;
 static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float laju, float udara, ScePspFVector3 m) {
@@ -1664,7 +1665,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
     }
     int putar = (tb & PSP_CTRL_RTRIGGER) && laju > 1.5f && laju < 13.9f && fabsf(roda_setir) > 0.3f;
     int rem = (tb & PSP_CTRL_RTRIGGER) && (laju > 8.0f || putar) && udara <= 0.0f; /* rem tangan: bekas ban, asap sedikit */
-    if (sisa > 0 || rem) {
+    if (sisa > 0 || rem || (selip_hujan && udara <= 0.0f)) {
         float dx = rd[0][0] - lalu[0][0], dy = rd[0][1] - lalu[0][1], d = sqrtf(dx * dx + dy * dy) / TSC;
         if (!sambung || d > 6.0f) { memcpy(lalu, rd, sizeof lalu); sambung = 1; }
         else if (d > 0.25f) {
@@ -1887,6 +1888,9 @@ int main(int argc, char **argv) {
             if (pad.Buttons & PSP_CTRL_SQUARE) a = laju > 0.0f ? -1.3f * (26.1f + 0.64f * laju * laju / 1300.0f) : -6.0f;
             /* rem tangan R: rem lebih kuat dari rem kaki, tanpa slip; buatan sendiri */
             if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 0.0f) a = -1.5f * (26.1f + 0.64f * laju * laju / 1300.0f);
+            /* licin mulai hujan 20%, penuh saat hujan 100%; rem melemah sampai 25% */
+            licin = fminf(1.0f, fmaxf(0.0f, (hujan_deras - 0.2f) / 0.8f)) * (1.0f - hujan_teduh);
+            if (a < 0.0f && laju > 0.0f) a *= 1.0f - 0.25f * licin;
             /* drift pelan: R + belok di bawah 50 km/jam, rem ringan agar bisa balik arah */
             int drift = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 1.5f && laju < 13.9f && abs((int)pad.Lx - 128) > 60;
             /* masuk bertahap (tidak mendadak di 50 km/jam); br = lepas rem, sk = selip */
@@ -1905,11 +1909,15 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } belok *= 1.0f - 0.15f * licin; ang += belok * setir;
             /* bobot mobil: putaran dan balik lurusnya lambat */
             yaw += (0.04f * setir * sk - yaw) * 0.07f; if (laju <= 0.0f) yaw = 0.0f; ang += yaw;
             float slip = remainderf(ang - gerak, 6.2831853f);
-            slip = laju > 1.5f && fabsf(slip) < 1.5f ? fmaxf(-0.6f, fminf(0.6f, slip * 0.9f * sk)) : 0.0f;
+            /* ekor melebar: belok di atas 100 km/jam saat licin */
+            static float lebar = 0.0f;
+            lebar += (licin * fminf(1.0f, fmaxf(0.0f, (laju - 27.8f) / 13.9f)) * fminf(1.0f, fmaxf(0.0f, (fabsf(setir) - 0.4f) / 0.4f)) - lebar) * 0.1f;
+            selip_hujan = lebar > 0.1f && terbang <= 0.0f;
+            slip = laju > 1.5f && fabsf(slip) < 1.5f ? fmaxf(-0.6f, fminf(0.6f, slip * 0.9f * fmaxf(sk, 0.85f * lebar))) : 0.0f;
             gerak = ang - slip; ang = gerak; /* gerak dan tabrakan memakai arah gerak */
             /* R saat analog lurus: mobil nyerong sedikit ke kiri/kanan; buatan sendiri */
             { static int tahan = 0, sisi = 1; if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f) { if (tahan == 0) sisi = (sceKernelGetSystemTimeLow() >> 4) & 1 ? 1 : -1;
