@@ -2055,15 +2055,19 @@ int main(int argc, char **argv) {
                         float rugi = !ujung ? 0.70f : fa < 0.0f ? 0.50f : 0.30f;   /* laju mobilku */
                         float lempar = !ujung ? 0.25f : fa < 0.0f ? 0.70f : 0.25f; /* bagian ke taksi */
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
-                        else { cx -= nx * o * (1.0f - lempar); cy -= ny * o * (1.0f - lempar); tkx += nx * o * lempar; tky += ny * o * lempar; }
+                        else { float bg = jeda ? 0.1f : lempar; cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
                         float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - (tkvx * nx + tkvy * ny);
                         if (vn > 0.0f && !menempel && jeda == 0) {
                             float u = fmaxf(-1.0f, fminf(1.0f, fa / 2.25f));
-                            tkvx += nx * vn * lempar; tkvy += ny * vn * lempar;
+                            /* jarak dorong (m): depan/samping 2, 5, 6 pada 60, 150, 250 km/jam; belakang +2 s.d. 2,5 */
+                            float jr = vn < 16.7f ? vn * 0.12f : vn < 41.7f ? 2.0f + (vn - 16.7f) * 0.12f : 5.0f + fminf(1.0f, (vn - 41.7f) / 27.7f);
+                            if (ujung && fa < 0.0f) jr += vn < 16.7f ? vn * 0.12f : fminf(2.5f, 2.0f + (vn - 16.7f) * 0.02f);
+                            float sd = sqrtf(12.0f * jr); /* rem taksi 6 m/s2 */
+                            tkvx += nx * sd; tkvy += ny * sd;
                             if (depan * depan < 0.25f) { tkvx += sinf(ang) * laju * 0.05f; tkvy += cosf(ang) * laju * 0.05f; } /* serempet */
-                            tkw += u * (nx * cosf(tka) - ny * sinf(tka)) * vn * lempar * 0.08f;
+                            tkw += u * (nx * cosf(tka) - ny * sinf(tka)) * sd * 0.08f;
                             laju *= 1.0f - fmaxf(0.03f, rugi * depan * depan);
-                        } else if (vn > 0.0f) laju *= 1.0f - 0.03f * depan * depan;
+                        } else if (vn > 0.0f) laju -= vn * depan;
                         jeda = 20;
                     }
                     menempel = kena;
