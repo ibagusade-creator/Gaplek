@@ -147,3 +147,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: tabrakan bentuk kotak, senggolan samping hanya menggeser
 - PROSES UJI: taksi: belakang laju -50%, depan -30%, samping -70%, serempet geser sedikit; dorongan buatan sendiri
 - PROSES UJI: jarak dorong taksi: depan/samping 2/5/6 m, belakang 4/7,5/8,5 m pada 60/150/250 km/jam
+- Tabrakan taksi dan jarak dorong: COCOK
