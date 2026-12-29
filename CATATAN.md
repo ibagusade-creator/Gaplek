@@ -150,3 +150,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Tabrakan taksi dan jarak dorong: COCOK
 - PROSES UJI: taksi terbawa dulu (0,3 detik, maks 10 m), baru meluncur setelah lepas; laju turun bertahap
 - Taksi terbawa dulu baru meluncur, laju turun bertahap: COCOK
+- Data jalan asli (RNgp): ISO 545110128-545450204 -> rn.bin di MWVIEW
+- PROSES UJI: taksi berjalan di jalan asli, 40 km/jam, muncul ulang 150 m-1 km; laju dan belok buatan sendiri

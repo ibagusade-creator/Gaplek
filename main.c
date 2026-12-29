@@ -1795,6 +1795,137 @@ static void gambar_roda(unsigned int k, float laju) {
 /* traffic tahap 1: satu taksi diam (taksi.bin, takstex.bin) */
 static Part tkp[8]; static Tex tkt[8]; static unsigned int tknp = 0, tknt = 0;
 static float tkx, tky, tkz = 3.452f, tka = -82.66f, tkvx = 0.0f, tkvy = 0.0f, tkw = 0.0f;
+/* taksi berjalan di jalan asli (rn.bin); laju dan aturan belok buatan sendiri */
+static unsigned char *rn = 0, *rn_t, *rn_p, *rn_r; static int rn_nt, rn_nr;
+static int js = -1, jd = 0, jl = 0, henti = 0, ganggu = 0; static float jt = 0, ex = 0, ey = 0, hx = 0, hy = 1;
+typedef struct { unsigned short n[2], len; short road, idx; unsigned short fl, el, sl; signed char eh[3], sh[3]; } Ruas;
+static void rn_ruas(int i, Ruas *r) { memcpy(r, rn_r + 22 * i, 22); }
+static const unsigned char *rn_titik(int i) { return rn_t + 32 * i; }
+/* offset lajur traffic ke-lj (m, ke kanan arah jalan) di ujung k; 0 = tidak ada lajur */
+static int rn_lajur(const Ruas *r, int k, int d, int lj, float *off) {
+    short pi; memcpy(&pi, rn_titik(r->n[k]) + 14, 2);
+    const unsigned char *p = rn_p + 64 * pi;
+    int n = p[0] > 15 ? 15 : p[0], inv = (r->fl >> (k ? 9 : 10)) & 1, mid = inv ? n - p[1] : p[1], ke = 0, ada = 0;
+    for (int i = d ? mid - 1 : mid; i >= 0 && i < n; i += d ? -1 : 1) {
+        unsigned int b; memcpy(&b, p + 4 + 4 * (inv ? n - 1 - i : i), 4);
+        if ((b & 15) != 1) continue;
+        float o = (float)((int)b >> 18) * (100.0f / 8191.0f);
+        if (i < mid) o = -o;
+        *off = d ? -o : o; ada = 1;
+        if (ke++ == lj) break;
+    }
+    return ada;
+}
+static int rn_boleh(const Ruas *r, int d, int lj) { float o; return !(r->fl & 0x82) && rn_lajur(r, d, d, lj, &o); }
+/* titik lajur di ruas pada jarak u (0..1) searah jalan; koordinat port; return panjang turunan (m) */
+static float rn_pos(const Ruas *r, int d, int lj, float u, float *x, float *y, float *z, float *tx, float *ty) {
+    float a[3], b[3], c[3], e[3], p[3], v[3], t = d ? 1.0f - u : u;
+    memcpy(a, rn_titik(r->n[0]), 12); memcpy(e, rn_titik(r->n[1]), 12);
+    for (int i = 0; i < 3; i++) {
+        if (r->fl & 0x100) {
+            b[i] = a[i] + r->sl * (500.0f / (127.0f * 65535.0f)) * r->sh[i];
+            c[i] = e[i] + r->el * (500.0f / (127.0f * 65535.0f)) * r->eh[i];
+        } else { b[i] = a[i] + (e[i] - a[i]) / 3.0f; c[i] = e[i] - (e[i] - a[i]) / 3.0f; }
+        float m = 1.0f - t;
+        p[i] = m * m * m * a[i] + 3 * m * m * t * b[i] + 3 * m * t * t * c[i] + t * t * t * e[i];
+        v[i] = 3 * m * m * (b[i] - a[i]) + 6 * m * t * (c[i] - b[i]) + 3 * t * t * (e[i] - c[i]);
+    }
+    float fx = d ? -v[2] : v[2], fy = d ? v[0] : -v[0], pj = sqrtf(fx * fx + fy * fy);
+    if (pj < 0.01f) pj = 0.01f;
+    fx /= pj; fy /= pj;
+    float o0 = 0.0f, o1 = 0.0f;
+    int a0 = rn_lajur(r, 0, d, lj, &o0), a1 = rn_lajur(r, 1, d, lj, &o1);
+    if (!a0) o0 = o1;
+    if (!a1) o1 = o0;
+    float o = o0 + (o1 - o0) * t;
+    *x = (p[2] - TC[0] + fy * o) * TSC; *y = (-p[0] - TC[1] - fx * o) * TSC; *z = (p[1] - TC[2]) * TSC;
+    *tx = fx; *ty = fy;
+    return pj;
+}
+/* lajur searah (ax, ay) yang paling dekat; return jarak (m) */
+static float rn_cari(float px, float py, float pz, float ax, float ay) {
+    float best = 1e18f;
+    for (int i = 0; i < rn_nr; i++) {
+        Ruas r; rn_ruas(i, &r);
+        float g[3]; memcpy(g, rn_titik(r.n[0]), 12);
+        float qx = (g[2] - TC[0]) * TSC - px, qy = (-g[0] - TC[1]) * TSC - py;
+        if (qx * qx + qy * qy > 90000.0f * TSC * TSC) continue; /* 300 m */
+        for (int d = 0; d < 2; d++) {
+            if (!rn_boleh(&r, d, 0)) continue;
+            for (int lj = 0; lj < 3; lj++)
+                for (int k = 0; k <= 16; k++) {
+                    float x, y, z, tx, ty; rn_pos(&r, d, lj, k / 16.0f, &x, &y, &z, &tx, &ty);
+                    if (tx * ax + ty * ay < 0.5f) continue;
+                    float j = ((x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz)) / (TSC * TSC);
+                    if (j < best) { best = j; js = i; jd = d; jl = lj; jt = k / 16.0f; hx = tx; hy = ty; }
+                }
+        }
+    }
+    return sqrtf(best);
+}
+static void rn_muncul(float cx, float cy) {
+    for (int coba = 0; coba < 200; coba++) {
+        int i = rand() % rn_nr, d = rand() & 1, lj = rand() % 2; Ruas r; rn_ruas(i, &r);
+        if (!rn_boleh(&r, d, lj)) continue;
+        float u = (rand() % 100) / 100.0f, x, y, z, tx, ty; rn_pos(&r, d, lj, u, &x, &y, &z, &tx, &ty);
+        float j = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy)) / TSC;
+        if (j < 150.0f || j > 1000.0f) continue;
+        js = i; jd = d; jl = lj; jt = u; hx = tx; hy = ty; ex = ey = 0.0f; henti = 0;
+        tkx = x; tky = y; tkz = z; tka = atan2f(tx, ty); tkvx = tkvy = tkw = 0.0f;
+        return;
+    }
+}
+static void rn_muat(const char *dir) {
+    char p[340]; unsigned short h[8]; sprintf(p, "%srn.bin", dir); FILE *f = fopen(p, "rb"); if (!f) return;
+    if (fread(h, 2, 8, f) == 8) {
+        rn_nt = h[1]; rn_nr = h[2];
+        unsigned int n = 32 * h[1] + 64 * h[0] + 8 * h[4] + 22 * h[2];
+        if (h[1] && h[2] && (rn = (unsigned char *)malloc(n)) && fread(rn, 1, n, f) == n) {
+            rn_t = rn; rn_p = rn_t + 32 * h[1]; rn_r = rn_p + 64 * h[0] + 8 * h[4];
+        } else { free(rn); rn = 0; }
+    }
+    fclose(f);
+    if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
+}
+static void rn_jalan(float cx, float cy) {
+    if (!rn) return;
+    if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > 1000000.0f * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
+    if (ganggu || tkvx * tkvx + tkvy * tkvy > 0.04f) { henti = 60; ganggu = 0; return; } /* diam 2 detik */
+    Ruas r; rn_ruas(js, &r);
+    float x, y, z, tx, ty;
+    if (henti > 0) {
+        if (--henti) return;
+        rn_cari(tkx, tky, tkz, hx, hy); rn_ruas(js, &r); /* kembali ke lajur terdekat */
+        rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
+    }
+    float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
+    jt += 11.1f / 30.0f / pj; /* 40 km/jam */
+    if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
+        rn_pos(&r, jd, jl, 1.0f, &x, &y, &z, &tx, &ty);
+        int node = r.n[jd ? 0 : 1], pilih = -1, pd = 0; float lurusnya = 0.0f;
+        const unsigned char *t = rn_titik(node);
+        for (int k = 0; k < t[16] && k < 7; k++) {
+            unsigned short i; memcpy(&i, t + 18 + 2 * k, 2);
+            if (i == js || i >= rn_nr) continue;
+            Ruas q; rn_ruas(i, &q);
+            int d = q.n[0] == node ? 0 : 1;
+            if (!rn_boleh(&q, d, 0)) continue;
+            float qx, qy, qz, ux, uy; rn_pos(&q, d, jl, 0.05f, &qx, &qy, &qz, &ux, &uy);
+            float c = ux * tx + uy * ty;
+            if (c > lurusnya) { lurusnya = c; pilih = i; pd = d; }
+        }
+        if (pilih < 0) { js = -1; return; } /* jalan buntu: pindah */
+        js = pilih; jd = pd; jt = 0.0f; rn_ruas(js, &r);
+    }
+    rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); hx = tx; hy = ty;
+    float e = sqrtf(ex * ex + ey * ey), turun = 3.0f / 30.0f * TSC;
+    if (e > turun) { ex *= (e - turun) / e; ey *= (e - turun) / e; } else ex = ey = 0.0f;
+    tkx = x + ex; tky = y + ey; tkz = z; tanah(tkx, tky, &tkz);
+    float beda = atan2f(tx, ty) - tka;
+    while (beda > 3.14159f) beda -= 6.28319f;
+    while (beda < -3.14159f) beda += 6.28319f;
+    tka += fmaxf(-0.08f, fminf(0.08f, beda));
+}
 static void muat_taksi(const char *dir) {
     char p[340], m[4]; unsigned int hd[2], cnt[16], n = 0; int id[8]; float zm = 1e9f;
     sprintf(p, "%staksi.bin", dir); FILE *f = fopen(p, "rb"); if (!f) return;
@@ -1820,6 +1951,7 @@ static void muat_taksi(const char *dir) {
         fclose(f);
     }
     tknp = hd[1]; tkx = -155.565f + sinf(tka) * 8.0f * TSC; tky = 15.576f + cosf(tka) * 8.0f * TSC; sceKernelDcacheWritebackAll();
+    rn_muat(dir);
 }
 
 static int load_car(const char *path) {
@@ -2085,7 +2217,7 @@ int main(int argc, char **argv) {
                         } else if (vn > 0.0f && bawa == 0) laju -= vn * depan * 0.25f;
                         jeda = 20;
                     }
-                    menempel = kena;
+                    menempel = kena; if (kena || bawa) ganggu = 1;
                 }
             }
             }
@@ -2276,7 +2408,7 @@ int main(int argc, char **argv) {
                   else { tkx += mx; tky += my; }
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
-              tka += tkw / 30.0f; tkw *= 0.92f; tanah(tkx, tky, &tkz); }
+              tka += tkw / 30.0f; tkw *= 0.92f; tanah(tkx, tky, &tkz); rn_jalan(cx, cy); }
             const float ta = tka;
             float tx = tkx, ty = tky, tz = tkz;
             tanah(tx, ty, &tz);
