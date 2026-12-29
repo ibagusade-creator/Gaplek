@@ -123,22 +123,26 @@ def tulis_tex(base,cp,inv,tr,simpan,P,UV,C,H,Gt):
         o.write(ekor(RR))
     return [(nm,sum(len(I) for _,_,I in parts)//3,os.path.getsize(D+'/'+nm))]
 out=[];tot=collections.Counter()
+JALAN=[0xd5a08d5f,0x4921de2e,0xdbd32c25,0x28cd68e6,0xdb34b2a4,0xaa52ce6b,0x961c1aef,0xdbd78f2d,0xc48ab616]
 for (tx,ty) in sorted(grp):
     key,pos,col,tr=muat((tx,ty));m=len(key);kunci=np.isin(key,batas)
     lab=komponen(tr,m)
     As=asli((tx,ty))
+    jv=np.zeros(m,bool);jv[tr[np.isin(As[3],JALAN)]]=True
+    adaj=np.zeros(m,bool);np.logical_or.at(adaj,lab,jv);adaj=adaj[lab]
     lo=np.full((m,2),np.inf);hi=np.full((m,2),-np.inf)
     np.minimum.at(lo,lab,pos[:,:2]);np.maximum.at(hi,lab,pos[:,:2])
     lebar=(hi-lo).max(1)[lab]/SC
     ada=np.zeros(m,bool);np.logical_or.at(ada,lab,kunci);ada=ada[lab]
     for lv,cell,kecil in (('a',8,6),('b',16,16),('c',32,32)):
-        simpan=(lebar>=kecil)|ada
+        kl=kunci|jv if lv!='c' else kunci
+        simpan=(lebar>=kecil)|ada|(adaj if lv!='c' else False)
         q=np.c_[np.floor(pos/(cell*SC)).astype(np.int64),np.zeros(m,np.int64)]
-        q[kunci,3]=np.flatnonzero(kunci)+1
+        q[kl,3]=np.flatnonzero(kl)+1
         _,inv=np.unique(q,axis=0,return_inverse=True);inv=inv.ravel();c=int(inv.max())+1
         cnt=np.bincount(inv,minlength=c)
         cp=np.stack([np.bincount(inv,pos[:,i],c)/cnt for i in range(3)],1).astype('<f4')
-        cp[inv[kunci]]=pos[kunci]
+        cp[inv[kl]]=pos[kl]
         cc=np.full(c,0xff000000,np.uint32)
         for s in (0,8,16):
             cc|=np.rint(np.bincount(inv,(col>>s)&255,c)/cnt).astype(np.uint32)<<np.uint32(s)
