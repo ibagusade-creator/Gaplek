@@ -104,3 +104,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - antrean muat 4: tekstur sama saja, FPS stabil
 - jalan telat = gundukan tanah di tengah jalan (>300 km/jam + nitro); log jatah/belum ditambah
 - hasil log ngebut: jatah 236, belum 165. PROSES UJI: petak depan diutamakan untuk jatah
+- urutan jatah depan: gundukan MAKIN PARAH, dibatalkan

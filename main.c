@@ -1106,9 +1106,8 @@ static void draw_tiles(float cx, float cy, float ang) {
         // buang tile jauh di samping pandangan
         if (fabsf(dx * fy - dy * fx) > dx * fx + dy * fy + 1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         int j = n++;
-        float kunci = (dx * dx + dy * dy) * (dx * fx + dy * fy < -0.5f * tw ? 4.0f : 1.0f); /* depan diutamakan */
-        while (j > 0 && dd[j - 1] > kunci) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
-        dd[j] = kunci; order[j] = s;
+        while (j > 0 && dd[j - 1] > dx * dx + dy * dy) { dd[j] = dd[j - 1]; order[j] = order[j - 1]; j--; }
+        dd[j] = dx * dx + dy * dy; order[j] = s;
     }
     sceGuEnable(GU_CLIP_PLANES); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuColor(0xffe6dcd2);
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST);
