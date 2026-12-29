@@ -111,3 +111,6 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: jatah 96000, petak penuh 8, radius belakang dipasang
 - jatah dinaikkan hanya menurunkan FPS: dikembalikan. Rencana: jalan tidak disederhanakan di generator petak (e11)
 - PROSES UJI: e11 jalan tidak dilebur (tingkat a, b); cadangan di Gapleknfs/cadangan_lod
+
+## 29 Des 2026
+- Gundukan tanah di jalan (commit 4edf961): sudah lebih baik saat diam dan ngebut nitro; FPS aman (dites di HP).
