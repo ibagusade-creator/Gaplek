@@ -572,6 +572,7 @@ static void hgambar(int n, int w, int h, const float q[4][2]) {
     sceGuTexImage(0, w, h, w, hpx[n]); sceGuTexFlush();
     sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
 }
+static float selip_k = 0.0f, ban_bx = -1.35f, ban_by = 0.75f; /* meter */
 static int gg = 0;
 static float dorong(float v) {
     static const float T[9] = { 170, 251, 340, 428, 467, 452, 411, 375, 350 };
@@ -637,6 +638,7 @@ static void speedo(float laju) {
         while (gg > 0 && lj * kali * rasio[gg] < 8400.0f * rasio[gg] / rasio[gg - 1] - 200.0f) gg--;
     }
     float rpm = fmaxf(800.0f, fminf(9500.0f, lj * kali * (mdr ? 3.2f : rasio[gg])));
+    rpm += selip_k * fmaxf(0.0f, 7800.0f - rpm);
     float a = 2.7402f + 3.9444f * rpm / 10000.0f, c = cosf(a), sn = sinf(a);
     float jar[4][2];
     for (int i = 0; i < 4; i++) {
@@ -1628,6 +1630,82 @@ static int cb_thread(SceSize args, void *argp) {
 }
 
 static float roda_setir = 0.0f;
+/* bekas roda + asap saat roda selip; tekstur asli (ban.bin), perilaku buatan sendiri */
+typedef struct { float u, v; unsigned int c; float x, y, z; } BV;
+static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float laju, float udara, ScePspFVector3 m) {
+    static unsigned char __attribute__((aligned(16))) skid[64 * 32 * 4], asap[32 * 32 * 4];
+    static int ada = -1, sisa = 0, nj = 0, na = 0, fr = 0, sambung = 0;
+    static float jj[256][2][2][3], ju[256][2], as[48][3], lalu[2][3], panjang = 0.0f;
+    static int jl[256], al[48];
+    if (ada < 0) {
+        ada = 0; FILE *f = fopen("ban.bin", "rb");
+        if (f) { char mg[4]; ada = fread(mg, 1, 4, f) == 4 && !memcmp(mg, "MWBN", 4) && fread(skid, 1, sizeof skid, f) == sizeof skid && fread(asap, 1, sizeof asap, f) == sizeof asap; fclose(f); sceKernelDcacheWritebackAll(); }
+        for (int i = 0; i < 256; i++) jl[i] = -100000;
+        for (int i = 0; i < 48; i++) al[i] = -100000;
+    }
+    fr++;
+    int gas = (tb & PSP_CTRL_CROSS) && !(tb & (PSP_CTRL_SQUARE | PSP_CTRL_RTRIGGER)) && udara <= 0.0f;
+    if (gas && laju > -0.5f && laju < 3.0f) sisa = 45;
+    if (!gas || laju > 16.0f) sisa = 0;
+    if (sisa > 0) sisa--;
+    selip_k += fmaxf(-0.05f, fminf(0.15f, (sisa > 0 ? 1.0f : 0.0f) - selip_k));
+    if (!ada) return;
+    float fx = sinf(ang), fy = cosf(ang);
+    float rd[2][3];
+    for (int w = 0; w < 2; w++) {
+        float ly = w ? -ban_by : ban_by;
+        rd[w][0] = cx + (ban_bx * fx - ly * fy) * TSC; rd[w][1] = cy + (ban_bx * fy + ly * fx) * TSC;
+        rd[w][2] = kz; tanah(rd[w][0], rd[w][1], &rd[w][2]);
+        if (fabsf(rd[w][2] - kz) > 0.8f * TSC) rd[w][2] = kz;
+    }
+    if (sisa > 0) {
+        float dx = rd[0][0] - lalu[0][0], dy = rd[0][1] - lalu[0][1], d = sqrtf(dx * dx + dy * dy) / TSC;
+        if (!sambung || d > 3.0f) { memcpy(lalu, rd, sizeof lalu); sambung = 1; }
+        else if (d > 0.25f) {
+            for (int w = 0; w < 2; w++) for (int e = 0; e < 2; e++) {
+                const float *t = e ? rd[w] : lalu[w];
+                for (int sd = 0; sd < 2; sd++) {
+                    float l = (sd ? -0.13f : 0.13f) * TSC;
+                    jj[nj + w][e][sd][0] = t[0] - fy * l; jj[nj + w][e][sd][1] = t[1] + fx * l; jj[nj + w][e][sd][2] = t[2] + 0.04f * TSC;
+                }
+            }
+            for (int w = 0; w < 2; w++) { ju[nj + w][0] = panjang; ju[nj + w][1] = panjang + d * 0.8f; jl[nj + w] = fr; }
+            panjang = fmodf(panjang + d * 0.8f, 16.0f); nj = (nj + 2) % 256; memcpy(lalu, rd, sizeof lalu);
+        }
+        if (fr % 3 == 0) for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; na = (na + 1) % 48; }
+    } else sambung = 0;
+    int st = sceGuGetAllStatus();
+    sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumUpdateMatrix();
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDepthMask(GU_TRUE);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f); sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
+    BV *v = (BV *)sceGuGetMemory(256 * 6 * sizeof(BV)), *o = v;
+    for (int i = 0; i < 256; i++) {
+        int umur = fr - jl[i]; if (umur >= 300) continue;
+        unsigned int c = ((unsigned int)(220.0f * fminf(1.0f, (300 - umur) / 120.0f)) << 24) | 0xffffff;
+        BV q[4];
+        for (int e = 0; e < 2; e++) for (int sd = 0; sd < 2; sd++) { const float *t = jj[i][e][sd]; q[e * 2 + sd] = (BV){ ju[i][e], (float)sd, c, t[0] - m.x, t[1] - m.y, t[2] - m.z }; }
+        *o++ = q[0]; *o++ = q[1]; *o++ = q[2]; *o++ = q[2]; *o++ = q[1]; *o++ = q[3];
+    }
+    const int F = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
+    if (o > v) { sceGuTexImage(0, 64, 32, 64, skid); sceGuTexFlush(); sceGumDrawArray(GU_TRIANGLES, F, o - v, 0, v); }
+    v = (BV *)sceGuGetMemory(48 * 6 * sizeof(BV)); o = v;
+    float rx = cosf(kp_arah), ry = -sinf(kp_arah);
+    for (int k = 0; k < 48; k++) {
+        int i = (na + k) % 48, umur = fr - al[i]; if (umur >= 24) continue;
+        float t = umur / 24.0f, r = (0.25f + 0.6f * t) * TSC;
+        float x = as[i][0] - m.x, y = as[i][1] - m.y, z = as[i][2] + (0.2f + 0.7f * t) * TSC - m.z;
+        unsigned int c = ((unsigned int)(70.0f * (1.0f - t)) << 24) | 0xffffff; /* asap tipis */
+        BV a = { 0, 0, c, x - rx * r, y - ry * r, z + r }, b = { 1, 0, c, x + rx * r, y + ry * r, z + r },
+           e = { 0, 1, c, x - rx * r, y - ry * r, z - r }, g = { 1, 1, c, x + rx * r, y + ry * r, z - r };
+        *o++ = a; *o++ = b; *o++ = e; *o++ = e; *o++ = b; *o++ = g;
+    }
+    if (o > v) { sceGuTexImage(0, 32, 32, 32, asap); sceGuTexFlush(); sceGumDrawArray(GU_TRIANGLES, F, o - v, 0, v); }
+    sceGumPopMatrix(); sceGumUpdateMatrix();
+    sceGuDepthMask(GU_FALSE); sceGuSetAllStatus(st);
+}
 static void gambar_roda(unsigned int k, float laju) {
     static unsigned short *ri[4]; static int rn[4], siap = 0; static ScePspFVector3 pus[4]; static float putar = 0.0f;
     if (!siap) {
@@ -1650,6 +1728,7 @@ static void gambar_roda(unsigned int k, float laju) {
             }
         }
         for (int w = 0; w < 4; w++) pus[w] = (ScePspFVector3){ (lo[w][0] + hi[w][0]) / 2, (lo[w][1] + hi[w][1]) / 2, (lo[w][2] + hi[w][2]) / 2 };
+        if (rn[2] && rn[3]) { ban_bx = pus[2].x / 0.05f; ban_by = fabsf(pus[2].y - pus[3].y) / 0.1f; }
         sceKernelDcacheWritebackAll();
         siap = 1;
     }
@@ -2020,6 +2099,7 @@ int main(int argc, char **argv) {
         if (trk && hinit) cerah();
         if (trk && hinit) sore();
         if (trk && hinit) kabur(laju, nitro_k);
+        if (trk && hinit) ban(pad.Buttons, cx, cy, kz, ang, laju, terbang, mata);
         if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
         if (trk && hinit) { /* mobil bayangan nitro */
             static float nb = 0.0f;
