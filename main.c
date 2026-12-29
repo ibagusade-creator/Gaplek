@@ -2035,7 +2035,23 @@ int main(int argc, char **argv) {
                     if (!bebas) { if (fabsf(laju) > 8.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + fabsf(laju) / 100.0f); } laju = 0.0f; }
                     fx = sinf(ang); fy = cosf(ang);
                 }
-                cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC; }
+                cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
+                if (tknp) { /* tabrak taksi: tiap mobil = 3 lingkaran jari-jari 0,9 m */
+                    static int menempel = 0; int kena = 0; float arah_tk = 0.0f;
+                    const float ta = -82.66f, qx = -155.565f + sinf(ta) * 8.0f * TSC, qy = 15.576f + cosf(ta) * 8.0f * TSC;
+                    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                        float dx = (qx + sinf(ta) * 1.3f * TSC * j) - (cx + sinf(ang) * 1.35f * TSC * i);
+                        float dy = (qy + cosf(ta) * 1.3f * TSC * j) - (cy + cosf(ang) * 1.35f * TSC * i);
+                        float d = sqrtf(dx * dx + dy * dy), min = 1.8f * TSC;
+                        if (d >= min || d < 0.001f) continue;
+                        cx -= dx / d * (min - d); cy -= dy / d * (min - d); kena = 1;
+                        arah_tk = (sinf(ang) * dx + cosf(ang) * dy) / d;
+                    }
+                    if (kena && !menempel) laju *= 0.70f;
+                    else if (kena && laju * arah_tk > 0.0f) laju *= 0.90f;
+                    menempel = kena;
+                }
+            }
             }
             if (nabrak == 10) slip = 0.0f;
             gerak = ang; ang += slip;

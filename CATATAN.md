@@ -141,3 +141,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Taksi (dari HOME Termux): python3 -B NFSMW-PSP/skrip/arsip/jd.py 8d6ecace (tekstur ke ~/tex_8d6ecace), lalu python3 -B NFSMW-PSP/skrip/final/12_taksi.py folder_hasil
 - Salin taksi.bin dan takstex.bin ke folder MWVIEW
 - Urutan taksi ini belum diuji dari nol
+- PROSES UJI: taksi diam bisa ditabrak (laju -30%), mobil tertahan
