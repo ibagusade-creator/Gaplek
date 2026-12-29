@@ -1769,6 +1769,35 @@ static void gambar_roda(unsigned int k, float laju) {
         sceGumPopMatrix();
     }
 }
+/* traffic tahap 1: satu taksi diam (taksi.bin, takstex.bin) */
+static Part tkp[8]; static Tex tkt[8]; static unsigned int tknp = 0, tknt = 0;
+static void muat_taksi(const char *dir) {
+    char p[340], m[4]; unsigned int hd[2], cnt[16], n = 0; int id[8]; float zm = 1e9f;
+    sprintf(p, "%staksi.bin", dir); FILE *f = fopen(p, "rb"); if (!f) return;
+    if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) || fread(hd, 4, 2, f) != 2 || hd[1] > 8 || fread(cnt, 4, hd[1] * 2, f) != hd[1] * 2) { fclose(f); return; }
+    for (unsigned int k = 0; k < hd[1]; k++) {
+        Part *q = &tkp[k]; q->nv = cnt[2 * k]; q->ni = cnt[2 * k + 1];
+        q->v = (Vtx *)memalign(16, q->nv * sizeof(Vtx)); q->i = (unsigned short *)memalign(16, q->ni * 2);
+        if (!q->v || !q->i || fread(q->v, sizeof(Vtx), q->nv, f) != q->nv || fread(q->i, 2, q->ni, f) != q->ni) { fclose(f); return; }
+    }
+    if (fread(id, 4, hd[1], f) != hd[1]) { fclose(f); return; }
+    fclose(f);
+    for (unsigned int k = 0; k < hd[1]; k++) { tkp[k].tex = id[k]; for (unsigned int q = 0; q < tkp[k].nv; q++) if (tkp[k].v[q].z < zm) zm = tkp[k].v[q].z; }
+    for (unsigned int k = 0; k < hd[1]; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) { Vtx *v = &tkp[k].v[q]; v->x *= TSC; v->y *= TSC; v->z = (v->z - zm) * TSC; }
+    sprintf(p, "%stakstex.bin", dir); f = fopen(p, "rb");
+    if (f) {
+        if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWTX", 4) && fread(&n, 4, 1, f) == 1 && n <= 8)
+            for (unsigned int k = 0; k < n; k++) {
+                unsigned int wh[2]; if (fread(wh, 4, 2, f) != 2) break;
+                unsigned int *px = (unsigned int *)memalign(16, wh[0] * wh[1] * 4);
+                if (!px || fread(px, 4, wh[0] * wh[1], f) != wh[0] * wh[1]) break;
+                tkt[k].w = wh[0]; tkt[k].h = wh[1]; tkt[k].px = px; tknt = k + 1;
+            }
+        fclose(f);
+    }
+    tknp = hd[1]; sceKernelDcacheWritebackAll();
+}
+
 static int load_car(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -1837,6 +1866,7 @@ int main(int argc, char **argv) {
     if (!ok) { ok = load_car("car.bin"); if (ok) load_tex("tex.bin"); }
     if (track_init(dir)) { trk = 1; ok = 1; }
     if (trk) muat_benda();
+    if (trk) muat_taksi(dir);
     if (trk && np) {
         float zm = 1e9f;
         for (unsigned int k = 0; k < np; k++) for (unsigned int q = 0; q < parts[k].nv; q++)
@@ -2163,6 +2193,31 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
+        if (trk && hinit && tknp) { /* taksi: 8 m di depan titik SELECT */
+            const float ta = -82.66f;
+            float tx = -155.565f + sinf(ta) * 8.0f * TSC, ty = 15.576f + cosf(ta) * 8.0f * TSC, tz = 3.452f;
+            tanah(tx, ty, &tz);
+            int st = sceGuGetAllStatus();
+            sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
+            sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
+            ScePspFVector3 tp = { tx - mata.x, ty - mata.y, tz - mata.z };
+            sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta);
+            for (unsigned int k = 0; k < tknp; k++) {
+                int ti = tkp[k].tex;
+                if (ti >= 0 && ti < (int)tknt) {
+                    sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
+                    sceGuEnable(GU_TEXTURE_2D);
+                    sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
+                } else {
+                    unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff50391e : 0xff787878;
+                    sceGuModelColor(0x00000000, c, c, 0xff000000);
+                    sceGuDisable(GU_TEXTURE_2D);
+                }
+                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, tkp[k].ni, tkp[k].i, tkp[k].v);
+            }
+            sceGumPopMatrix(); sceGumUpdateMatrix();
+            sceGuSetAllStatus(st);
+        }
         p_u = sceKernelGetSystemTimeLow(); a_mbl += p_u - u0;
         if (trk && hinit) cerah();
         if (trk && hinit) sore();

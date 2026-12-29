@@ -131,3 +131,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Kabut roda memakai asap selip, di roda belakang dan depan, muncul bertahap
 - Menggantikan baris PROSES UJI hujan di atas; angka buatan sendiri, bukan dari ISO
 - Taksi (skrip/final/12_taksi.py): pratinjau cocok; roda depan digeser ke 1,49 (diukur dari gambar, bukan dari ISO); pelek belum ada; belum masuk game
+- PROSES UJI: taksi diam 8 m di depan titik SELECT (taksi.bin, takstex.bin di MWVIEW)
