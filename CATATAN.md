@@ -83,3 +83,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - PROSES UJI: tinggi loncat = 0.25 x laju x tanjakan x (1300/bobot), maks 3 m (angka buatan sendiri, bobot masih tetap 1300)
 - loncat tahap 1: pengali 0.15, maks 1.8 m (3 m nyangkut di terowongan)
+- loncat maks 1.8 m: COCOK
+- PROSES UJI: getar di tanjakan (batas vz lama dikembalikan, darat >= 10)
