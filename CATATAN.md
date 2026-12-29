@@ -119,3 +119,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: licin saat hujan (mulai 20%): rem -25%, belok -15%, ekor melebar >100 km/jam, bekas ban + asap; angka buatan sendiri
 - licin hujan: cocok tapi terlalu licin
 - PROSES UJI: licin dikurangi (rem -12%, belok -8%), selip gas saat hujan sampai 80 km/jam, kabut roda diganti asap selip
+- PROSES UJI: kabut roda saat hujan disamakan dengan asap awal akselerasi
