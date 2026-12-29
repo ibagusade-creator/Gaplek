@@ -75,3 +75,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - R analog lurus: rem kuat, sedikit nyerong, ada bekas ban
 - Perilaku buatan sendiri; hanya tekstur yang asli dari ISO
 - Rencana: diterapkan ke seluruh mobil JDM
+
+## Tabrakan (29 Des 2026)
+- Tabrak lurus: berhenti, kamera bergetar (cocok)
+- Serempetan: laju berkurang lebih banyak (belum diuji)
+- Nanti saat traffic ada: traffic -30% laju, truk -80%, polisi SUV memental ringan

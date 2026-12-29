@@ -1946,7 +1946,7 @@ int main(int argc, char **argv) {
                         for (int n = 0; n < 4 && !bebas; n++)
                             for (int c = 0; c < (kn == 2 ? 2 : 1) && !bebas; c++) {
                                 float d = (c ? -s0 : s0) * D[n];
-                                if (!moncong(cx, cy, zc, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.2f : 0.5f); bebas = 1; }
+                                if (!moncong(cx, cy, zc, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.5f : 0.8f); bebas = 1; }
                             }
                     }
                     if (!bebas) { if (fabsf(laju) > 8.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + fabsf(laju) / 100.0f); } laju = 0.0f; }
