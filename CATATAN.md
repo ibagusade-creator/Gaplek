@@ -149,3 +149,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: jarak dorong taksi: depan/samping 2/5/6 m, belakang 4/7,5/8,5 m pada 60/150/250 km/jam
 - Tabrakan taksi dan jarak dorong: COCOK
 - PROSES UJI: taksi terbawa dulu (0,3 detik, maks 10 m), baru meluncur setelah lepas; laju turun bertahap
+- Taksi terbawa dulu baru meluncur, laju turun bertahap: COCOK
