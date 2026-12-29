@@ -573,7 +573,7 @@ static void hgambar(int n, int w, int h, const float q[4][2]) {
     sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
 }
 static float selip_k = 0.0f, ban_bx = -1.35f, ban_by = 0.75f; /* meter */
-static int gg = 0;
+static int gg = 0; static int getar_n = 0; static float getar_a = 0.0f; /* getar kamera saat tabrak lurus */
 static float dorong(float v) {
     static const float T[9] = { 170, 251, 340, 428, 467, 452, 411, 375, 350 };
     static const float G[6] = { 4.1f, 2.53f, 1.67f, 1.23f, 1.0f, 0.83f };
@@ -1949,7 +1949,7 @@ int main(int argc, char **argv) {
                                 if (!moncong(cx, cy, zc, ang + d, arah, jauh)) { ang += d; laju *= 1.0f - D[n] * ((kn & 2) ? 1.2f : 0.5f); bebas = 1; }
                             }
                     }
-                    if (!bebas) laju = 0.0f;
+                    if (!bebas) { if (fabsf(laju) > 8.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + fabsf(laju) / 100.0f); } laju = 0.0f; }
                     fx = sinf(ang); fy = cosf(ang);
                 }
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC; }
@@ -2064,7 +2064,8 @@ int main(int argc, char **argv) {
               if (d < 1.0f) d = 1.0f;
               if (d < dk) dk = d; else dk += (d - dk) * 0.35f; }
             float naik = fmaxf(0.0f, 3.2f - dk);
-            ScePspFVector3 ey = { cx - sinf(ca + lirik) * dk * TSC, cy - cosf(ca + lirik) * dk * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
+            float dg = dk; if (getar_n > 0) { dg += getar_a * (getar_n / 14.0f) * ((getar_n & 2) ? 1.0f : -1.0f); getar_n--; }
+            ScePspFVector3 ey = { cx - sinf(ca + lirik) * dg * TSC, cy - cosf(ca + lirik) * dg * TSC, kz + (kh + 0.5f * naik - dk * tanf(kdg)) * TSC };
             ScePspFVector3 ce = { cx + sinf(ca + lirik) * naik * TSC, cy + cosf(ca + lirik) * naik * TSC, kz + (1.0f - 6.0f * tanf(pit - 0.05f)) * TSC };
             ScePspFVector3 up = { 0.0f, 0.0f, 1.0f };
             sceGumLoadIdentity();
