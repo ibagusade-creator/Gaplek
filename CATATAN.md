@@ -123,3 +123,10 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: kabut roda tetap ada saat lurus dan slip tikungan, muncul bertahap
 - kabut roda tetap saat slip dan muncul bertahap: COCOK
 - PROSES UJI: kabut hujan juga di roda depan
+
+## Hujan: licin dan kabut roda (29 Des 2026, FINAL, dites di HP)
+- Licin mulai hujan 20%, penuh di 100%: rem -12%, belok -8%
+- Ekor melebar saat belok di atas 100 km/jam, dengan bekas ban dan asap
+- Selip gas saat hujan sampai 80 km/jam (kering 50)
+- Kabut roda memakai asap selip, di roda belakang dan depan, muncul bertahap
+- Menggantikan baris PROSES UJI hujan di atas; angka buatan sendiri, bukan dari ISO
