@@ -574,7 +574,7 @@ static void hgambar(int n, int w, int h, const float q[4][2]) {
     sceGuTexImage(0, w, h, w, hpx[n]); sceGuTexFlush();
     sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
 }
-static float selip_k = 0.0f, ban_bx = -1.35f, ban_by = 0.75f; /* meter */
+static float selip_k = 0.0f, ban_bx = -1.35f, ban_by = 0.75f, ban_dx = 1.35f; /* meter */
 static float angguk = 0.0f, oleng = 0.0f; static int kena_pagar = 0; /* badan mobil saat loncat */
 static int gg = 0; static int getar_n = 0; static float getar_a = 0.0f; /* getar kamera saat tabrak lurus */
 static float dorong(float v) {
@@ -1701,7 +1701,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
     }
     const int F = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
     if (o > v) { sceGuTexImage(0, 64, 32, 64, skid); sceGuTexFlush(); sceGumDrawArray(GU_TRIANGLES, F, o - v, 0, v); }
-    v = (BV *)sceGuGetMemory(64 * 6 * sizeof(BV)); o = v;
+    v = (BV *)sceGuGetMemory(80 * 6 * sizeof(BV)); o = v;
     float rx = cosf(kp_arah), ry = -sinf(kp_arah);
     for (int k = 0; k < 48; k++) {
         int i = (na + k) % 48, umur = fr - al[i]; if (umur >= 24) continue;
@@ -1713,10 +1713,13 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         *o++ = a; *o++ = b; *o++ = e; *o++ = e; *o++ = b; *o++ = g;
     }
     /* kabut hujan: rupa asap awal akselerasi, menempel di roda pada laju berapa pun */
-    if (kab > 0.01f) for (int k = 0; k < 16; k++) {
+    float zd[2] = { 0.0f, 0.0f }; /* tinggi tanah di roda depan */
+    if (kab > 0.01f) for (int w = 0; w < 2; w++) { float j = (ban_dx - ban_bx) * TSC; zd[w] = rd[w][2]; tanah(rd[w][0] + fx * j, rd[w][1] + fy * j, &zd[w]); if (fabsf(zd[w] - rd[w][2]) > 0.8f * TSC) zd[w] = rd[w][2]; }
+    if (kab > 0.01f) for (int k = 0; k < 32; k++) { /* 16 roda belakang, 16 roda depan */
         int w = k & 1, umur = (fr + (k >> 1) * 3) % 24;
         float t = umur / 24.0f, r = (0.25f + 0.6f * t) * TSC, blk = umur * 0.06f * (laju < 0.0f ? -TSC : TSC);
-        float x = rd[w][0] - fx * blk - m.x, y = rd[w][1] - fy * blk - m.y, z = rd[w][2] + (0.2f + 0.7f * t) * TSC - m.z;
+        float maju = k >= 16 ? (ban_dx - ban_bx) * TSC : 0.0f; /* geser ke roda depan */
+        float x = rd[w][0] + fx * (maju - blk) - m.x, y = rd[w][1] + fy * (maju - blk) - m.y, z = (k >= 16 ? zd[w] : rd[w][2]) + (0.2f + 0.7f * t) * TSC - m.z;
         unsigned int c = ((unsigned int)(38.0f * kab * (1.0f - t)) << 24) | 0xffffff;
         BV a = { 0, 0, c, x - rx * r, y - ry * r, z + r }, b = { 1, 0, c, x + rx * r, y + ry * r, z + r },
            e = { 0, 1, c, x - rx * r, y - ry * r, z - r }, g = { 1, 1, c, x + rx * r, y + ry * r, z - r };
@@ -1748,7 +1751,7 @@ static void gambar_roda(unsigned int k, float laju) {
             }
         }
         for (int w = 0; w < 4; w++) pus[w] = (ScePspFVector3){ (lo[w][0] + hi[w][0]) / 2, (lo[w][1] + hi[w][1]) / 2, (lo[w][2] + hi[w][2]) / 2 };
-        if (rn[2] && rn[3]) { ban_bx = pus[2].x / 0.05f; ban_by = fabsf(pus[2].y - pus[3].y) / 0.1f; }
+        if (rn[2] && rn[3]) { ban_bx = pus[2].x / 0.05f; ban_dx = pus[0].x / 0.05f; ban_by = fabsf(pus[2].y - pus[3].y) / 0.1f; }
         sceKernelDcacheWritebackAll();
         siap = 1;
     }
