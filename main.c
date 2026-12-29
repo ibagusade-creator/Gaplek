@@ -49,6 +49,29 @@ static void free_slot(Slot *s) {
 typedef struct { unsigned int h; unsigned short w, ht; unsigned int f; void *px; } CTex;
 static CTex *ct;
 static unsigned int nct = 0;
+/* warna dunia dipertajam (saturasi 1,45) pada dua warna ujung tiap blok DXT */
+static unsigned short tajam565(unsigned short c) {
+    int v[3] = { ((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31 };
+    int y = (v[0] + 2 * v[1] + v[2]) / 4;
+    for (int i = 0; i < 3; i++) { v[i] = y + (v[i] - y) * 29 / 20; if (v[i] < 0) v[i] = 0; if (v[i] > 255) v[i] = 255; }
+    return (unsigned short)((((v[0] * 31 + 127) / 255) << 11) | (((v[1] * 63 + 127) / 255) << 5) | ((v[2] * 31 + 127) / 255));
+}
+static void tajamkan(unsigned char *p, unsigned int n, int dxt1) {
+    unsigned int langkah = dxt1 ? 8 : 16;
+    for (unsigned int o = 0; o + langkah <= n; o += langkah) {
+        unsigned char *q = p + o; unsigned short c0, c1;
+        memcpy(&c0, q + 4, 2); memcpy(&c1, q + 6, 2);
+        unsigned short a = tajam565(c0), b = tajam565(c1);
+        if (dxt1) { /* jaga urutan warna agar mode blok tidak berubah */
+            if (c0 > c1) {
+                if (a < b) { unsigned short t = a; a = b; b = t; for (int k = 0; k < 4; k++) q[k] ^= 0x55; }
+                else if (a == b) memset(q, 0, 4);
+            } else if (a > b) { unsigned short t = a; a = b; b = t; for (int k = 0; k < 4; k++) q[k] ^= (~(q[k] >> 1)) & 0x55; }
+        }
+        memcpy(q + 4, &a, 2); memcpy(q + 6, &b, 2);
+    }
+}
+
 static void load_city(const char *dir) {
     char pth[300], mg[4];
     snprintf(pth, sizeof pth, "%stexkota.bin", dir);
@@ -62,7 +85,7 @@ static void load_city(const char *dir) {
             CTex *t = &ct[nct];
             t->h = h[0]; t->w = h[1] & 0xffff; t->ht = h[1] >> 16; t->f = h[2];
             t->px = memalign(16, h[3]);
-            if (!t->px || fread(t->px, 1, h[3], f) != h[3]) break;
+            if (!t->px || fread(t->px, 1, h[3], f) != h[3]) break; tajamkan((unsigned char *)t->px, h[3], (t->f & 255) == 34);
             nct++;
         }
     }
