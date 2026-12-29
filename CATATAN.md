@@ -101,3 +101,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: tekstur telat saat ngebut; petak depan dimuat lebih dulu
 - dahulukan petak depan: tekstur telat sama saja
 - PROSES UJI: antrean muat petak 2 -> 4
+- antrean muat 4: tekstur sama saja, FPS stabil
+- jalan telat = gundukan tanah di tengah jalan (>300 km/jam + nitro); log jatah/belum ditambah

@@ -175,7 +175,7 @@ static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tf
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
 static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n, a_cpu, a_lain, u0;
-static unsigned int c_maks, a_mbl, a_efk, a_hud, p_u;
+static unsigned int c_maks, a_mbl, a_efk, a_hud, p_u, a_jatah, a_belum;
 static unsigned int f_muat, f_gambar, f_gpu, telat, mdt, mm, mg, mp, mi;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static SceUID lsema = -1;
@@ -245,6 +245,7 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         sceKernelSignalSema(lsema, 1);
     }
     diam = (fly == 0); lx = ctx; ly = cty;
+    if (hinit && pend) a_belum++;
     if (!hinit && pend == 0) {
         float bd = 1e30f, bz = 0; int found = 0;
         for (int s = 0; s < MAXS; s++) if (sls[s].e >= 0) for (unsigned int k = 0; k < sls[s].np; k++) {
@@ -1136,8 +1137,8 @@ static void draw_tiles(float cx, float cy, float ang) {
             float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
             int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -2.0f * tw);
             if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
-            else if (m[q] >= 0) sl = &sls[m[q]];
-            else continue;
+            else { if (ex * fx + ey * fy >= 0.0f && ex * ex + ey * ey < 2.25f * tw * tw) a_jatah++;
+                if (m[q] >= 0) sl = &sls[m[q]]; else continue; }
             first = 0;
         }
         for (unsigned int k = 0; k < sl->np; k++) {
@@ -2212,13 +2213,13 @@ int main(int argc, char **argv) {
             { char tp[300]; snprintf(tp, sizeof tp, "%stengok.txt", tdir); FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%.3f", tengok); fclose(tf); } }
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u cmaks %u mobil %u efek %u hud %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n, c_maks, a_mbl / st_n, a_efk / st_n, a_hud / st_n); fclose(lf); }
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u cmaks %u mobil %u efek %u hud %u jatah %u belum %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n, c_maks, a_mbl / st_n, a_efk / st_n, a_hud / st_n, a_jatah, a_belum); fclose(lf); }
             {
                 char sp[300]; snprintf(sp, sizeof sp, "%.*sspawn.txt", (int)strlen(tdir) - 6, tdir);
                 FILE *sf = fopen(sp, "w");
                 if (sf) { fprintf(sf, "%.3f %.3f %.3f %.2f\n", cx, cy, kz, ang); fclose(sf); }
             }
-            st_n = a_cpu = a_lain = a_muat = a_gambar = a_gpu = telat = mdt = c_maks = a_mbl = a_efk = a_hud = 0;
+            st_n = a_cpu = a_lain = a_muat = a_gambar = a_gpu = telat = mdt = c_maks = a_mbl = a_efk = a_hud = a_jatah = a_belum = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
