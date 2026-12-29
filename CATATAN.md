@@ -58,3 +58,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - jalan.bin (57524 titik, lama 57073) belum diuji
   khusus di game
 - Blok "Jalankan semua" belum diuji sekali jalan
+
+## Rem tangan dan kamera (29 Des 2026, cocok)
+- R = rem sekitar 1,5x rem kaki, tanpa slip; analog lurus: mobil nyerong sedikit
+- Kamera mengayun halus saat R; tinggi 1,95; deteksi dinding sekitar 0,5 detik
+- Semua ini perilaku buatan sendiri, bukan dari ISO
