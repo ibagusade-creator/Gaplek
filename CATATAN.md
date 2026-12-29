@@ -145,3 +145,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: taksi terdorong dan berputar saat ditabrak, tertahan tembok; angka buatan sendiri
 - tabrak lurus dari belakang: COCOK
 - PROSES UJI: tabrakan bentuk kotak, senggolan samping hanya menggeser
+- PROSES UJI: taksi: belakang laju -50%, depan -30%, samping -70%, serempet geser sedikit; dorongan buatan sendiri

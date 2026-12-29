@@ -2038,26 +2038,33 @@ int main(int argc, char **argv) {
                 }
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
                 if (tknp) { /* tabrak taksi: dua kotak 4,5 x 1,8 m */
-                    static int menempel = 0; int kena = 0;
+                    static int jeda = 0, menempel = 0; int kena = 0;
                     float ax[4] = { sinf(ang), cosf(ang), sinf(tka), cosf(tka) }, ay[4] = { cosf(ang), -sinf(ang), cosf(tka), -sinf(tka) };
                     float dx = tkx - cx, dy = tky - cy, o = 1e9f, nx = 0.0f, ny = 0.0f;
-                    for (int k = 0; k < 4; k++) { /* cari arah tembus paling dangkal */
+                    for (int k = 0; k < 4; k++) {
                         float r = TSC * (2.25f * (fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + fabsf(ax[k] * ax[2] + ay[k] * ay[2])) + 0.9f * (fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + fabsf(ax[k] * ax[3] + ay[k] * ay[3])));
                         float p = dx * ax[k] + dy * ay[k], ov = r - fabsf(p);
                         if (ov < o) { o = ov; nx = p < 0.0f ? -ax[k] : ax[k]; ny = p < 0.0f ? -ay[k] : ay[k]; }
                     }
+                    if (jeda > 0) jeda--;
                     if (o > 0.0f) {
                         kena = 1;
+                        /* posisi mobilku dilihat dari taksi: fa maju, fs samping */
+                        float fa = -(dx * ax[2] + dy * ay[2]) / TSC, fs = -(dx * ax[3] + dy * ay[3]) / TSC;
+                        int ujung = fabsf(fa) / 4.5f > fabsf(fs) / 1.8f;
+                        float rugi = !ujung ? 0.70f : fa < 0.0f ? 0.50f : 0.30f;   /* laju mobilku */
+                        float lempar = !ujung ? 0.25f : fa < 0.0f ? 0.70f : 0.25f; /* bagian ke taksi */
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
-                        else { cx -= nx * o * 0.3f; cy -= ny * o * 0.3f; tkx += nx * o * 0.7f; tky += ny * o * 0.7f; }
+                        else { cx -= nx * o * (1.0f - lempar); cy -= ny * o * (1.0f - lempar); tkx += nx * o * lempar; tky += ny * o * lempar; }
                         float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - (tkvx * nx + tkvy * ny);
-                        if (vn > 0.0f) {
-                            float u = fmaxf(-1.0f, fminf(1.0f, -(dx * ax[2] + dy * ay[2]) / (2.25f * TSC))); /* titik kena di badan taksi */
-                            tkvx += nx * vn * 0.6f; tkvy += ny * vn * 0.6f;
-                            tkw += u * (nx * cosf(tka) - ny * sinf(tka)) * vn * 0.06f;
-                        }
-                        if (!menempel) laju *= 1.0f - fmaxf(0.03f, 0.30f * depan * depan);
-                        else if (vn > 0.0f) laju *= 1.0f - 0.01f * depan * depan;
+                        if (vn > 0.0f && !menempel && jeda == 0) {
+                            float u = fmaxf(-1.0f, fminf(1.0f, fa / 2.25f));
+                            tkvx += nx * vn * lempar; tkvy += ny * vn * lempar;
+                            if (depan * depan < 0.25f) { tkvx += sinf(ang) * laju * 0.05f; tkvy += cosf(ang) * laju * 0.05f; } /* serempet */
+                            tkw += u * (nx * cosf(tka) - ny * sinf(tka)) * vn * lempar * 0.08f;
+                            laju *= 1.0f - fmaxf(0.03f, rugi * depan * depan);
+                        } else if (vn > 0.0f) laju *= 1.0f - 0.03f * depan * depan;
+                        jeda = 20;
                     }
                     menempel = kena;
                 }
