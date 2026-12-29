@@ -175,7 +175,7 @@ static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tf
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
 static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n, a_cpu, a_lain, u0;
-static unsigned int c_maks;
+static unsigned int c_maks, a_mbl, a_efk, a_hud, p_u;
 static unsigned int f_muat, f_gambar, f_gpu, telat, mdt, mm, mg, mp, mi;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
 static SceUID lsema = -1;
@@ -1097,7 +1097,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         TEnt *t = &tle[sls[s].e];
         float dx = ((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx;
         float dy = ((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-        if (dx * fx + dy * fy < -0.71f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
+        if (dx * fx + dy * fy < -1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         // buang tile jauh di samping pandangan
         if (fabsf(dx * fy - dy * fx) > dx * fx + dy * fy + 1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         int j = n++;
@@ -1130,7 +1130,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         if (m[q] != -3) {
             TEnt *te = &tle[sl->e];
             float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -1.0f * tw);
+            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -2.0f * tw);
             if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
             else if (m[q] >= 0) sl = &sls[m[q]];
             else continue;
@@ -2136,11 +2136,13 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
+        p_u = sceKernelGetSystemTimeLow(); a_mbl += p_u - u0;
         if (trk && hinit) cerah();
         if (trk && hinit) sore();
         if (trk && hinit) kabur(laju, nitro_k);
         if (trk && hinit) ban(pad.Buttons, cx, cy, kz, ang, laju, terbang, mata);
         if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
+        a_efk += sceKernelGetSystemTimeLow() - p_u;
         if (trk && hinit) { /* mobil bayangan nitro */
             static float nb = 0.0f;
             nb = nitro_k;
@@ -2194,8 +2196,10 @@ int main(int argc, char **argv) {
             hujan_teduh += fmaxf(-1.0f / 15.0f, fminf(1.0f / 15.0f, (atap ? 1.0f : 0.0f) - hujan_teduh));
             hujan(pad.Buttons, laju);
         }
+    p_u = sceKernelGetSystemTimeLow();
     if (trk && hinit) speedo(laju);
         if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
+        a_hud += sceKernelGetSystemTimeLow() - p_u;
         sceGuFinish();
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
@@ -2204,13 +2208,13 @@ int main(int argc, char **argv) {
             { char tp[300]; snprintf(tp, sizeof tp, "%stengok.txt", tdir); FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%.3f", tengok); fclose(tf); } }
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
             FILE *lf = fopen(lp, "a");
-            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u cmaks %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n, c_maks); fclose(lf); }
+            if (lf) { fprintf(lf, "muat %u gambar %u gpu %u draw %u tri %u pos %.3f %.3f %.3f %.2f telat %u maks %u m %u g %u p %u ke %u cpu %u lain %u cmaks %u mobil %u efek %u hud %u\n", a_muat / st_n, a_gambar / st_n, a_gpu / st_n, st_draw, st_tri, cx, cy, cz, ang, telat, mdt, mm, mg, mp, mi, a_cpu / st_n, a_lain / st_n, c_maks, a_mbl / st_n, a_efk / st_n, a_hud / st_n); fclose(lf); }
             {
                 char sp[300]; snprintf(sp, sizeof sp, "%.*sspawn.txt", (int)strlen(tdir) - 6, tdir);
                 FILE *sf = fopen(sp, "w");
                 if (sf) { fprintf(sf, "%.3f %.3f %.3f %.2f\n", cx, cy, kz, ang); fclose(sf); }
             }
-            st_n = a_cpu = a_lain = a_muat = a_gambar = a_gpu = telat = mdt = c_maks = 0;
+            st_n = a_cpu = a_lain = a_muat = a_gambar = a_gpu = telat = mdt = c_maks = a_mbl = a_efk = a_hud = 0;
         }
         { static unsigned int vl = 0; do sceDisplayWaitVblankStart(); while (sceDisplayGetVcount() - vl < 2); vl = sceDisplayGetVcount(); }
         sceGuSwapBuffers();
