@@ -762,6 +762,7 @@ static void matahari(const char *dir) {
 static const void *kp_pix; static unsigned int kp_w, kp_h, kp_dasar;
 static unsigned int __attribute__((aligned(16))) kp_pal[256];
 static float kp_basah; static int kp_mati; static float kp_mx, kp_my, kp_mz, kp_arah; static int kp_flip, kp_n;
+static unsigned int *genangan_tex(void);
 static void langit(const char *dir, int flip) {
     static int siap = 0;
     static unsigned nv[2], ni[2], w[2], h[2];
@@ -789,6 +790,7 @@ static void langit(const char *dir, int flip) {
             kp_dasar = n ? (r / n) | ((g / n) << 8) | ((b / n) << 16) : 0x665040u;
             for (int j = 0; j < 256; j++) kp_pal[j] = (((unsigned int *)pal[1])[j] & 0xff000000u) | 0x00cdc3beu;
             kp_pix = pix[1]; kp_w = w[1]; kp_h = h[1];
+            genangan_tex();
             sceKernelDcacheWritebackAll(); siap = 1;
         }
     }

@@ -96,3 +96,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - MASALAH LAMA: tekstur jalan depan sering telat
 - BUG: hujan pertama kali FPS turun sampai 14; setelah dimatikan sampai kering lalu dinyalakan lagi, aman
 - FPS turun di tempat tertentu: dilewati, tunggu laporan
+- PROSES UJI: hujan pertama FPS 14 (satu frame 0.55 s); genangan_tex dibuat saat loading
