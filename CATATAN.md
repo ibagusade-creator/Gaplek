@@ -21,6 +21,9 @@ python3 -B $R/07_laut.py $T/laut.bin
 python3 -B $R/08_bayang.py $T/bayang.bin
 python3 -B $R/09_jalan.py $T/jalan.bin
 python3 -B $R/10_air.py $T/air.bin
+python3 -B $R/11_ban.py $HOME
+(cd $HOME && python3 -B $R/../arsip/jd.py 8d6ecace && python3 -B $R/12_taksi.py $HOME)
+python3 -B $R/13_jalan_traffic.py $HOME/rn.bin
 echo SELESAI )
 
 ## Pasang
