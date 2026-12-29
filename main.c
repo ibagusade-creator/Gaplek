@@ -2036,8 +2036,8 @@ int main(int argc, char **argv) {
                 } else {
                     /* lepas landas: tinggi sebanding laju x tanjakan, berbanding terbalik bobot */
                     if (darat >= 10 && ngebut && vz > 0.0f) { const float bobot = 1300.0f;
-                        float h = fminf(1.8f, 0.15f * vt * (1300.0f / bobot)); vz = sqrtf(2.0f * grav * h); }
-                    darat = 0; vz = fminf(vz, sqrtf(2.0f * grav * 1.8f)); vz -= grav * dt; kz = jatuh; }
+                        float h = fminf(2.1f, 0.18f * vt * (1300.0f / bobot)); vz = sqrtf(2.0f * grav * h); }
+                    darat = 0; vz = fminf(vz, sqrtf(2.0f * grav * 2.1f)); vz -= grav * dt; kz = jatuh; }
                 if (kz - tz < 0.3f * TSC) {
                     static int giliran = 0; giliran ^= 1;
                     float jr = (giliran ? 1.3f : 0.8f) * TSC;

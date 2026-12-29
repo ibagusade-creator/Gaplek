@@ -85,3 +85,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - loncat tahap 1: pengali 0.15, maks 1.8 m (3 m nyangkut di terowongan)
 - loncat maks 1.8 m: COCOK
 - PROSES UJI: getar di tanjakan (batas vz lama dikembalikan, darat >= 10)
+- getar di tanjakan: HILANG
+- PROSES UJI: loncat pengali 0.18, maks 2.1 m
