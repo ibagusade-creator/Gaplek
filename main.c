@@ -1652,7 +1652,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
     }
     fr++;
     int gas = (tb & PSP_CTRL_CROSS) && !(tb & (PSP_CTRL_SQUARE | PSP_CTRL_RTRIGGER)) && udara <= 0.0f;
-    sisa = gas && laju > -0.5f && laju < 13.9f; /* roda selip selama digas di bawah 50 km/jam */
+    sisa = gas && laju > -0.5f && laju < 13.9f + 8.3f * licin; /* hujan: selip sampai 80 km/jam */ /* roda selip selama digas di bawah 50 km/jam */
     selip_k += fmaxf(-0.05f, fminf(0.15f, (sisa > 0 ? 1.0f : 0.0f) - selip_k));
     if (!ada) return;
     float fx = sinf(ang), fy = cosf(ang);
@@ -1681,6 +1681,9 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         }
         if (fr % (rem && !putar ? 6 : 3) == 0) for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; kuat[na] = rem && !putar ? 22.0f : 38.0f; na = (na + 1) % 48; }
     } else sambung = 0;
+    /* hujan: kabut di roda memakai asap selip, tanpa bekas ban */
+    if (hujan_deras > 0.4f && hujan_teduh < 0.5f && fabsf(laju) > 2.8f && udara <= 0.0f && !(sisa > 0 || rem || selip_hujan) && fr % 2 == 0)
+        for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; kuat[na] = 26.0f; na = (na + 1) % 48; }
     int st = sceGuGetAllStatus();
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumUpdateMatrix();
     sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND);
@@ -1890,7 +1893,7 @@ int main(int argc, char **argv) {
             if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 0.0f) a = -1.5f * (26.1f + 0.64f * laju * laju / 1300.0f);
             /* licin mulai hujan 20%, penuh saat hujan 100%; rem melemah sampai 25% */
             licin = fminf(1.0f, fmaxf(0.0f, (hujan_deras - 0.2f) / 0.8f)) * (1.0f - hujan_teduh);
-            if (a < 0.0f && laju > 0.0f) a *= 1.0f - 0.25f * licin;
+            if (a < 0.0f && laju > 0.0f) a *= 1.0f - 0.12f * licin;
             /* drift pelan: R + belok di bawah 50 km/jam, rem ringan agar bisa balik arah */
             int drift = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 1.5f && laju < 13.9f && abs((int)pad.Lx - 128) > 60;
             /* masuk bertahap (tidak mendadak di 50 km/jam); br = lepas rem, sk = selip */
@@ -1909,7 +1912,7 @@ int main(int argc, char **argv) {
             if (laju > 105.6f) laju = 105.6f;
             if (laju < -12.0f) laju = -12.0f;
             float belok = 0.064f * laju / (8.0f + fabsf(laju)) * (1.0f / (1.0f + fabsf(laju) / 90.0f)) * 0.65f * (1.0f + 1.0f * fminf(1.0f, fmaxf(0.0f, (22.0f - fabsf(laju)) / 14.0f)));
-            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } belok *= 1.0f - 0.15f * licin; ang += belok * setir;
+            static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } belok *= 1.0f - 0.08f * licin; ang += belok * setir;
             /* bobot mobil: putaran dan balik lurusnya lambat */
             yaw += (0.04f * setir * sk - yaw) * 0.07f; if (laju <= 0.0f) yaw = 0.0f; ang += yaw;
             float slip = remainderf(ang - gerak, 6.2831853f);
@@ -1917,7 +1920,7 @@ int main(int argc, char **argv) {
             static float lebar = 0.0f;
             lebar += (licin * fminf(1.0f, fmaxf(0.0f, (laju - 27.8f) / 13.9f)) * fminf(1.0f, fmaxf(0.0f, (fabsf(setir) - 0.4f) / 0.4f)) - lebar) * 0.1f;
             selip_hujan = lebar > 0.1f && terbang <= 0.0f;
-            slip = laju > 1.5f && fabsf(slip) < 1.5f ? fmaxf(-0.6f, fminf(0.6f, slip * 0.9f * fmaxf(sk, 0.85f * lebar))) : 0.0f;
+            slip = laju > 1.5f && fabsf(slip) < 1.5f ? fmaxf(-0.6f, fminf(0.6f, slip * 0.9f * fmaxf(sk, 0.5f * lebar))) : 0.0f;
             gerak = ang - slip; ang = gerak; /* gerak dan tabrakan memakai arah gerak */
             /* R saat analog lurus: mobil nyerong sedikit ke kiri/kanan; buatan sendiri */
             { static int tahan = 0, sisi = 1; if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f) { if (tahan == 0) sisi = (sceKernelGetSystemTimeLow() >> 4) & 1 ? 1 : -1;
@@ -2152,7 +2155,7 @@ int main(int argc, char **argv) {
         if (trk && hinit) sore();
         if (trk && hinit) kabur(laju, nitro_k);
         if (trk && hinit) ban(pad.Buttons, cx, cy, kz, ang, laju, terbang, mata);
-        if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); hujan_roda(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang, laju, TSC); }
+        if (trk && hinit) { percik(cx - mata.x, cy - mata.y, kz + terbang - mata.z, ang); }
         a_efk += sceKernelGetSystemTimeLow() - p_u;
         if (trk && hinit) { /* mobil bayangan nitro */
             static float nb = 0.0f;
