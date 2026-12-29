@@ -1842,6 +1842,41 @@ static float rn_pos(const Ruas *r, int d, int lj, float u, float *x, float *y, f
     *tx = fx; *ty = fy;
     return pj;
 }
+/* buang ruas yang ujungnya buntu (mis. masuk parkiran), diulang sampai tidak ada lagi */
+static unsigned char *hidup = 0;
+static int rn_ok(int i, int d) { return !hidup || hidup[2 * i + d]; }
+static void rn_saring(void) {
+    int n = 2 * rn_nr, ubah = 1; short (*s)[7] = malloc(n * sizeof *s);
+    hidup = (unsigned char *)calloc(n, 1);
+    if (!s || !hidup) { free(s); free(hidup); hidup = 0; return; }
+    for (int k = 0; k < n; k++) {
+        int i = k >> 1, d = k & 1, m = 0; Ruas r; rn_ruas(i, &r);
+        for (int j = 0; j < 7; j++) s[k][j] = -1;
+        if (!rn_boleh(&r, d, 0)) continue;
+        hidup[k] = 1;
+        float x, y, z, tx, ty, ux, uy; rn_pos(&r, d, 0, 1.0f, &x, &y, &z, &tx, &ty);
+        int node = r.n[d ? 0 : 1]; const unsigned char *t = rn_titik(node);
+        for (int j = 0; j < t[16] && j < 7; j++) {
+            unsigned short q; memcpy(&q, t + 18 + 2 * j, 2);
+            if (q == i || q >= rn_nr) continue;
+            Ruas v; rn_ruas(q, &v);
+            int e = v.n[0] == node ? 0 : 1;
+            if (!rn_boleh(&v, e, 0)) continue;
+            rn_pos(&v, e, 0, 0.05f, &x, &y, &z, &ux, &uy);
+            if (ux * tx + uy * ty > 0.0f) s[k][m++] = 2 * q + e;
+        }
+    }
+    while (ubah) {
+        ubah = 0;
+        for (int k = 0; k < n; k++) {
+            if (!hidup[k]) continue;
+            int ada = 0;
+            for (int j = 0; j < 7; j++) if (s[k][j] >= 0 && hidup[s[k][j]]) ada = 1;
+            if (!ada) { hidup[k] = 0; ubah = 1; }
+        }
+    }
+    free(s);
+}
 /* lajur searah (ax, ay) yang paling dekat; return jarak (m) */
 static float rn_cari(float px, float py, float pz, float ax, float ay) {
     float best = 1e18f;
@@ -1851,7 +1886,7 @@ static float rn_cari(float px, float py, float pz, float ax, float ay) {
         float qx = (g[2] - TC[0]) * TSC - px, qy = (-g[0] - TC[1]) * TSC - py;
         if (qx * qx + qy * qy > 90000.0f * TSC * TSC) continue; /* 300 m */
         for (int d = 0; d < 2; d++) {
-            if (!rn_boleh(&r, d, 0)) continue;
+            if (!rn_boleh(&r, d, 0) || !rn_ok(i, d)) continue;
             for (int lj = 0; lj < 3; lj++)
                 for (int k = 0; k <= 16; k++) {
                     float x, y, z, tx, ty; rn_pos(&r, d, lj, k / 16.0f, &x, &y, &z, &tx, &ty);
@@ -1866,7 +1901,7 @@ static float rn_cari(float px, float py, float pz, float ax, float ay) {
 static void rn_muncul(float cx, float cy) {
     for (int coba = 0; coba < 200; coba++) {
         int i = rand() % rn_nr, d = rand() & 1, lj = rand() % 2; Ruas r; rn_ruas(i, &r);
-        if (!rn_boleh(&r, d, lj)) continue;
+        if (!rn_boleh(&r, d, lj) || !rn_ok(i, d)) continue;
         float u = (rand() % 100) / 100.0f, x, y, z, tx, ty; rn_pos(&r, d, lj, u, &x, &y, &z, &tx, &ty);
         float j = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy)) / TSC;
         if (j < 150.0f || j > 1000.0f) continue;
@@ -1885,6 +1920,7 @@ static void rn_muat(const char *dir) {
         } else { free(rn); rn = 0; }
     }
     fclose(f);
+    if (rn) rn_saring();
     if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
 }
 static void rn_jalan(float cx, float cy) {
@@ -1909,7 +1945,7 @@ static void rn_jalan(float cx, float cy) {
             if (i == js || i >= rn_nr) continue;
             Ruas q; rn_ruas(i, &q);
             int d = q.n[0] == node ? 0 : 1;
-            if (!rn_boleh(&q, d, 0)) continue;
+            if (!rn_boleh(&q, d, 0) || !rn_ok(i, d)) continue;
             float qx, qy, qz, ux, uy; rn_pos(&q, d, jl, 0.05f, &qx, &qy, &qz, &ux, &uy);
             float c = ux * tx + uy * ty;
             if (c > lurusnya) { lurusnya = c; pilih = i; pd = d; }

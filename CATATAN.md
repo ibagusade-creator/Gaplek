@@ -152,3 +152,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Taksi terbawa dulu baru meluncur, laju turun bertahap: COCOK
 - Data jalan asli (RNgp): ISO 545110128-545450204 -> rn.bin di MWVIEW
 - PROSES UJI: taksi berjalan di jalan asli, 40 km/jam, muncul ulang 150 m-1 km; laju dan belok buatan sendiri
+- PROSES UJI: taksi tidak masuk jalan buntu/parkiran
