@@ -143,3 +143,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Urutan taksi ini belum diuji dari nol
 - PROSES UJI: taksi diam bisa ditabrak (laju -30%), mobil tertahan
 - PROSES UJI: taksi terdorong dan berputar saat ditabrak, tertahan tembok; angka buatan sendiri
+- tabrak lurus dari belakang: COCOK
+- PROSES UJI: tabrakan bentuk kotak, senggolan samping hanya menggeser
