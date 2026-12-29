@@ -154,3 +154,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: taksi berjalan di jalan asli, 40 km/jam, muncul ulang 150 m-1 km; laju dan belok buatan sendiri
 - PROSES UJI: taksi tidak masuk jalan buntu/parkiran
 - Taksi berjalan di jalan asli, tidak masuk parkiran: COCOK
+- Pagar FRATPICKET bisa hancur (skrip/arsip/e10.py, e12.py): COCOK
