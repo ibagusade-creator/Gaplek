@@ -1961,7 +1961,7 @@ int main(int argc, char **argv) {
               float r = kam_nitro ? 0.06f : 0.07f;
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau - jk) * r; }
-            { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? -0.3f * roda_setir : 0.0f; goyang += (mau - goyang) * 0.12f;
+            { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? -0.15f * roda_setir : 0.0f; static float g1 = 0.0f; g1 += (mau - g1) * 0.08f; goyang += (g1 - goyang) * 0.08f;
               lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : goyang; }
             { static float d_kam = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
               if (gil_kam++ % 3 == 0) { d_kam = jk; while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; static float riw[5] = { 6.0f, 6.0f, 6.0f, 6.0f, 6.0f }; riw[gil_kam / 3 % 5] = d_kam; d_sah = d_kam; for (int i = 0; i < 5; i++) d_sah = fmaxf(d_sah, riw[i]); }
