@@ -92,3 +92,7 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: FPS 25 saat mentok tembok, pencarian jarak kamera dihemat
 - FPS 26 di dekat tembok (pos -121.8 -69.5): gpu 7.1, lain 7.6, cpu 7.2, gambar 3.8, muat 1.4 ms; telat 17 frame; bagian 'lain' belum dipecah. Ditunda.
 - PROSES UJI: radius belakang diperluas (gambar -1.5, detail penuh -2.0 petak) untuk kamera belakang nanti; log 'lain' dipecah
+- KEPUTUSAN: radius belakang tetap diperluas (abaikan catatan 'dikembalikan' bila ada)
+- MASALAH LAMA: tekstur jalan depan sering telat
+- BUG: hujan pertama kali FPS turun sampai 14; setelah dimatikan sampai kering lalu dinyalakan lagi, aman
+- FPS turun di tempat tertentu: dilewati, tunggu laporan
