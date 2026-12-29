@@ -135,3 +135,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: warna siang terik kebiruan (filter sore() diganti), taksi diredam; buatan sendiri
 - Warna siang terik kebiruan + taksi diredam: COCOK
 - PROSES UJI: tekstur dunia dipertajam saat dimuat (saturasi 1,45); buatan sendiri
+- Tekstur dunia dipertajam (saturasi 1,45): COCOK
