@@ -68,3 +68,10 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Gas dari diam: RPM meraung, bekas ban dan asap tipis
 - Tekstur asli SKID_ROAD dan TIRESPEW (rekaman 5a914411); perilaku buatan sendiri
 - Generator: skrip/final/11_ban.py folder_hasil -> ban.bin (perlu mw_list.txt, mw_idx.csv)
+
+## Selip, drift rem tangan, asap (29 Des 2026, aman)
+- Gas di bawah 50 km/jam: roda selip, RPM tinggi, bekas ban dan asap tipis
+- R + belok di bawah 50: slip bertahap dan berbobot, laju ditahan sekitar 20 km/jam
+- R analog lurus: rem kuat, sedikit nyerong, ada bekas ban
+- Perilaku buatan sendiri; hanya tekstur yang asli dari ISO
+- Rencana: diterapkan ke seluruh mobil JDM
