@@ -90,3 +90,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - loncat pengali 0.18, maks 2.1 m: COCOK
 - jarak loncat di BMW: COCOK
 - PROSES UJI: FPS 25 saat mentok tembok, pencarian jarak kamera dihemat
+- FPS 26 di dekat tembok (pos -121.8 -69.5): gpu 7.1, lain 7.6, cpu 7.2, gambar 3.8, muat 1.4 ms; telat 17 frame; bagian 'lain' belum dipecah. Ditunda.
