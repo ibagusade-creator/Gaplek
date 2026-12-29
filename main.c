@@ -1645,9 +1645,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
     }
     fr++;
     int gas = (tb & PSP_CTRL_CROSS) && !(tb & (PSP_CTRL_SQUARE | PSP_CTRL_RTRIGGER)) && udara <= 0.0f;
-    if (gas && laju > -0.5f && laju < 3.0f) sisa = 45;
-    if (!gas || laju > 16.0f) sisa = 0;
-    if (sisa > 0) sisa--;
+    sisa = gas && laju > -0.5f && laju < 13.9f; /* roda selip selama digas di bawah 50 km/jam */
     selip_k += fmaxf(-0.05f, fminf(0.15f, (sisa > 0 ? 1.0f : 0.0f) - selip_k));
     if (!ada) return;
     float fx = sinf(ang), fy = cosf(ang);
