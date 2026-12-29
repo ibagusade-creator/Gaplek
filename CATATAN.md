@@ -103,3 +103,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: antrean muat petak 2 -> 4
 - antrean muat 4: tekstur sama saja, FPS stabil
 - jalan telat = gundukan tanah di tengah jalan (>300 km/jam + nitro); log jatah/belum ditambah
+- hasil log ngebut: jatah 236, belum 165. PROSES UJI: petak depan diutamakan untuk jatah
