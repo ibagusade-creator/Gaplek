@@ -107,3 +107,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - urutan jatah depan: gundukan MAKIN PARAH, dibatalkan
 - DIKEMBALIKAN: dahulukan petak depan, antrean 4, urutan jatah depan (tembus makin parah). Radius belakang tetap
 - PROSES UJI: radius belakang dimatikan sementara (cek penyebab tembus)
+- diam: jatah 74, belum 0 -> gundukan karena jatah segitiga
+- PROSES UJI: jatah 96000, petak penuh 8, radius belakang dipasang
