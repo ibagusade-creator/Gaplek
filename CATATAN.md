@@ -106,3 +106,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - hasil log ngebut: jatah 236, belum 165. PROSES UJI: petak depan diutamakan untuk jatah
 - urutan jatah depan: gundukan MAKIN PARAH, dibatalkan
 - DIKEMBALIKAN: dahulukan petak depan, antrean 4, urutan jatah depan (tembus makin parah). Radius belakang tetap
+- PROSES UJI: radius belakang dimatikan sementara (cek penyebab tembus)

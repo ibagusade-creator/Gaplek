@@ -1100,7 +1100,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         TEnt *t = &tle[sls[s].e];
         float dx = ((t->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx;
         float dy = ((t->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-        if (dx * fx + dy * fy < -1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
+        if (dx * fx + dy * fy < -0.71f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         // buang tile jauh di samping pandangan
         if (fabsf(dx * fy - dy * fx) > dx * fx + dy * fy + 1.5f * tw && (fabsf(dx) > tw || fabsf(dy) > tw)) continue;
         int j = n++;
@@ -1133,7 +1133,7 @@ static void draw_tiles(float cx, float cy, float ang) {
         if (m[q] != -3) {
             TEnt *te = &tle[sl->e];
             float ex = ((te->tx + TX0 + 0.5f) * TT - TC[0]) * TSC - cx, ey = ((te->ty + TY0 + 0.5f) * TT - TC[1]) * TSC - cy;
-            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -2.0f * tw);
+            int boleh = te->lv != 0 || (penuh < 6 && ex * fx + ey * fy > -1.0f * tw);
             if (first || (boleh && beda <= extra)) { extra -= beda; if (te->lv == 0) penuh++; }
             else { if (ex * fx + ey * fy >= 0.0f && ex * ex + ey * ey < 2.25f * tw * tw) a_jatah++;
                 if (m[q] >= 0) sl = &sls[m[q]]; else continue; }
