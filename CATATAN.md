@@ -97,3 +97,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - BUG: hujan pertama kali FPS turun sampai 14; setelah dimatikan sampai kering lalu dinyalakan lagi, aman
 - FPS turun di tempat tertentu: dilewati, tunggu laporan
 - PROSES UJI: hujan pertama FPS 14 (satu frame 0.55 s); genangan_tex dibuat saat loading
+- hujan pertama FPS 14: AMAN
+- PROSES UJI: tekstur telat saat ngebut; petak depan dimuat lebih dulu
