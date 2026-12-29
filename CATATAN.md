@@ -82,3 +82,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Nanti saat traffic ada: traffic -30% laju, truk -80%, polisi SUV memental ringan
 
 - PROSES UJI: tinggi loncat = 0.25 x laju x tanjakan x (1300/bobot), maks 3 m (angka buatan sendiri, bobot masih tetap 1300)
+- loncat tahap 1: pengali 0.15, maks 1.8 m (3 m nyangkut di terowongan)
