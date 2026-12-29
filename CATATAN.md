@@ -88,3 +88,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - getar di tanjakan: HILANG
 - PROSES UJI: loncat pengali 0.18, maks 2.1 m
 - loncat pengali 0.18, maks 2.1 m: COCOK
+- jarak loncat di BMW: COCOK
