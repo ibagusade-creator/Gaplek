@@ -87,3 +87,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: getar di tanjakan (batas vz lama dikembalikan, darat >= 10)
 - getar di tanjakan: HILANG
 - PROSES UJI: loncat pengali 0.18, maks 2.1 m
+- loncat pengali 0.18, maks 2.1 m: COCOK
