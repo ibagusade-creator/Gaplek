@@ -63,3 +63,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - R = rem sekitar 1,5x rem kaki, tanpa slip; analog lurus: mobil nyerong sedikit
 - Kamera mengayun halus saat R; tinggi 1,95; deteksi dinding sekitar 0,5 detik
 - Semua ini perilaku buatan sendiri, bukan dari ISO
+
+## RPM, bekas ban, asap (29 Des 2026, dasar cocok)
+- Gas dari diam: RPM meraung, bekas ban dan asap tipis
+- Tekstur asli SKID_ROAD dan TIRESPEW (rekaman 5a914411); perilaku buatan sendiri
+- Generator: skrip/final/11_ban.py folder_hasil -> ban.bin (perlu mw_list.txt, mw_idx.csv)

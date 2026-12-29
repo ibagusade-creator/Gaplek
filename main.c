@@ -1635,7 +1635,7 @@ typedef struct { float u, v; unsigned int c; float x, y, z; } BV;
 static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float laju, float udara, ScePspFVector3 m) {
     static unsigned char __attribute__((aligned(16))) skid[64 * 32 * 4], asap[32 * 32 * 4];
     static int ada = -1, sisa = 0, nj = 0, na = 0, fr = 0, sambung = 0;
-    static float jj[256][2][2][3], ju[256][2], as[48][3], lalu[2][3], panjang = 0.0f;
+    static float jj[256][2][2][3], ju[256][2], as[48][3], lalu[2][3], panjang = 0.0f, kuat[48];
     static int jl[256], al[48];
     if (ada < 0) {
         ada = 0; FILE *f = fopen("ban.bin", "rb");
@@ -1658,9 +1658,10 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         rd[w][2] = kz; tanah(rd[w][0], rd[w][1], &rd[w][2]);
         if (fabsf(rd[w][2] - kz) > 0.8f * TSC) rd[w][2] = kz;
     }
-    if (sisa > 0) {
+    int rem = (tb & PSP_CTRL_RTRIGGER) && laju > 8.0f && udara <= 0.0f; /* rem tangan: bekas ban, asap sedikit */
+    if (sisa > 0 || rem) {
         float dx = rd[0][0] - lalu[0][0], dy = rd[0][1] - lalu[0][1], d = sqrtf(dx * dx + dy * dy) / TSC;
-        if (!sambung || d > 3.0f) { memcpy(lalu, rd, sizeof lalu); sambung = 1; }
+        if (!sambung || d > 6.0f) { memcpy(lalu, rd, sizeof lalu); sambung = 1; }
         else if (d > 0.25f) {
             for (int w = 0; w < 2; w++) for (int e = 0; e < 2; e++) {
                 const float *t = e ? rd[w] : lalu[w];
@@ -1672,7 +1673,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
             for (int w = 0; w < 2; w++) { ju[nj + w][0] = panjang; ju[nj + w][1] = panjang + d * 0.8f; jl[nj + w] = fr; }
             panjang = fmodf(panjang + d * 0.8f, 16.0f); nj = (nj + 2) % 256; memcpy(lalu, rd, sizeof lalu);
         }
-        if (fr % 3 == 0) for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; na = (na + 1) % 48; }
+        if (fr % (rem ? 6 : 3) == 0) for (int w = 0; w < 2; w++) { memcpy(as[na], rd[w], sizeof as[0]); al[na] = fr; kuat[na] = rem ? 22.0f : 38.0f; na = (na + 1) % 48; }
     } else sambung = 0;
     int st = sceGuGetAllStatus();
     sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumUpdateMatrix();
@@ -1697,7 +1698,7 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
         int i = (na + k) % 48, umur = fr - al[i]; if (umur >= 24) continue;
         float t = umur / 24.0f, r = (0.25f + 0.6f * t) * TSC;
         float x = as[i][0] - m.x, y = as[i][1] - m.y, z = as[i][2] + (0.2f + 0.7f * t) * TSC - m.z;
-        unsigned int c = ((unsigned int)(70.0f * (1.0f - t)) << 24) | 0xffffff; /* asap tipis */
+        unsigned int c = ((unsigned int)(kuat[i] * (1.0f - t)) << 24) | 0xffffff; /* asap tipis */
         BV a = { 0, 0, c, x - rx * r, y - ry * r, z + r }, b = { 1, 0, c, x + rx * r, y + ry * r, z + r },
            e = { 0, 1, c, x - rx * r, y - ry * r, z - r }, g = { 1, 1, c, x + rx * r, y + ry * r, z - r };
         *o++ = a; *o++ = b; *o++ = e; *o++ = e; *o++ = b; *o++ = g;
@@ -1893,7 +1894,7 @@ int main(int argc, char **argv) {
             static float setir = 0.0f; roda_setir = setir; { int lx = pad.Lx - 128; float mau = lx > 30 ? (lx - 30) / 97.0f : lx < -30 ? (lx + 30) / 97.0f : 0.0f; if (mau < -1.0f) mau = -1.0f; setir += (mau - setir) * (mau == 0.0f ? 0.25f : 0.08f); } { float kj = fabsf(laju) * 3.6f; belok *= kj < 100.0f ? 1.35f : kj < 150.0f ? 1.35f : kj < 200.0f ? 1.35f - 0.05f * (kj - 150.0f) / 50.0f : kj < 300.0f ? 1.3f : 1.3f + 0.12f * fminf(1.0f, (kj - 300.0f) / 80.0f); } ang += belok * setir;
             /* R saat analog lurus: mobil nyerong sedikit ke kiri/kanan; buatan sendiri */
             { static int tahan = 0, sisi = 1; if ((pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f) { if (tahan == 0) sisi = (sceKernelGetSystemTimeLow() >> 4) & 1 ? 1 : -1;
-                if (tahan < 20 && fabsf(setir) < 0.1f) ang += 0.006f * sisi; tahan++; } else tahan = 0; }
+                if (tahan < 20 && fabsf(setir) < 0.1f) ang += 0.008f * sisi; tahan++; } else tahan = 0; }
             
             if (laju != 0.0f) {
                 int ns = 1 + (int)(fabsf(laju) / 36.0f); ns = 1;
