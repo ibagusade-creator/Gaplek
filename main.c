@@ -1794,6 +1794,7 @@ static void gambar_roda(unsigned int k, float laju) {
 }
 /* traffic tahap 1: satu taksi diam (taksi.bin, takstex.bin) */
 static Part tkp[8]; static Tex tkt[8]; static unsigned int tknp = 0, tknt = 0;
+static float tkx, tky, tkz = 3.452f, tka = -82.66f, tkvx = 0.0f, tkvy = 0.0f, tkw = 0.0f;
 static void muat_taksi(const char *dir) {
     char p[340], m[4]; unsigned int hd[2], cnt[16], n = 0; int id[8]; float zm = 1e9f;
     sprintf(p, "%staksi.bin", dir); FILE *f = fopen(p, "rb"); if (!f) return;
@@ -1818,7 +1819,7 @@ static void muat_taksi(const char *dir) {
             }
         fclose(f);
     }
-    tknp = hd[1]; sceKernelDcacheWritebackAll();
+    tknp = hd[1]; tkx = -155.565f + sinf(tka) * 8.0f * TSC; tky = 15.576f + cosf(tka) * 8.0f * TSC; sceKernelDcacheWritebackAll();
 }
 
 static int load_car(const char *path) {
@@ -2038,17 +2039,21 @@ int main(int argc, char **argv) {
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
                 if (tknp) { /* tabrak taksi: tiap mobil = 3 lingkaran jari-jari 0,9 m */
                     static int menempel = 0; int kena = 0; float arah_tk = 0.0f;
-                    const float ta = -82.66f, qx = -155.565f + sinf(ta) * 8.0f * TSC, qy = 15.576f + cosf(ta) * 8.0f * TSC;
+                    const float ta = tka, qx = tkx, qy = tky;
                     for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
                         float dx = (qx + sinf(ta) * 1.3f * TSC * j) - (cx + sinf(ang) * 1.35f * TSC * i);
                         float dy = (qy + cosf(ta) * 1.3f * TSC * j) - (cy + cosf(ang) * 1.35f * TSC * i);
                         float d = sqrtf(dx * dx + dy * dy), min = 1.8f * TSC;
                         if (d >= min || d < 0.001f) continue;
-                        cx -= dx / d * (min - d); cy -= dy / d * (min - d); kena = 1;
+                        float nx = dx / d, ny = dy / d, o = min - d; kena = 1;
+                        if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
+                        else { cx -= nx * o * 0.3f; cy -= ny * o * 0.3f; tkx += nx * o * 0.7f; tky += ny * o * 0.7f; }
+                        float vn = laju * (sinf(ang) * nx + cosf(ang) * ny) - (tkvx * nx + tkvy * ny);
+                        if (vn > 0.0f) { tkvx += nx * vn * 0.6f; tkvy += ny * vn * 0.6f; tkw += j * (nx * cosf(ta) - ny * sinf(ta)) * vn * 0.05f; }
                         arah_tk = (sinf(ang) * dx + cosf(ang) * dy) / d;
                     }
                     if (kena && !menempel) laju *= 0.70f;
-                    else if (kena && laju * arah_tk > 0.0f) laju *= 0.90f;
+                    else if (kena && laju * arah_tk > 0.0f) laju *= 0.99f;
                     menempel = kena;
                 }
             }
@@ -2233,8 +2238,16 @@ int main(int argc, char **argv) {
         }
 
         if (trk && hinit && tknp) { /* taksi: 8 m di depan titik SELECT */
-            const float ta = -82.66f;
-            float tx = -155.565f + sinf(ta) * 8.0f * TSC, ty = 15.576f + cosf(ta) * 8.0f * TSC, tz = 3.452f;
+            { float v = sqrtf(tkvx * tkvx + tkvy * tkvy); /* taksi meluncur setelah ditabrak */
+              if (v > 0.1f) {
+                  float mx = tkvx / 30.0f * TSC, my = tkvy / 30.0f * TSC;
+                  if (tabrak(tkx, tky, tkz + 0.6f * TSC, mx + tkvx / v * 2.2f * TSC, my + tkvy / v * 2.2f * TSC, 0.0f, 0.0f)) { tkvx *= -0.2f; tkvy *= -0.2f; }
+                  else { tkx += mx; tky += my; }
+                  float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
+              } else tkvx = tkvy = 0.0f;
+              tka += tkw / 30.0f; tkw *= 0.92f; tanah(tkx, tky, &tkz); }
+            const float ta = tka;
+            float tx = tkx, ty = tky, tz = tkz;
             tanah(tx, ty, &tz);
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);

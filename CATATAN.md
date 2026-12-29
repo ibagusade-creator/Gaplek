@@ -142,3 +142,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Salin taksi.bin dan takstex.bin ke folder MWVIEW
 - Urutan taksi ini belum diuji dari nol
 - PROSES UJI: taksi diam bisa ditabrak (laju -30%), mobil tertahan
+- PROSES UJI: taksi terdorong dan berputar saat ditabrak, tertahan tembok; angka buatan sendiri
