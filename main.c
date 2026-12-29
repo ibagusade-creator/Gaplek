@@ -573,6 +573,7 @@ static void hgambar(int n, int w, int h, const float q[4][2]) {
     sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
 }
 static float selip_k = 0.0f, ban_bx = -1.35f, ban_by = 0.75f; /* meter */
+static float angguk = 0.0f, oleng = 0.0f; static int kena_pagar = 0; /* badan mobil saat loncat */
 static int gg = 0; static int getar_n = 0; static float getar_a = 0.0f; /* getar kamera saat tabrak lurus */
 static float dorong(float v) {
     static const float T[9] = { 170, 251, 340, 428, 467, 452, 411, 375, 350 };
@@ -1490,6 +1491,7 @@ static void gerak_benda(float cx, float cy, float kz, float ang, float *laju) {
                 b->vx = fx * v * 1.15f + fy * sisi * 3.0f; b->vy = fy * v * 1.15f - fx * sisi * 3.0f;
                 b->vz = 3.0f + fabsf(v) * 0.1f; b->wt = 4.0f + fabsf(v) * 0.15f; b->yaw = atan2f(b->vx, -b->vy);
             }
+            kena_pagar = 1;
             *laju *= b->kls == 2 ? 0.80f : b->kls == 1 ? 0.90f : 0.95f;
         } else if (b->kena == 1) {
             b->vz -= 9.8f / 60.0f;
@@ -2044,7 +2046,21 @@ int main(int argc, char **argv) {
                     if (giliran) dongak += (sudut - dongak) * 0.25f; else guling += (sudut - guling) * 0.25f;
                 }
                 ca += atan2f(sinf(ang - ca), cosf(ang - ca)) * 0.07f; { float d = atan2f(sinf(ang - ca), cosf(ang - ca)); if (d > 0.25f) ca = ang - 0.25f; if (d < -0.25f) ca = ang + 0.25f; }
-                { gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
+                { kena_pagar = 0; gerak_benda(cx, cy, kz, ang, &laju); gerak_benda(cx, cy, kz, ang, &laju); }
+                { static float puncak = 0.0f, turun = 0.0f, mir = 0.0f, mir_mau = 0.0f, amp = 0.0f; static int getar = 0;
+                  float tinggi = (kz - tz) / TSC; int udara = tinggi > 0.3f;
+                  if (udara) {
+                      if (tinggi > puncak) puncak = tinggi;
+                      /* makin tinggi, moncong makin menunduk saat jatuh */
+                      turun += (fminf(0.25f, 0.05f * puncak) * (vz < 0.0f ? 1.0f : 0.3f) - turun) * 0.08f;
+                      if (kena_pagar && mir_mau == 0.0f) mir_mau = (sceKernelGetSystemTimeLow() >> 4) & 1 ? 0.12f : -0.12f;
+                  } else {
+                      if (puncak > 0.6f) { getar = 16; amp = fminf(0.02f, 0.006f + 0.003f * puncak); }
+                      puncak = 0.0f; mir_mau = 0.0f; turun *= 0.75f;
+                  }
+                  mir += (mir_mau - mir) * 0.15f;
+                  angguk = turun; oleng = mir;
+                  if (getar > 0) { angguk += amp * (getar / 16.0f) * ((getar & 1) ? 1.0f : -1.0f); getar--; } }
             }
             static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static float jk = 6.0f, dk = 6.0f;
             { float kj = fabsf(laju) * 3.6f, mau = kj > 5.0f ? 7.0f : 5.0f;
@@ -2093,6 +2109,7 @@ int main(int argc, char **argv) {
             sceGumRotateZ(GU_PI / 2.0f - ang);
             sceGumRotateY(-dongak);
             sceGumRotateX(guling); bayangan();
+            sceGumRotateY(angguk); sceGumRotateX(oleng);
         }
         for (int pass = 0; pass < 2; pass++) for (unsigned int k = 0; k < (trk && !hinit ? 0 : np); k++) {
             int ti = parts[k].tex; if ((ti == -3) != (pass == 1)) continue; if (ti == -3) { sceGuDisable(GU_LIGHTING); sceGuColor(0x90302018); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); } else { sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING); }
