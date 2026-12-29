@@ -240,7 +240,7 @@ static void update_tiles(float cx, float cy, float *cz, float *ang) {
         }
         if (have) continue;
         if (r <= 1) pend++;
-        if (fr < 0 || fly >= 2) continue;
+        if (fr < 0 || fly >= 4) continue;
         sls[fr].je = e; sls[fr].job = 1; fly++;
         sceKernelSignalSema(lsema, 1);
     }
