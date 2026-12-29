@@ -78,5 +78,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 ## Tabrakan (29 Des 2026)
 - Tabrak lurus: berhenti, kamera bergetar (cocok)
-- Serempetan: laju berkurang lebih banyak (belum diuji)
+- Serempetan: laju berkurang lebih banyak (cocok)
 - Nanti saat traffic ada: traffic -30% laju, truk -80%, polisi SUV memental ringan
