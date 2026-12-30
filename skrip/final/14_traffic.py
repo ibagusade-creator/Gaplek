@@ -23,7 +23,7 @@ for n in 'TRAFTAXI TRAFPIZZA TRAFHA TRAFFICCOUP TRAFSTWAG TRAF4DSEDA TRAF4DSEDB 
     try:
         f=roda(n); assert f,'roda tidak ketemu'
         fy,ry=f[5]-0.23,abs(f[13])-0.23
-        ban='D' if n=='TRAFPICKUPA' else 'C'
+        ban='D' if n in ('TRAFPICKUPA','TRAFMINIVAN','TRAFSUVA') else 'C'
         s=src0
         for a,b in (("rekaman('8d6ecace')","rekaman('%s')"%kunci('CARS\\%s\\TEXTURES.BIN'%n)),
             ("rekaman('b1e3aa56')","rekaman('%s')"%kunci('CARS\\%s\\GEOMETRY.BIN'%n)),

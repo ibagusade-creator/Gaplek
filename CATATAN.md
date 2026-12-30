@@ -204,3 +204,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Tabrak depan laju tinggi (posisi frame sebelumnya dihitung): COCOK; kotak tetap 4,5 x 1,8 m
 
 - skrip/final/14_traffic.py: generator model traffic (roda dari ISO); trafha, pickupa, news cocok di pratinjau, model lain belum diperiksa
+- ban D untuk pickup, minivan, suv (ban C kotak); truk/semi baru 4 roda, camper dan trailer belum jadi
