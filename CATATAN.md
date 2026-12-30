@@ -243,3 +243,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 30 Des: berat traffic per mobil dari ISO dipasang di main.c (6275520), dites: cocok.
 - 30 Des: sensor antar-traffic (berhenti/melambat) dites: cocok. Ditambah: berhenti 1 m di belakang pemain (belum diuji).
 - 30 Des: traffic berhenti ±1 m di belakang pemain (sensor_pemain.py), dites: cocok.
+- 30 Des: 15 traffic tampil semua, O memanggil berderet; FPS 20-an (diperbaiki nanti). Dilewati: pizza, 4dsedb, minivan, camper, amb (bagian ban 0).
