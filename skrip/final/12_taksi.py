@@ -35,6 +35,15 @@ for hh,off,sz,dz,a,b in recs:
     dds=b'DDS '+struct.pack('<7I',124,0x81007,Ht,W,len(px),0,1)+bytes(44)+struct.pack('<2I4s5I',32,4,b'DXT1' if f==0x22 else b'DXT3',0,0,0,0,0)+struct.pack('<5I',0x1000,0,0,0,0)+px
     im=Image.open(io.BytesIO(dds)).convert('RGBA')
     texid['%08x'%hh]=len(texdat); texdat.append(im)
+# ban traffic: TRAFFIC_TIRE dari rekaman 4c937012
+_R=rekaman('4c937012')
+_s,_l=cari(_R,0,len(_R),0x33310004); _I=_R[_s:_s+_l]
+_e=[_I[i:i+124] for i in range(0,len(_I),124) if _I[i+36:i+40]==struct.pack('<I',0x896efc91)]
+assert len(_e)==1 and _e[0][74]==0x22 and struct.unpack_from('<HH',_e[0],68)==(128,128),'GAGAL: TRAFFIC_TIRE'
+_s,_l=cari(_R,0,len(_R),0x33320002); _B=_R[_s:_s+_l]; _B=_B[len(_B)-len(_B.lstrip(b'\x11')):]
+_o=struct.unpack_from('<I',_e[0],48)[0]; _x=_B[_o:_o+8192]
+_dds=b'DDS '+struct.pack('<7I',124,0x81007,128,128,len(_x),0,1)+bytes(44)+struct.pack('<2I4s5I',32,4,b'DXT1',0,0,0,0,0)+struct.pack('<5I',0x1000,0,0,0,0)+_x
+texid['896efc91']=len(texdat); texdat.append(Image.open(io.BytesIO(_dds)).convert('RGBA'))
 # geometri
 d=rekaman('b1e3aa56')
 def kids(o,e):
