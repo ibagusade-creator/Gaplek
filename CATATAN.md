@@ -197,5 +197,3 @@ jadi untuk sekarang pakai lokasi bawaan.
 - SHD_TC_COLLEGEHIGHWAY: kemungkinan nama tekstur
 - Batas wilayah jalan bebas: TIDAK ketemu di data tak terkompresi; data terkompresi belum dicari
 - Usulan (belum diputuskan): pakai daftar default (trafha, trafpickupa, trafnews, taksi)
-
-- PROSES UJI: lebar kotak taksi 1,8 -> 2,0 m (permintaan pengguna, bukan dari ISO)
