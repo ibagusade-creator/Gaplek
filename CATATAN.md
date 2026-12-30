@@ -256,3 +256,15 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Ban TRAILERLOG: tekstur 2dd81d07 dialihkan, cocok di pratinjau; belum diuji di game.
 
 - 3 gandar SEMI/CEMTR/DMPTR (ecar ExtraRearTireOffset, + = ke depan) dan putaran rodanya COCOK di game (63f5a82). SEMI 10000 kg, masuk daftar traffic.
+
+## Validasi ulang generator 14_traffic.py (30 Des 2026)
+- Dijalankan dari folder uji kosong: Gapleknfs/uji_gen14
+- JADI: 27/27 kendaraan; tidak ada laporan GAGAL.
+- Output: 27 direktori, masing-masing berisi model.bin, tex.bin, lihat.png.
+- Kelengkapan: 81/81 berkas tersedia dan tidak kosong.
+- Integritas tex.bin: 27/27 magic MWTX, jumlah tekstur, dimensi, dan panjang data konsisten.
+- PNG: 27/27 lolos Image.verify().
+- Kesimpulan: generator lulus uji pembuatan dan integritas dasar output.
+- Belum diuji: tampilan seluruh 27 model di PPSSPP; validasi format belum membuktikan kesesuaian visual atau perilaku dalam game.
+
+- Serempet samping traffic cocok: batas ujung ikut ukuran mobil (8f2f49b).

@@ -1994,6 +1994,7 @@ static void mobil_simpan(int n) {
 #undef A
     memcpy(m->p, tkp, sizeof tkp); memcpy(m->t, tkt, sizeof tkt);
 }
+static float tr_kp, tr_panjang, tr_tengah_x; static unsigned int trnp;
 /* sensor (buatan sendiri): traffic di depan sejajar lajur; <7 m berhenti, 7-15 m melambat */
 static int lihat_traffic(float x, float y, float a, float bx, float by, float *maju) {
     float dx = (bx - x) / TSC, dy = (by - y) / TSC, s = dx * cosf(a) - dy * sinf(a);
@@ -2007,6 +2008,15 @@ static float sensor_traffic(int n, float px, float py, float pz) {
         if (m == n || fabsf(mobil[m].z - tkz) > 3.0f * TSC || !lihat_traffic(tkx, tky, tka, mobil[m].x, mobil[m].y, &maju)) continue;
         if (n < m && lihat_traffic(mobil[m].x, mobil[m].y, mobil[m].a, tkx, tky, &balik)) continue; /* saling lihat: satu jalan dulu */
         v = fminf(v, fmaxf(0.0f, (maju - 7.0f) / 8.0f));
+    }
+    for (int m = 0; m < n_mobil; m++) { /* titik sepanjang trailer SEMI */
+        if (m == n || !trnp || mobil[m].massa <= 9000.0f || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
+        float ekor = 2.75f + (tr_kp - tr_tengah_x) / TSC + tr_panjang, maju;
+        for (float d = 3.0f; d < ekor + 3.0f; d += 3.0f) {
+            float e = fminf(d, ekor) * TSC;
+            if (lihat_traffic(tkx, tky, tka, mobil[m].x - sinf(mobil[m].a) * e, mobil[m].y - cosf(mobil[m].a) * e, &maju))
+                v = fminf(v, fmaxf(0.0f, (maju + 2.25f - tk_panjang - 7.0f) / 8.0f));
+        }
     }
     /* mobil pemain: berhenti di jarak pusat 5,5 m (celah 1 m, dua mobil 4,5 m). Lawan AI belum ada */
     float maju;
