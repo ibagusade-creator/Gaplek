@@ -2404,7 +2404,7 @@ int main(int argc, char **argv) {
                             && fabsf(samping) < (tk_lebar + 0.9f) && fabsf(muka) <= 3.0f && rel > 0.5f;
                         if (tabr) { vn = fmaxf(vn, rel); bag = fmaxf(bag, rel / fmaxf(0.5f, fabsf(laju))); }
                         if (serempet) { float r2 = fminf(0.2f, rugi * 0.25f); laju *= 1.0f - r2; jeda = 20; }
-                        if (vn > 0.0f && !menempel && jeda == 0) {
+                        if (vn > 0.0f && !menempel && jeda == 0 && !serempet) {
                             float kena_v = fabsf(laju) * fminf(1.0f, rugi * bag); /* laju yang hilang: hentakan kamera */
                             if (kena_v > 3.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + kena_v / 40.0f); }
                             laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi * bag)); /* maks 75% supaya masih sempat mendorong */
