@@ -199,3 +199,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Usulan (belum diputuskan): pakai daftar default (trafha, trafpickupa, trafnews, taksi)
 
 - Lebar kotak taksi 2,0 m: TIDAK cocok (tidak kena dianggap kena), kembali 1,8 m
+
+- PROSES UJI: tabrak depan laju tinggi terbaca serempetan (log: muka 1.58); posisi frame sebelumnya ikut dihitung

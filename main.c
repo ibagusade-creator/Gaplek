@@ -2238,6 +2238,11 @@ int main(int argc, char **argv) {
                         int ujung = fabsf(fa) / 4.5f > fabsf(fs) / 1.8f;
                         /* berat (kg) dari ATTRIBUTES.BIN: bmwm3gtre46 1300, traftaxi 1680; rumus buatan sendiri */
                         const float Mp = 1300.0f, Mt = 1680.0f, rugi = 1.2f * Mt / (Mp + Mt);
+                        /* laju tinggi: sentuhan baru terbaca setelah masuk dalam, hitung posisi satu frame sebelumnya */
+                        float am = laju < 0.0f ? -1.0f : 1.0f, mk = (dx * sinf(ang) + dy * cosf(ang)) / TSC * am, sp = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
+                        float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
+                        int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= 3.0f && mk + rl / 30.0f > 3.0f && fabsf(sp) < 1.8f && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
+                        if (tembus) { nx = sinf(ang) * am; ny = cosf(ang) * am; o = (4.5f - mk) * TSC; }
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
                         else { float bg = 0.1f; /* taksi berat: hampir tidak tergeser tumpukan kotak */ cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
                         float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f; /* laju taksi berjalan */
@@ -2247,7 +2252,7 @@ int main(int argc, char **argv) {
                         float arahku = laju < 0.0f ? -1.0f : 1.0f;
                         float muka = (dx * sinf(ang) + dy * cosf(ang)) / TSC * arahku, samping = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
                         float rel = (laju - jln * (hx * sinf(ang) + hy * cosf(ang))) * arahku;
-                        int tabr = muka > 3.0f && rel > 3.0f;
+                        int tabr = (muka > 3.0f || tembus) && rel > 3.0f;
                         if (tabr) { vn = fmaxf(vn, rel); bag = fmaxf(bag, rel / fmaxf(0.5f, fabsf(laju))); }
                         if (!menempel) { FILE *lf = fopen("ms0:/PSP/GAME/MWVIEW/tabrak.txt", "a"); if (lf) {
                             fprintf(lf, "laju %.1f rel %.1f vn %.1f muka %.2f samping %.2f o %.2f depan %.2f sudut %.2f jeda %d tabr %d\n",
