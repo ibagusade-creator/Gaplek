@@ -1965,18 +1965,18 @@ static void rn_jalan(float cx, float cy) {
 /* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
 #define NMOBIL 4
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
-static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f;
+static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
 typedef struct {
     Part p[8]; Tex t[8]; unsigned int np, nt;
     float x, y, z, a, vx, vy, w, r;
     int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
-    int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari;
+    int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa;
 } Mobil;
 static Mobil mobil[NMOBIL]; static int n_mobil = 0;
 #define TUKAR(A) A(x, tkx) A(y, tky) A(z, tkz) A(a, tka) A(vx, tkvx) A(vy, tkvy) A(w, tkw) A(r, tkr) \
     A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
     A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
-    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(np, tknp) A(nt, tknt)
+    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(np, tknp) A(nt, tknt)
 static void mobil_ambil(int n) {
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
@@ -2027,7 +2027,7 @@ static void muat_taksi(const char *dir) {
     static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" } };
     const float a0 = -82.66f;
     for (int n = 0; n < NMOBIL; n++) {
-        tk_jari = 0.30f; muat_model(dir, daftar[n][0], daftar[n][1]);
+        tk_jari = 0.30f; tk_massa = n < 2 ? 1680.0f : 3000.0f; muat_model(dir, daftar[n][0], daftar[n][1]);
         if (!tknp) continue;
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
@@ -2316,7 +2316,7 @@ int main(int argc, char **argv) {
                         float fa = -(dx * ax[2] + dy * ay[2]) / TSC, fs = -(dx * ax[3] + dy * ay[3]) / TSC;
                         int ujung = fabsf(fa) / 4.5f > fabsf(fs) / 1.8f;
                         /* berat (kg) dari ATTRIBUTES.BIN: bmwm3gtre46 1300, traftaxi 1680; rumus buatan sendiri */
-                        const float Mp = 1300.0f, Mt = 1680.0f, rugi = 1.2f * Mt / (Mp + Mt);
+                        const float Mp = 1300.0f, Mt = tk_massa, rugi = 1.2f * Mt / (Mp + Mt);
                         /* laju tinggi: sentuhan baru terbaca setelah masuk dalam, hitung posisi satu frame sebelumnya */
                         float am = laju < 0.0f ? -1.0f : 1.0f, mk = (dx * sinf(ang) + dy * cosf(ang)) / TSC * am, sp = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
                         float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
