@@ -174,4 +174,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 ## Dorongan taksi (30 Des 2026, menggantikan bagian "Tabrakan taksi" di atas)
 - COCOK: taksi terdorong searah benturan (tidak ikut belok), laju pemain turun sampai berhenti
 - Buatan sendiri: laju turun 8 m/s tiap detik, lepas bila beda arah > 9 derajat
-- Belum: posisi taksi melompat saat belok (sedang diuji), taksi terangkat saat kena samping
+- COCOK: taksi lepas saat belok tanpa melompat (d494f7a)
+- Tidak perlu: taksi terangkat saat kena samping (keputusan pengguna)
