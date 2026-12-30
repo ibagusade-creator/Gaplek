@@ -2675,7 +2675,7 @@ int main(int argc, char **argv) {
                 if (ti >= 0 && ti < (int)tknt) {
                     sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                     sceGuEnable(GU_TEXTURE_2D);
-                    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuModelColor(0x00a6a6a6, 0, 0, 0); sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
+                    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuModelColor(0x00666666, 0, 0, 0); sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
                 } else {
                     unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff50391e : 0xff787878;
                     sceGuModelColor(0x00000000, c, c, 0xff000000);
