@@ -1967,6 +1967,7 @@ static void rn_jalan(float cx, float cy) {
 #define NMOBIL 20
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
+static float tk_panjang = 2.25f, tk_lebar = 0.9f;
 typedef struct {
     Part p[8]; Tex t[8]; unsigned int np, nt;
     float x, y, z, a, vx, vy, w, r;
@@ -1984,6 +1985,12 @@ static void mobil_ambil(int n) {
     TUKAR(A)
 #undef A
     memcpy(tkp, m->p, sizeof tkp); memcpy(tkt, m->t, sizeof tkt);
+    { float x0=1e9f,x1=-1e9f,y0=1e9f,y1=-1e9f;
+      for (unsigned int k=0;k<tknp;k++) for (unsigned int q=0;q<tkp[k].nv;q++) {
+        float xx=tkp[k].v[q].x, yy=tkp[k].v[q].y;
+        x0=fminf(x0,xx); x1=fmaxf(x1,xx); y0=fminf(y0,yy); y1=fmaxf(y1,yy); }
+      if (x1>x0) tk_panjang=(x1-x0)*0.5f/TSC;
+      if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC; }
 }
 static void mobil_simpan(int n) {
     Mobil *m = &mobil[n];
@@ -2348,7 +2355,7 @@ int main(int argc, char **argv) {
                     float ax[4] = { sinf(ang), cosf(ang), sinf(tka), cosf(tka) }, ay[4] = { cosf(ang), -sinf(ang), cosf(tka), -sinf(tka) };
                     float dx = tkx - cx, dy = tky - cy, o = 1e9f, nx = 0.0f, ny = 0.0f;
                     for (int k = 0; k < 4; k++) {
-                        float r = TSC * (2.25f * (fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + fabsf(ax[k] * ax[2] + ay[k] * ay[2])) + 0.9f * (fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + fabsf(ax[k] * ax[3] + ay[k] * ay[3])));
+                        float r = TSC * (2.25f * fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + tk_panjang * fabsf(ax[k] * ax[2] + ay[k] * ay[2]) + 0.9f * fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + tk_lebar * fabsf(ax[k] * ax[3] + ay[k] * ay[3]));
                         float p = dx * ax[k] + dy * ay[k], ov = r - fabsf(p);
                         if (ov < o) { o = ov; nx = p < 0.0f ? -ax[k] : ax[k]; ny = p < 0.0f ? -ay[k] : ay[k]; }
                     }
@@ -2358,13 +2365,13 @@ int main(int argc, char **argv) {
                         kena = 1;
                         /* posisi mobilku dilihat dari taksi: fa maju, fs samping */
                         float fa = -(dx * ax[2] + dy * ay[2]) / TSC, fs = -(dx * ax[3] + dy * ay[3]) / TSC;
-                        int ujung = fabsf(fa) / 4.5f > fabsf(fs) / 1.8f;
+                        int ujung = fabsf(fa) / (2.0f * tk_panjang) > fabsf(fs) / (2.0f * tk_lebar);
                         /* berat (kg) dari ATTRIBUTES.BIN: bmwm3gtre46 1300, traftaxi 1680; rumus buatan sendiri */
                         const float Mp = 1300.0f, Mt = tk_massa, rugi = 1.2f * Mt / (Mp + Mt);
                         /* laju tinggi: sentuhan baru terbaca setelah masuk dalam, hitung posisi satu frame sebelumnya */
                         float am = laju < 0.0f ? -1.0f : 1.0f, mk = (dx * sinf(ang) + dy * cosf(ang)) / TSC * am, sp = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
                         float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f * tk_laju : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
-                        int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= 3.0f && mk + rl / 30.0f > 3.0f && fabsf(sp) < 1.8f && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
+                        int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= 3.0f && mk + rl / 30.0f > 3.0f && fabsf(sp) < (tk_lebar + 0.9f) && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
                         if (tembus) { nx = sinf(ang) * am; ny = cosf(ang) * am; o = (4.5f - mk) * TSC; }
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
                         else { float bg = 0.1f; /* taksi berat: hampir tidak tergeser tumpukan kotak */ cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
@@ -2384,7 +2391,7 @@ int main(int argc, char **argv) {
                             tkw = 0.0f; tkr = 0.0f;
                             if (tabr) { /* mulai menempel; pojok membuat posisinya nyerong. Buatan sendiri */
                                 tempel = 1; tps = samping; tpd = arahku; tpl = ang; tplama = fabsf(laju);
-                                tpa = tka + fmaxf(-1.0f, fminf(1.0f, samping / 1.8f)) * 0.45f;
+                                tpa = tka + fmaxf(-1.0f, fminf(1.0f, samping / (2.0f * tk_lebar))) * 0.45f;
                                 tkvx = tkvy = 0.0f;
                             } else { /* serempet: terdorong sedikit */
                                 float sd = sqrtf(12.0f * fminf(2.0f, vn * 0.055f) * 2.0f * Mp / (Mp + Mt));
