@@ -252,3 +252,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - BELUM: FPS turun ke 17-20 (tahap FPS)
 - BERIKUTNYA: perbaiki camper (urutan roda beda)
 - 30 Des: camper dibuang dari traffic (bukan mobil jalan sendiri), ambulans dipertahankan.
+
+- Ban TRAILERLOG: tekstur 2dd81d07 dialihkan, cocok di pratinjau; belum diuji di game.
