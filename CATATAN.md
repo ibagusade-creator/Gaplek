@@ -188,3 +188,12 @@ jadi untuk sekarang pakai lokasi bawaan.
 - industrial dan drag tanpa daftar sendiri (kemungkinan mewarisi default)
 - Angka ke-3 kemungkinan bobot muncul; angka 1 dan 2 belum terbukti
 - Batas wilayah di peta belum ditemukan; belum masuk game
+
+## Temuan pencarian traffic (jangan cari ulang)
+- ISO offset: ATTRIBUTES.BIN data 0xad848400, rekaman 0xad89d880, tabel penunjuk PtrN 0xad8d0ae0
+- Daftar per wilayah: 0xad87109c - 0xad8714f0, isi 24 byte per mobil
+- industrial/drag: tidak ada daftar sendiri
+- Nama pola hampir hanya di ATTRIBUTES.BIN; teks cityhighway juga di data tollbooth (0xb841f10e)
+- SHD_TC_COLLEGEHIGHWAY: kemungkinan nama tekstur
+- Batas wilayah jalan bebas: TIDAK ketemu di data tak terkompresi; data terkompresi belum dicari
+- Usulan (belum diputuskan): pakai daftar default (trafha, trafpickupa, trafnews, taksi)
