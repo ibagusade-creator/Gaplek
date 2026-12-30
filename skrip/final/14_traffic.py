@@ -13,6 +13,13 @@ def roda(n):
             if o in P and P[o][0]==1:
                 f=struct.unpack_from('<16f',m,BIN+P[o][1])
                 if -7<f[12]<=f[4]<4 and f[4]!=0 and 0.5<f[5]<1.5 and 0.2<f[7]<0.7: return f
+def ekstra(n):
+    for a in range(VLT,PT,4):
+        if W(a)!=h(n.lower().encode()) or W(a+4)!=h(b'ecar'): continue
+        for o in range(a+8,a+0x80,4):
+            if W(o+4)==h(b'ecar'): break
+            if W(o)==h(b'ExtraRearTireOffset'): return struct.unpack('<f',struct.pack('<I',W(o+4)))[0]
+    return 0.0
 def kunci(s):
     k=0xffffffff
     for c in s.encode(): k=(k*33+c)&0xffffffff
@@ -24,13 +31,15 @@ for n in 'TRAFTAXI TRAFPIZZA TRAFHA TRAFFICCOUP TRAFSTWAG TRAF4DSEDA TRAF4DSEDB 
         f=roda(n); assert f,'roda tidak ketemu'
         fy,ry=f[5]-0.23,abs(f[13])-0.23
         ban='D' if n in ('TRAFPICKUPA','TRAFMINIVAN','TRAFSUVA') else 'C'
+        ex=ekstra(n)
+        if ex: print(n,'gandar tambahan',round(ex,2))
         s=src0
         for a,b in (("rekaman('8d6ecace')","rekaman('%s')"%kunci('CARS\\%s\\TEXTURES.BIN'%n)),
             ("rekaman('b1e3aa56')","rekaman('%s')"%kunci('CARS\\%s\\GEOMETRY.BIN'%n)),
             ("rb'TRAFTAXI_","rb'%s_"%n),
             ("endswith('_C')","endswith('_D')"),
             ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+0.1; K=%f/th_[0]"%(f[4],f[12],fy,f[7])),
-            ("for x in (FX,RX):","for x,HY in ((FX,%f),(RX,%f))[:%d]:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2)),
+            ("for x in (FX,RX):","for x,HY in [(FX,%f),(RX,%f)][:%d]+%s:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2,'[(RX+(%f),%f)]'%(ex,ry) if ex else '[]')),
             ("-s[6],s[7],s[0]+x,HY+0.23-s[1],s[2]+WZ)","-s[6],s[7],s[0]*K+x,HY+0.23-s[1],s[2]*K+WZ)"),
             ("s[6],s[7],s[0]+x,s[1]-HY-0.23,s[2]+WZ)","s[6],s[7],s[0]*K+x,s[1]-HY-0.23,s[2]*K+WZ)")):
             assert src0.count(a)==1,'titik sisip: '+a

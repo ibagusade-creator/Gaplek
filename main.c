@@ -1964,7 +1964,7 @@ static void rn_jalan(float cx, float cy) {
     tka += fmaxf(-0.08f, fminf(0.08f, beda));
 }
 /* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
-#define NMOBIL 19
+#define NMOBIL 20
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
 typedef struct {
@@ -2045,8 +2045,8 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
         }
 }
 static void muat_taksi(const char *dir) {
-    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "sed_b.bin", "sed_btex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" } };
-    static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f };
+    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "sed_b.bin", "sed_btex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
+    static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f };
     const float a0 = -82.66f;
     for (int n = 0; n < NMOBIL; n++) {
         tk_jari = 0.30f; tk_massa = berat[n]; muat_model(dir, daftar[n][0], daftar[n][1]);
@@ -2597,8 +2597,18 @@ int main(int argc, char **argv) {
                     /* sudut roda per mobil: tk_ra, tk_lx, tk_ly */
                     float maju = ((tx - tk_lx) * sinf(ta) + (ty - tk_ly) * cosf(ta)) / TSC; tk_lx = tx; tk_ly = ty;
                     tk_ra = fmodf(tk_ra + fmaxf(-0.44f, fminf(0.44f, maju / tk_jari)), 2.0f * GU_PI);
-                    for (int h = 0; h < 2; h++) {
-                        unsigned int nh = tkp[k].ni / 2; unsigned short *ix = tkp[k].i + h * nh;
+                    int ng = 2; /* 3 gandar bila tiap sepertiga indeks selebar satu roda */
+                    if (tkp[k].ni % 9 == 0) {
+                        ng = 3;
+                        for (int h = 0; h < 3; h++) {
+                            unsigned int nh = tkp[k].ni / 3; unsigned short *ix = tkp[k].i + h * nh;
+                            float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+                            for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); }
+                            if (x1 - x0 > 1.3f * (z1 - z0)) ng = 2;
+                        }
+                    }
+                    for (int h = 0; h < ng; h++) {
+                        unsigned int nh = tkp[k].ni / ng; unsigned short *ix = tkp[k].i + h * nh;
                         float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
                         for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); }
                         ScePspFVector3 pr = { (x0 + x1) * 0.5f, 0.0f, (z0 + z1) * 0.5f }, bl = { -pr.x, 0.0f, -pr.z };
