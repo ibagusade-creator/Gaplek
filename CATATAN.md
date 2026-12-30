@@ -202,3 +202,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - PROSES UJI: tabrak depan laju tinggi terbaca serempetan (log: muka 1.58); posisi frame sebelumnya ikut dihitung
 - Tabrak depan laju tinggi (posisi frame sebelumnya dihitung): COCOK; kotak tetap 4,5 x 1,8 m
+
+- skrip/final/14_traffic.py: generator model traffic (roda dari ISO); trafha, pickupa, news cocok di pratinjau, model lain belum diperiksa
