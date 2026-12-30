@@ -1998,7 +1998,7 @@ static int lihat_traffic(float x, float y, float a, float bx, float by, float *m
     *maju = dx * sinf(a) + dy * cosf(a);
     return *maju > 0.0f && *maju < 15.0f && fabsf(s) < 2.5f;
 }
-static float sensor_traffic(int n) {
+static float sensor_traffic(int n, float px, float py, float pz) {
     float v = 1.0f;
     for (int m = 0; m < n_mobil; m++) {
         float maju, balik;
@@ -2006,6 +2006,10 @@ static float sensor_traffic(int n) {
         if (n < m && lihat_traffic(mobil[m].x, mobil[m].y, mobil[m].a, tkx, tky, &balik)) continue; /* saling lihat: satu jalan dulu */
         v = fminf(v, fmaxf(0.0f, (maju - 7.0f) / 8.0f));
     }
+    /* mobil pemain: berhenti di jarak pusat 5,5 m (celah 1 m, dua mobil 4,5 m). Lawan AI belum ada */
+    float maju;
+    if (fabsf(pz - tkz) <= 3.0f * TSC && lihat_traffic(tkx, tky, tka, px, py, &maju))
+        v = fminf(v, fmaxf(0.0f, (maju - 5.5f) / 8.0f));
     return v;
 }
 static void muat_model(const char *dir, const char *model, const char *tekstur) {
@@ -2568,7 +2572,7 @@ int main(int argc, char **argv) {
                   else { tkx += mx; tky += my; }
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
-              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) { tk_laju = sensor_traffic(nm); rn_jalan(cx, cy); } }
+              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) { tk_laju = sensor_traffic(nm, cx, cy, kz); rn_jalan(cx, cy); } }
             const float ta = tka;
             float tx = tkx, ty = tky, tz = tkz;
             tanah(tx, ty, &tz);

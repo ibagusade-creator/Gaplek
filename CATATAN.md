@@ -241,3 +241,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - TRAILERCRATE 10000
 - TRAILERLOG 10001
 - 30 Des: berat traffic per mobil dari ISO dipasang di main.c (6275520), dites: cocok.
+- 30 Des: sensor antar-traffic (berhenti/melambat) dites: cocok. Ditambah: berhenti 1 m di belakang pemain (belum diuji).
