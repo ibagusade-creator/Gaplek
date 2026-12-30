@@ -28,7 +28,7 @@ for n in 'TRAFTAXI TRAFPIZZA TRAFHA TRAFFICCOUP TRAFSTWAG TRAF4DSEDA TRAF4DSEDB 
         for a,b in (("rekaman('8d6ecace')","rekaman('%s')"%kunci('CARS\\%s\\TEXTURES.BIN'%n)),
             ("rekaman('b1e3aa56')","rekaman('%s')"%kunci('CARS\\%s\\GEOMETRY.BIN'%n)),
             ("rb'TRAFTAXI_","rb'%s_"%n),
-            ("endswith('_C')","endswith('_%s' if 'TIRE' in nm else '_C')"%ban),
+            ("endswith('_C')","endswith('_D')"),
             ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+0.1; K=%f/th_[0]"%(f[4],f[12],fy,f[7])),
             ("for x in (FX,RX):","for x,HY in ((FX,%f),(RX,%f))[:%d]:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2)),
             ("-s[6],s[7],s[0]+x,HY+0.23-s[1],s[2]+WZ)","-s[6],s[7],s[0]*K+x,HY+0.23-s[1],s[2]*K+WZ)"),

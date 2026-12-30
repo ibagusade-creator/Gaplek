@@ -79,7 +79,7 @@ for i,b,z in kids(8,8+top[2]):
         if ci==0x134012: T=['%08x'%struct.unpack_from('<I',d,cb+k)[0] for k in range(0,cz-3,8)]
     if not nm.endswith('_C') or 'DRIVER' in nm: continue
     for V,ids,d9 in mesh(b,z):
-        th=T[d9] if d9<len(T) else ''
+        th=T[d9] if d9<len(T) else ''; th='896efc91' if th in ('57ce4c4d','ba87ad15','5499e091','5d0cdef7','1db99e8f') else th
         (ban if 'TIRE' in nm else badan).append((nm,V,ids,th))
 assert badan and ban,'GAGAL: badan/ban kosong'
 lo=np.min([v[:3] for _,V,_,_ in badan for v in V],0); hi=np.max([v[:3] for _,V,_,_ in badan for v in V],0)
