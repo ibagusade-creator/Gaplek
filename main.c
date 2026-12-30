@@ -2044,7 +2044,29 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
             if (z1 > z0) tk_jari = (z1 - z0) * 0.5f / TSC;
         }
 }
+static Part trp[8]; static Tex trt[8]; static unsigned int trnp = 0, trnt = 0;
+static float tr_jari = 0.30f, tr_kp, tr_poros, tr_x, tr_y, tr_ra, tr_lx, tr_ly; static int tr_ada = 0;
+/* trailer mengikuti titik gandeng (buatan sendiri): gandar trailer tertarik di belakangnya */
+static void gandeng(float x, float y, float a, float *ox, float *oy, float *oa) {
+    float kx = x - sinf(a) * 2.75f * TSC, ky = y - cosf(a) * 2.75f * TSC, L = tr_kp - tr_poros;
+    float dx = kx - tr_x, dy = ky - tr_y, d = sqrtf(dx * dx + dy * dy), b = a;
+    if (tr_ada && d > 0.5f * L && d < 2.0f * L) b = a + fmaxf(-1.2f, fminf(1.2f, remainderf(atan2f(dx, dy) - a, 6.2831853f)));
+    tr_x = kx - sinf(b) * L; tr_y = ky - cosf(b) * L; tr_ada = 1;
+    *ox = kx - sinf(b) * tr_kp; *oy = ky - cosf(b) * tr_kp; *oa = b;
+}
+static void muat_trailer(const char *dir) {
+    tk_jari = 0.30f; muat_model(dir, "trailerlog.bin", "trailerlogtex.bin");
+    if (!tknp) return;
+    memcpy(trp, tkp, sizeof tkp); memcpy(trt, tkt, sizeof tkt); trnp = tknp; trnt = tknt; tr_jari = tk_jari;
+    float hi = -1e9f, jum = 0.0f; unsigned int n = 0;
+    for (unsigned int k = 0; k < tknp; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) {
+        hi = fmaxf(hi, tkp[k].v[q].x);
+        if (tkp[k].tex == (int)tknt - 1) { jum += tkp[k].v[q].x; n++; }
+    }
+    tr_kp = hi - 1.0f * TSC; tr_poros = n ? jum / n : -5.9f * TSC;
+}
 static void muat_taksi(const char *dir) {
+    muat_trailer(dir);
     static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "sed_b.bin", "sed_btex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
     static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f };
     const float a0 = -82.66f;
@@ -2073,7 +2095,7 @@ static void uji_traffic(float cx, float cy, float kz, float ang) {
     for (int n = 0; n < n_mobil; n++) {
         mobil_ambil(n);
         if (uji_diam) { /* berderet di depan mobilku, diam */
-            float maju = (8.0f + 8.0f * n) * TSC;
+            float maju = (8.0f + 8.0f * n + (tk_massa > 9000.0f ? 12.0f : 0.0f)) * TSC;
             tkx = cx + sinf(ang) * maju; tky = cy + cosf(ang) * maju; tkz = kz; tanah(tkx, tky, &tkz);
             tka = ang; tkvx = tkvy = tkw = 0.0f; js = -1; henti = ganggu = 0; ex = ey = 0.0f;
             tk_tempel = tk_menempel = tk_lepas = tk_jeda = 0;
@@ -2574,8 +2596,15 @@ int main(int argc, char **argv) {
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
               { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) { tk_laju = sensor_traffic(nm, cx, cy, kz); rn_jalan(cx, cy); } }
-            const float ta = tka;
-            float tx = tkx, ty = tky, tz = tkz;
+            const int semi = tk_massa > 9000.0f && trnp;
+            for (int g = 0; g < 1 + semi; g++) {
+            float ta = tka, tx = tkx, ty = tky, tz = tkz;
+            if (g) {
+                gandeng(tkx, tky, tka, &tx, &ty, &ta);
+                mobil_simpan(nm);
+                memcpy(tkp, trp, sizeof tkp); memcpy(tkt, trt, sizeof tkt); tknp = trnp; tknt = trnt;
+                tk_jari = tr_jari; tk_ra = tr_ra; tk_lx = tr_lx; tk_ly = tr_ly;
+            }
             tanah(tx, ty, &tz);
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
@@ -2620,7 +2649,8 @@ int main(int argc, char **argv) {
             }
             sceGumPopMatrix(); sceGumUpdateMatrix();
             sceGuSetAllStatus(st);
-            mobil_simpan(nm);
+            }
+            if (semi) { tr_ra = tk_ra; tr_lx = tk_lx; tr_ly = tk_ly; } else mobil_simpan(nm);
         }
         p_u = sceKernelGetSystemTimeLow(); a_mbl += p_u - u0;
         if (trk && hinit) cerah();
