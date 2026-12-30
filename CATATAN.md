@@ -251,3 +251,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - TERBUKTI: ban berputar, tampilan aman
 - BELUM: FPS turun ke 17-20 (tahap FPS)
 - BERIKUTNYA: perbaiki camper (urutan roda beda)
+- 30 Des: camper dibuang dari traffic (bukan mobil jalan sendiri), ambulans dipertahankan.
