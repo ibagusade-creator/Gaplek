@@ -170,3 +170,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Selisih laju + berat (BMW 1300, taksi 1680 dari ATTRIBUTES.BIN), rumus buatan sendiri
 - Dorongan maksimum sekitar 2 m; kena pojok: ekor/moncong berayun
 - Kontur masih kotak 4,5 x 1,8 m
+
+## Dorongan taksi (30 Des 2026, menggantikan bagian "Tabrakan taksi" di atas)
+- COCOK: taksi terdorong searah benturan (tidak ikut belok), laju pemain turun sampai berhenti
+- Buatan sendiri: laju turun 8 m/s tiap detik, lepas bila beda arah > 9 derajat
+- Belum: posisi taksi melompat saat belok (sedang diuji), taksi terangkat saat kena samping

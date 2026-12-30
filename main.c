@@ -2207,7 +2207,7 @@ int main(int argc, char **argv) {
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
                 if (tknp) { /* tabrak taksi: dua kotak 4,5 x 1,8 m */
                     static int jeda = 0, menempel = 0; int kena = 0;
-                    static int tempel = 0; static float tps, tpd, tpa, tpl, tplama;
+                    static int lepas = 0, tempel = 0; static float tps, tpd, tpa, tpl, tplama;
                     if (tempel) { /* arah dorongan terkunci saat benturan; laju turun sampai berhenti. Buatan sendiri */
                         tplama -= 8.0f / 30.0f; /* batas laju: turun 8 m/s tiap detik walau gas ditahan */
                         if (laju * tpd > tplama) laju = tpd * fmaxf(0.0f, tplama);
@@ -2215,7 +2215,7 @@ int main(int argc, char **argv) {
                         float sx = sinf(tpl) * tpd, sy = cosf(tpl) * tpd;
                         int tembok = tabrak(tkx, tky, tkz + 0.6f * TSC, sx * 2.2f * TSC, sy * 2.2f * TSC, 0.0f, 0.0f);
                         if (v < 1.5f || fabsf(remainderf(ang - tpl, 6.2831853f)) > 0.15f || tembok) {
-                            tempel = 0; tkvx = tembok ? 0.0f : sx * fminf(6.0f, v * 0.5f); tkvy = tembok ? 0.0f : sy * fminf(6.0f, v * 0.5f);
+                            tempel = 0; lepas = 20; tkvx = tembok ? 0.0f : sx * fminf(6.0f, v * 0.5f); tkvy = tembok ? 0.0f : sy * fminf(6.0f, v * 0.5f);
                         } else {
                             tkx += sx * v / 30.0f * TSC; tky += sy * v / 30.0f * TSC; tkvx = tkvy = 0.0f;
                             tka += fmaxf(-0.06f, fminf(0.06f, remainderf(tpa - tka, 6.2831853f)));
@@ -2230,6 +2230,7 @@ int main(int argc, char **argv) {
                         if (ov < o) { o = ov; nx = p < 0.0f ? -ax[k] : ax[k]; ny = p < 0.0f ? -ay[k] : ay[k]; }
                     }
                     if (jeda > 0) jeda--;
+                    if (lepas > 0 && !tempel) { lepas--; if (o > 0.08f * TSC) o = 0.08f * TSC; } /* sesudah lepas: tumpukan dipisah pelan, tidak melompat */
                     if (o > 0.0f && !tempel) {
                         kena = 1;
                         /* posisi mobilku dilihat dari taksi: fa maju, fs samping */
