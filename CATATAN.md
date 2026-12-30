@@ -270,3 +270,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Serempet samping traffic cocok: batas ujung ikut ukuran mobil (8f2f49b).
 
 - Sensor traffic melihat trailer: cocok.
+
+- Kolong trailer lolos, keras hanya di roda: cocok.
