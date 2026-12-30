@@ -209,3 +209,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 30 Des: Pelek traffic TRAFFIC_TIRE (rekaman 4c937012) di 12_taksi.py, taksi dites di game: masuk
 - 30 Des: roda taksi berputar (main.c), dites: cocok. Tahap taksi selesai.
 - 30 Des: traffic ha, pickupa, news + taksi masuk game, tombol BULAT (uji) memanggil; dites: muncul, velg sesuai.
+- 30 Des: traffic ha, pickupa, news + taksi masuk game, tombol BULAT (uji) memanggil; dites: muncul, velg sesuai.
