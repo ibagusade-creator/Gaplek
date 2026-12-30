@@ -158,3 +158,10 @@ jadi untuk sekarang pakai lokasi bawaan.
 - PROSES UJI: taksi tidak masuk jalan buntu/parkiran
 - Taksi berjalan di jalan asli, tidak masuk parkiran: COCOK
 - Pagar FRATPICKET bisa hancur (skrip/arsip/e10.py, e12.py): COCOK
+
+## Data traffic (30 Des 2026)
+- Kunci rekaman = hash nama CARS\NAMA\GEOMETRY.BIN dan CARS\NAMA\TEXTURES.BIN (h = h*33 + c, awal 0xFFFFFFFF); hasil di Gapleknfs/traffic
+- 27 model: TRAFTAXI TRAFPIZZA TRAFHA TRAFFICCOUP TRAFSTWAG TRAF4DSEDA TRAF4DSEDB TRAF4DSEDC TRAFCOURT TRAFMINIVAN TRAFSUVA TRAFPICKUPA TRAFVANB TRAFNEWS TRAFCAMPER TRAFCEMTR TRAFDMPTR TRAFFIRE TRAFGARB TRAFAMB SEMI TRAILERA TRAILERB TRAILERCMT TRAILERCON TRAILERCRATE TRAILERLOG
+- Pratinjau terbaca semua (tanpa roda); posisi roda belum dari ISO
+- Berat (MASS, pvehicle di ATTRIBUTES.BIN): BMW M3 GTR 1300, taksi 1680, van 3000, truk 5000, semi 10000
+- Tabrakan berbobot sedang diuji; senggolan belakang kecepatan tinggi masih terlalu enteng
