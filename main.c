@@ -1962,9 +1962,38 @@ static void rn_jalan(float cx, float cy) {
     while (beda < -3.14159f) beda += 6.28319f;
     tka += fmaxf(-0.08f, fminf(0.08f, beda));
 }
-static void muat_taksi(const char *dir) {
+/* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
+#define NMOBIL 4
+static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
+static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f;
+typedef struct {
+    Part p[8]; Tex t[8]; unsigned int np, nt;
+    float x, y, z, a, vx, vy, w, r;
+    int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
+    int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari;
+} Mobil;
+static Mobil mobil[NMOBIL]; static int n_mobil = 0;
+#define TUKAR(A) A(x, tkx) A(y, tky) A(z, tkz) A(a, tka) A(vx, tkvx) A(vy, tkvy) A(w, tkw) A(r, tkr) \
+    A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
+    A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
+    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(np, tknp) A(nt, tknt)
+static void mobil_ambil(int n) {
+    Mobil *m = &mobil[n];
+#define A(f, g) g = m->f;
+    TUKAR(A)
+#undef A
+    memcpy(tkp, m->p, sizeof tkp); memcpy(tkt, m->t, sizeof tkt);
+}
+static void mobil_simpan(int n) {
+    Mobil *m = &mobil[n];
+#define A(f, g) m->f = g;
+    TUKAR(A)
+#undef A
+    memcpy(m->p, tkp, sizeof tkp); memcpy(m->t, tkt, sizeof tkt);
+}
+static void muat_model(const char *dir, const char *model, const char *tekstur) {
     char p[340], m[4]; unsigned int hd[2], cnt[16], n = 0; int id[8]; float zm = 1e9f;
-    sprintf(p, "%staksi.bin", dir); FILE *f = fopen(p, "rb"); if (!f) return;
+    tknp = tknt = 0; sprintf(p, "%s%s", dir, model); FILE *f = fopen(p, "rb"); if (!f) return;
     if (fread(m, 1, 4, f) != 4 || memcmp(m, "MWCR", 4) || fread(hd, 4, 2, f) != 2 || hd[1] > 8 || fread(cnt, 4, hd[1] * 2, f) != hd[1] * 2) { fclose(f); return; }
     for (unsigned int k = 0; k < hd[1]; k++) {
         Part *q = &tkp[k]; q->nv = cnt[2 * k]; q->ni = cnt[2 * k + 1];
@@ -1975,7 +2004,7 @@ static void muat_taksi(const char *dir) {
     fclose(f);
     for (unsigned int k = 0; k < hd[1]; k++) { tkp[k].tex = id[k]; for (unsigned int q = 0; q < tkp[k].nv; q++) if (tkp[k].v[q].z < zm) zm = tkp[k].v[q].z; }
     for (unsigned int k = 0; k < hd[1]; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) { Vtx *v = &tkp[k].v[q]; v->x *= TSC; v->y *= TSC; v->z = (v->z - zm) * TSC; }
-    sprintf(p, "%stakstex.bin", dir); f = fopen(p, "rb");
+    sprintf(p, "%s%s", dir, tekstur); f = fopen(p, "rb");
     if (f) {
         if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWTX", 4) && fread(&n, 4, 1, f) == 1 && n <= 8)
             for (unsigned int k = 0; k < n; k++) {
@@ -1986,8 +2015,33 @@ static void muat_taksi(const char *dir) {
             }
         fclose(f);
     }
-    tknp = hd[1]; tkx = -155.565f + sinf(tka) * 8.0f * TSC; tky = 15.576f + cosf(tka) * 8.0f * TSC; sceKernelDcacheWritebackAll();
-    rn_muat(dir);
+    tknp = hd[1];
+    for (unsigned int k = 0; k < tknp; k++) /* jari-jari ban dari ukuran separuh depan */
+        if (tkp[k].tex >= 0 && tkp[k].tex == (int)tknt - 1) {
+            float z0 = 1e9f, z1 = -1e9f;
+            for (unsigned int q = 0; q < tkp[k].ni / 2; q++) { float z = tkp[k].v[tkp[k].i[q]].z; z0 = fminf(z0, z); z1 = fmaxf(z1, z); }
+            if (z1 > z0) tk_jari = (z1 - z0) * 0.5f / TSC;
+        }
+}
+static void muat_taksi(const char *dir) {
+    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" } };
+    const float a0 = -82.66f;
+    for (int n = 0; n < NMOBIL; n++) {
+        tk_jari = 0.30f; muat_model(dir, daftar[n][0], daftar[n][1]);
+        if (!tknp) continue;
+        float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
+        tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
+        js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
+        mobil_simpan(n_mobil++);
+    }
+    sceKernelDcacheWritebackAll();
+    if (!n_mobil) return;
+    mobil_ambil(0); rn_muat(dir); mobil_simpan(0);
+    for (int n = 1; n < n_mobil && rn; n++) {
+        mobil_ambil(n);
+        if (rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
+        mobil_simpan(n);
+    }
 }
 
 static int load_car(const char *path) {
@@ -2205,9 +2259,18 @@ int main(int argc, char **argv) {
                     fx = sinf(ang); fy = cosf(ang);
                 }
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
-                if (tknp) { /* tabrak taksi: dua kotak 4,5 x 1,8 m */
-                    static int jeda = 0, menempel = 0; int kena = 0;
-                    static int lepas = 0, tempel = 0; static float tps, tpd, tpa, tpl, tplama;
+                for (int nm = 0; nm < n_mobil; nm++) { /* tabrak traffic: dua kotak 4,5 x 1,8 m */
+                    mobil_ambil(nm);
+                    int kena = 0;
+#define jeda tk_jeda
+#define menempel tk_menempel
+#define lepas tk_lepas
+#define tempel tk_tempel
+#define tps tk_tps
+#define tpd tk_tpd
+#define tpa tk_tpa
+#define tpl tk_tpl
+#define tplama tk_tplama
                     if (tempel) { /* arah dorongan terkunci saat benturan; laju turun sampai berhenti. Buatan sendiri */
                         tplama -= 8.0f / 30.0f; /* batas laju: turun 8 m/s tiap detik walau gas ditahan */
                         if (laju * tpd > tplama) laju = tpd * fmaxf(0.0f, tplama);
@@ -2271,6 +2334,16 @@ int main(int argc, char **argv) {
                         jeda = 20;
                     }
                     menempel = kena || tempel; if (menempel) ganggu = 1;
+#undef jeda
+#undef menempel
+#undef lepas
+#undef tempel
+#undef tps
+#undef tpd
+#undef tpa
+#undef tpl
+#undef tplama
+                    mobil_simpan(nm);
                 }
             }
             }
@@ -2453,7 +2526,8 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
-        if (trk && hinit && tknp) { /* taksi: 8 m di depan titik SELECT */
+        for (int nm = 0; trk && hinit && nm < n_mobil; nm++) { /* traffic */
+            mobil_ambil(nm);
             { float v = sqrtf(tkvx * tkvx + tkvy * tkvy); /* taksi meluncur setelah ditabrak */
               if (v > 0.1f) {
                   float mx = tkvx / 30.0f * TSC, my = tkvy / 30.0f * TSC;
@@ -2482,15 +2556,15 @@ int main(int argc, char **argv) {
                     sceGuDisable(GU_TEXTURE_2D);
                 }
                 if (ti >= 0 && ti == (int)tknt - 1) { /* roda berputar (buatan sendiri): ban = tekstur terakhir, separuh indeks depan lalu belakang */
-                    static float ra = 0.0f, lx = 0.0f, ly = 0.0f;
-                    float maju = ((tx - lx) * sinf(ta) + (ty - ly) * cosf(ta)) / TSC; lx = tx; ly = ty;
-                    ra = fmodf(ra + fmaxf(-0.44f, fminf(0.44f, maju / 0.30f)), 2.0f * GU_PI);
+                    /* sudut roda per mobil: tk_ra, tk_lx, tk_ly */
+                    float maju = ((tx - tk_lx) * sinf(ta) + (ty - tk_ly) * cosf(ta)) / TSC; tk_lx = tx; tk_ly = ty;
+                    tk_ra = fmodf(tk_ra + fmaxf(-0.44f, fminf(0.44f, maju / tk_jari)), 2.0f * GU_PI);
                     for (int h = 0; h < 2; h++) {
                         unsigned int nh = tkp[k].ni / 2; unsigned short *ix = tkp[k].i + h * nh;
                         float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
                         for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); }
                         ScePspFVector3 pr = { (x0 + x1) * 0.5f, 0.0f, (z0 + z1) * 0.5f }, bl = { -pr.x, 0.0f, -pr.z };
-                        sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(ra); sceGumTranslate(&bl);
+                        sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(tk_ra); sceGumTranslate(&bl);
                         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, nh, ix, tkp[k].v);
                         sceGumPopMatrix();
                     }
@@ -2498,6 +2572,7 @@ int main(int argc, char **argv) {
             }
             sceGumPopMatrix(); sceGumUpdateMatrix();
             sceGuSetAllStatus(st);
+            mobil_simpan(nm);
         }
         p_u = sceKernelGetSystemTimeLow(); a_mbl += p_u - u0;
         if (trk && hinit) cerah();
