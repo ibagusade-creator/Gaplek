@@ -268,3 +268,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Belum diuji: tampilan seluruh 27 model di PPSSPP; validasi format belum membuktikan kesesuaian visual atau perilaku dalam game.
 
 - Serempet samping traffic cocok: batas ujung ikut ukuran mobil (8f2f49b).
+
+- Sensor traffic melihat trailer: cocok.

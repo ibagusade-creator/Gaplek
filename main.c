@@ -2444,17 +2444,17 @@ int main(int argc, char **argv) {
                     if (tk_massa > 9000.0f && trnp) {
                         float tx2, ty2, ta2;
                         gandeng_baca(tkx, tky, tka, &tx2, &ty2, &ta2);
-                        float ccx = tx2 + sinf(ta2) * tr_tengah_x + cosf(ta2) * tr_tengah_y;
-                        float ccy = ty2 + cosf(ta2) * tr_tengah_x - sinf(ta2) * tr_tengah_y;
+                        float ccx = tx2 + sinf(ta2) * tr_poros + cosf(ta2) * tr_tengah_y;
+                        float ccy = ty2 + cosf(ta2) * tr_poros - sinf(ta2) * tr_tengah_y;
                         float ax2[4] = { sinf(ang), cosf(ang), sinf(ta2), cosf(ta2) };
                         float ay2[4] = { cosf(ang), -sinf(ang), cosf(ta2), -sinf(ta2) };
                         float dx2 = ccx - cx, dy2 = ccy - cy, o2 = 1e9f, nx2 = 0.0f, ny2 = 0.0f;
                         for (int k = 0; k < 4; k++) {
-                            float r2 = TSC * (2.25f * fabsf(ax2[k]*ax2[0]+ay2[k]*ay2[0]) + tr_panjang * fabsf(ax2[k]*ax2[2]+ay2[k]*ay2[2]) + 0.9f * fabsf(ax2[k]*ax2[1]+ay2[k]*ay2[1]) + tr_lebar * fabsf(ax2[k]*ax2[3]+ay2[k]*ay2[3]));
+                            float r2 = TSC * (2.25f * fabsf(ax2[k]*ax2[0]+ay2[k]*ay2[0]) + 1.2f * fabsf(ax2[k]*ax2[2]+ay2[k]*ay2[2]) + 0.9f * fabsf(ax2[k]*ax2[1]+ay2[k]*ay2[1]) + tr_lebar * fabsf(ax2[k]*ax2[3]+ay2[k]*ay2[3]));
                             float p2 = dx2 * ax2[k] + dy2 * ay2[k], ov2 = r2 - fabsf(p2);
                             if (ov2 < o2) { o2 = ov2; nx2 = p2 < 0.0f ? -ax2[k] : ax2[k]; ny2 = p2 < 0.0f ? -ay2[k] : ay2[k]; }
                         }
-                        if (o2 > 0.0f && kz + kh > tr_z_dek + 0.1f) {
+                        if (o2 > 0.0f) {
                             cx -= nx2 * o2 * 0.9f; cy -= ny2 * o2 * 0.9f;
                             float rugi2 = 1.2f * tk_massa / (1300.0f + tk_massa);
                             laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi2));
