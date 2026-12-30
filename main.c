@@ -2665,6 +2665,16 @@ int main(int argc, char **argv) {
                 tk_jari = tr_jari; tk_ra = tr_ra; tk_lx = tr_lx; tk_ly = tr_ly;
             }
             tanah(tx, ty, &tz);
+            { /* culling traffic */
+                ScePspFMatrix4 mv, mp;
+                sceGumMatrixMode(GU_VIEW); sceGumStoreMatrix(&mv);
+                sceGumMatrixMode(GU_PROJECTION); sceGumStoreMatrix(&mp);
+                sceGumMatrixMode(GU_MODEL);
+                float px = tx - mata.x, py = ty - mata.y, pz = tz - mata.z, R = 12.0f * TSC;
+                float vx = mv.x.x * px + mv.y.x * py + mv.z.x * pz + mv.w.x;
+                float d = -(mv.x.z * px + mv.y.z * py + mv.z.z * pz + mv.w.z);
+                if (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f)) continue;
+            }
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
