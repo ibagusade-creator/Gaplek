@@ -1981,6 +1981,16 @@ static Mobil mobil[NMOBIL]; static int n_mobil = 0;
     A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
     A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
     A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(panjang, tk_panjang) A(lebar, tk_lebar) A(np, tknp) A(nt, tknt)
+static const float *kotak_roda(const Vtx *vt, const unsigned short *ix, unsigned int nh) {
+    static struct { const Vtx *vt; const unsigned short *ix; unsigned int nh; float k[4]; } c[96];
+    static int nc = 0; static float sem[4];
+    for (int i = 0; i < nc; i++) if (c[i].ix == ix && c[i].vt == vt && c[i].nh == nh) return c[i].k;
+    float *o = sem;
+    if (nc < 96) { c[nc].vt = vt; c[nc].ix = ix; c[nc].nh = nh; o = c[nc++].k; }
+    o[0] = o[2] = 1e9f; o[1] = o[3] = -1e9f;
+    for (unsigned int q = 0; q < nh; q++) { const Vtx *v = &vt[ix[q]]; o[0] = fminf(o[0], v->x); o[1] = fmaxf(o[1], v->x); o[2] = fminf(o[2], v->z); o[3] = fmaxf(o[3], v->z); }
+    return o;
+}
 static void mobil_ambil(int n) {
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
@@ -2704,14 +2714,14 @@ int main(int argc, char **argv) {
                         for (int h = 0; h < 3; h++) {
                             unsigned int nh = tkp[k].ni / 3; unsigned short *ix = tkp[k].i + h * nh;
                             float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-                            { unsigned int r0 = sceKernelGetSystemTimeLow(); for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); } a_rda += sceKernelGetSystemTimeLow() - r0; }
+                            { unsigned int r0 = sceKernelGetSystemTimeLow(); const float *kt = kotak_roda(tkp[k].v, ix, nh); x0 = kt[0]; x1 = kt[1]; z0 = kt[2]; z1 = kt[3]; a_rda += sceKernelGetSystemTimeLow() - r0; }
                             if (x1 - x0 > 1.3f * (z1 - z0)) ng = 2;
                         }
                     }
                     for (int h = 0; h < ng; h++) {
                         unsigned int nh = tkp[k].ni / ng; unsigned short *ix = tkp[k].i + h * nh;
                         float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-                        { unsigned int r0 = sceKernelGetSystemTimeLow(); for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); } a_rda += sceKernelGetSystemTimeLow() - r0; }
+                        { unsigned int r0 = sceKernelGetSystemTimeLow(); const float *kt = kotak_roda(tkp[k].v, ix, nh); x0 = kt[0]; x1 = kt[1]; z0 = kt[2]; z1 = kt[3]; a_rda += sceKernelGetSystemTimeLow() - r0; }
                         ScePspFVector3 pr = { (x0 + x1) * 0.5f, 0.0f, (z0 + z1) * 0.5f }, bl = { -pr.x, 0.0f, -pr.z };
                         sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(tk_ra); sceGumTranslate(&bl);
                         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, nh, ix, tkp[k].v);
