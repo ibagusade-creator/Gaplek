@@ -240,3 +240,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - TRAILERCON 10000
 - TRAILERCRATE 10000
 - TRAILERLOG 10001
+- 30 Des: berat traffic per mobil dari ISO dipasang di main.c (6275520), dites: cocok.
