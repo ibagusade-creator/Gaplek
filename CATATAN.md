@@ -274,3 +274,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Kolong trailer lolos, keras hanya di roda: cocok.
 - Sensor traffic ikut sudut trailer saat nikung: cocok (39f36ec).
 - Warna traffic diredupkan ke 40% (emissive 0x666666, buatan sendiri): cocok.
+
+- 31 Des 2026: culling traffic COCOK (tidak ada mobil hilang), sekitar 19 mobil: FPS 17-20 -> sekitar 20
