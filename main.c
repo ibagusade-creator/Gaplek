@@ -1923,6 +1923,7 @@ static void rn_muat(const char *dir) {
     if (rn) rn_saring();
     if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
 }
+static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
     if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > 1000000.0f * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
@@ -1935,7 +1936,7 @@ static void rn_jalan(float cx, float cy) {
         rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
-    jt += 11.1f / 30.0f / pj; /* 40 km/jam */
+    jt += 11.1f * tk_laju / 30.0f / pj; /* 40 km/jam */
     if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
         rn_pos(&r, jd, jl, 1.0f, &x, &y, &z, &tx, &ty);
         int node = r.n[jd ? 0 : 1], pilih = -1, pd = 0; float lurusnya = 0.0f;
@@ -1970,13 +1971,13 @@ typedef struct {
     Part p[8]; Tex t[8]; unsigned int np, nt;
     float x, y, z, a, vx, vy, w, r;
     int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
-    int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa;
+    int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa, pelan;
 } Mobil;
 static Mobil mobil[NMOBIL]; static int n_mobil = 0;
 #define TUKAR(A) A(x, tkx) A(y, tky) A(z, tkz) A(a, tka) A(vx, tkvx) A(vy, tkvy) A(w, tkw) A(r, tkr) \
     A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
     A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
-    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(np, tknp) A(nt, tknt)
+    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(np, tknp) A(nt, tknt)
 static void mobil_ambil(int n) {
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
@@ -1990,6 +1991,22 @@ static void mobil_simpan(int n) {
     TUKAR(A)
 #undef A
     memcpy(m->p, tkp, sizeof tkp); memcpy(m->t, tkt, sizeof tkt);
+}
+/* sensor (buatan sendiri): traffic di depan sejajar lajur; <7 m berhenti, 7-15 m melambat */
+static int lihat_traffic(float x, float y, float a, float bx, float by, float *maju) {
+    float dx = (bx - x) / TSC, dy = (by - y) / TSC, s = dx * cosf(a) - dy * sinf(a);
+    *maju = dx * sinf(a) + dy * cosf(a);
+    return *maju > 0.0f && *maju < 15.0f && fabsf(s) < 2.5f;
+}
+static float sensor_traffic(int n) {
+    float v = 1.0f;
+    for (int m = 0; m < n_mobil; m++) {
+        float maju, balik;
+        if (m == n || fabsf(mobil[m].z - tkz) > 3.0f * TSC || !lihat_traffic(tkx, tky, tka, mobil[m].x, mobil[m].y, &maju)) continue;
+        if (n < m && lihat_traffic(mobil[m].x, mobil[m].y, mobil[m].a, tkx, tky, &balik)) continue; /* saling lihat: satu jalan dulu */
+        v = fminf(v, fmaxf(0.0f, (maju - 7.0f) / 8.0f));
+    }
+    return v;
 }
 static void muat_model(const char *dir, const char *model, const char *tekstur) {
     char p[340], m[4]; unsigned int hd[2], cnt[16], n = 0; int id[8]; float zm = 1e9f;
@@ -2031,7 +2048,7 @@ static void muat_taksi(const char *dir) {
         if (!tknp) continue;
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
-        js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
+        tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
         mobil_simpan(n_mobil++);
     }
     sceKernelDcacheWritebackAll();
@@ -2319,12 +2336,12 @@ int main(int argc, char **argv) {
                         const float Mp = 1300.0f, Mt = tk_massa, rugi = 1.2f * Mt / (Mp + Mt);
                         /* laju tinggi: sentuhan baru terbaca setelah masuk dalam, hitung posisi satu frame sebelumnya */
                         float am = laju < 0.0f ? -1.0f : 1.0f, mk = (dx * sinf(ang) + dy * cosf(ang)) / TSC * am, sp = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
-                        float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
+                        float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f * tk_laju : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
                         int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= 3.0f && mk + rl / 30.0f > 3.0f && fabsf(sp) < 1.8f && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
                         if (tembus) { nx = sinf(ang) * am; ny = cosf(ang) * am; o = (4.5f - mk) * TSC; }
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
                         else { float bg = 0.1f; /* taksi berat: hampir tidak tergeser tumpukan kotak */ cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
-                        float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f; /* laju taksi berjalan */
+                        float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f * tk_laju : 0.0f; /* laju taksi berjalan */
                         float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - ((tkvx + hx * jln) * nx + (tkvy + hy * jln) * ny);
                         float bag = fabsf(laju) > 0.5f ? fmaxf(0.0f, vn * depan / laju) : 0.0f; /* bagian lajuku yang terkena */
                         /* kena saat taksi di depan arah gerak: dihitung penuh (pojok juga), lalu taksi menempel */
@@ -2551,7 +2568,7 @@ int main(int argc, char **argv) {
                   else { tkx += mx; tky += my; }
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
-              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) rn_jalan(cx, cy); }
+              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) { tk_laju = sensor_traffic(nm); rn_jalan(cx, cy); } }
             const float ta = tka;
             float tx = tkx, ty = tky, tz = tkz;
             tanah(tx, ty, &tz);
