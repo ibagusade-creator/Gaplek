@@ -165,3 +165,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Pratinjau terbaca semua (tanpa roda); posisi roda belum dari ISO
 - Berat (MASS, pvehicle di ATTRIBUTES.BIN): BMW M3 GTR 1300, taksi 1680, van 3000, truk 5000, semi 10000
 - Tabrakan berbobot sedang diuji; senggolan belakang kecepatan tinggi masih terlalu enteng
+
+## Tabrakan taksi (30 Des 2026) - COCOK
+- Selisih laju + berat (BMW 1300, taksi 1680 dari ATTRIBUTES.BIN), rumus buatan sendiri
+- Dorongan maksimum sekitar 2 m; kena pojok: ekor/moncong berayun
+- Kontur masih kotak 4,5 x 1,8 m
