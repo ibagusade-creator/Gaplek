@@ -2388,8 +2388,9 @@ int main(int argc, char **argv) {
                         /* laju tinggi: sentuhan baru terbaca setelah masuk dalam, hitung posisi satu frame sebelumnya */
                         float am = laju < 0.0f ? -1.0f : 1.0f, mk = (dx * sinf(ang) + dy * cosf(ang)) / TSC * am, sp = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
                         float rl = (laju - (rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f * tk_laju : 0.0f) * (hx * sinf(ang) + hy * cosf(ang))) * am;
-                        int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= 3.0f && mk + rl / 30.0f > 3.0f && fabsf(sp) < (tk_lebar + 0.9f) && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
-                        if (tembus) { nx = sinf(ang) * am; ny = cosf(ang) * am; o = (4.5f - mk) * TSC; }
+                        float batas = tk_panjang * fabsf(cosf(ang - tka)) + tk_lebar * fabsf(sinf(ang - tka)) + 0.7f;
+                        int tembus = !menempel && jeda == 0 && rl > 3.0f && mk > 0.0f && mk <= batas && mk + rl / 30.0f > batas && fabsf(sp) < (tk_lebar + 0.9f) && fabsf(sinf(ang) * nx + cosf(ang) * ny) < 0.5f;
+                        if (tembus) { nx = sinf(ang) * am; ny = cosf(ang) * am; o = (batas + 1.5f - mk) * TSC; }
                         if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
                         else { float bg = 0.1f; /* taksi berat: hampir tidak tergeser tumpukan kotak */ cx -= nx * o * (1.0f - bg); cy -= ny * o * (1.0f - bg); tkx += nx * o * bg; tky += ny * o * bg; }
                         float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f * tk_laju : 0.0f; /* laju taksi berjalan */
@@ -2399,9 +2400,9 @@ int main(int argc, char **argv) {
                         float arahku = laju < 0.0f ? -1.0f : 1.0f;
                         float muka = (dx * sinf(ang) + dy * cosf(ang)) / TSC * arahku, samping = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
                         float rel = (laju - jln * (hx * sinf(ang) + hy * cosf(ang))) * arahku;
-                        int tabr = (muka > 3.0f || tembus) && rel > 3.0f;
+                        int tabr = (muka > batas || tembus) && rel > 3.0f;
                         int serempet = !tabr && !tembus && vn > 0.0f && jeda == 0
-                            && fabsf(samping) < (tk_lebar + 0.9f) && fabsf(muka) <= 3.0f && rel > 0.5f;
+                            && fabsf(samping) < (tk_lebar + 0.9f) && fabsf(muka) <= batas && rel > 0.5f;
                         if (tabr) { vn = fmaxf(vn, rel); bag = fmaxf(bag, rel / fmaxf(0.5f, fabsf(laju))); }
                         if (serempet) { float r2 = fminf(0.2f, rugi * 0.25f); laju *= 1.0f - r2; jeda = 20; }
                         if (vn > 0.0f && !menempel && jeda == 0 && !serempet) {
