@@ -1,0 +1,52 @@
+penunjuk di rekaman: 4547
+== default dep 1 0xad87109c jumlah 4
+   trafha (3.0, 0, 40)
+   trafpickupa (3.0, 0, 40)
+   trafnews (10.0, 1, 0)
+   traftaxi (6.0, 0, 20)
+== collegehighway dep 1 0xad871108 jumlah 6
+   semilog (30.0, 1, 10)
+   semicon (30.0, 1, 10)
+   trafminivan (10.0, 1, 20)
+   traf4dseda (6.0, 0, 20)
+   trafpickupa (3.0, 0, 10)
+   trafficcoup (3.0, 0, 20)
+== coastalnorth dep 1 0xad8711a4 jumlah 5
+   trafstwag (3.0, 0, 30)
+   trafpickupa (3.0, 0, 30)
+   trafcemtr (60.0, 1, 10)
+   trafficcoup (6.0, 0, 20)
+   traftaxi (15.0, 1, 10)
+== collegenorth dep 1 0xad87122c jumlah 5
+   traftaxi (3.0, 0, 40)
+   trafha (3.0, 0, 40)
+   trafvanb (10.0, 1, 0)
+   trafstwag (6.0, 0, 20)
+   trafminivan (3.0, 0, 0)
+== cityhighway dep 1 0xad8712b0 jumlah 6
+   semib (30.0, 1, 10)
+   semicrate (30.0, 1, 10)
+   trafcourt (10.0, 0, 20)
+   traf4dsedc (6.0, 0, 20)
+   trafdmptr (30.0, 1, 10)
+   trafnews (20.0, 1, 20)
+== collegesouth dep 1 0xad87134c jumlah 5
+   trafminivan (3.0, 0, 30)
+   trafpizza (3.0, 0, 30)
+   trafficcoup (6.0, 0, 30)
+   trafnews (3.0, 0, 10)
+   trafstwag (6.0, 0, 30)
+== downtown dep 1 0xad8713d0 jumlah 6
+   traftaxi (3.0, 0, 25)
+   trafgarb (40.0, 1, 10)
+   trafnews (15.0, 1, 10)
+   traffire (60.0, 1, 10)
+   traf4dseda (6.0, 0, 25)
+   trafcourt (6.0, 0, 20)
+== coastalsouth dep 1 0xad87146c jumlah 6
+   traftaxi (6.0, 0, 25)
+   trafficcoup (3.0, 0, 20)
+   trafgarb (60.0, 1, 10)
+   trafpizza (6.0, 0, 20)
+   trafpickupa (20.0, 1, 10)
+   traf4dseda (6.0, 0, 25)

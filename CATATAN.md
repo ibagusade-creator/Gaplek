@@ -182,3 +182,9 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Blok "Jalankan semua" sekali jalan ke folder kosong: KODE 0 (ban dan taksi sudah termasuk)
 - vis.bin lama di Gapleknfs SAMA dengan hasil baru
 - Belum diuji: tampilan di game dari folder MWUJI, HP lain, ISO lain
+
+## Pola traffic (30 Des 2026)
+- 8 daftar mobil per wilayah terbaca dari ATTRIBUTES.BIN: skrip/arsip/traffic_pola.py (hasil: traffic_pola.txt)
+- industrial dan drag tanpa daftar sendiri (kemungkinan mewarisi default)
+- Angka ke-3 kemungkinan bobot muncul; angka 1 dan 2 belum terbukti
+- Batas wilayah di peta belum ditemukan; belum masuk game
