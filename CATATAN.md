@@ -205,3 +205,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - skrip/final/14_traffic.py: generator model traffic (roda dari ISO); trafha, pickupa, news cocok di pratinjau, model lain belum diperiksa
 - ban D untuk pickup, minivan, suv (ban C kotak); truk/semi baru 4 roda, camper dan trailer belum jadi
+- 27/27 model traffic jadi (30 Des 2026): trailer 2 gandar belakang, camper 1 gandar; roda dari ISO, cocok di pratinjau; pelek masih hitam polos; belum masuk game

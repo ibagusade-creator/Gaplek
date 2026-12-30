@@ -12,7 +12,7 @@ def roda(n):
         for o in range(a+8,a+0x40,4):
             if o in P and P[o][0]==1:
                 f=struct.unpack_from('<16f',m,BIN+P[o][1])
-                if 1<f[4]<4 and -4<f[12]<-0.5 and 0.5<f[5]<1.5 and 0.2<f[7]<0.7: return f
+                if -7<f[12]<=f[4]<4 and f[4]!=0 and 0.5<f[5]<1.5 and 0.2<f[7]<0.7: return f
 def kunci(s):
     k=0xffffffff
     for c in s.encode(): k=(k*33+c)&0xffffffff
@@ -30,7 +30,7 @@ for n in 'TRAFTAXI TRAFPIZZA TRAFHA TRAFFICCOUP TRAFSTWAG TRAF4DSEDA TRAF4DSEDB 
             ("rb'TRAFTAXI_","rb'%s_"%n),
             ("endswith('_C')","endswith('_%s' if 'TIRE' in nm else '_C')"%ban),
             ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+0.1; K=%f/th_[0]"%(f[4],f[12],fy,f[7])),
-            ("for x in (FX,RX):","for x,HY in ((FX,%f),(RX,%f)):"%(fy,ry)),
+            ("for x in (FX,RX):","for x,HY in ((FX,%f),(RX,%f))[:%d]:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2)),
             ("-s[6],s[7],s[0]+x,HY+0.23-s[1],s[2]+WZ)","-s[6],s[7],s[0]*K+x,HY+0.23-s[1],s[2]*K+WZ)"),
             ("s[6],s[7],s[0]+x,s[1]-HY-0.23,s[2]+WZ)","s[6],s[7],s[0]*K+x,s[1]-HY-0.23,s[2]*K+WZ)")):
             assert src0.count(a)==1,'titik sisip: '+a
