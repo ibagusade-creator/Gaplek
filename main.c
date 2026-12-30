@@ -2254,9 +2254,6 @@ int main(int argc, char **argv) {
                         float rel = (laju - jln * (hx * sinf(ang) + hy * cosf(ang))) * arahku;
                         int tabr = (muka > 3.0f || tembus) && rel > 3.0f;
                         if (tabr) { vn = fmaxf(vn, rel); bag = fmaxf(bag, rel / fmaxf(0.5f, fabsf(laju))); }
-                        if (!menempel) { FILE *lf = fopen("ms0:/PSP/GAME/MWVIEW/tabrak.txt", "a"); if (lf) {
-                            fprintf(lf, "laju %.1f rel %.1f vn %.1f muka %.2f samping %.2f o %.2f depan %.2f sudut %.2f jeda %d tabr %d\n",
-                                laju, rel, vn, muka, samping, o / TSC, depan, remainderf(tka - ang, 6.2831853f), jeda, tabr); fclose(lf); } }
                         if (vn > 0.0f && !menempel && jeda == 0) {
                             float kena_v = fabsf(laju) * fminf(1.0f, rugi * bag); /* laju yang hilang: hentakan kamera */
                             if (kena_v > 3.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + kena_v / 40.0f); }
