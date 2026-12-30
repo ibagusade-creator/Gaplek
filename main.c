@@ -1967,7 +1967,7 @@ static void rn_jalan(float cx, float cy) {
 #define NMOBIL 20
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
-static float tk_panjang = 2.25f, tk_lebar = 0.9f;
+static float tk_panjang = 2.25f, tk_lebar = 0.9f, tk_tengah_x = 0.0f, tk_tengah_y = 0.0f;
 typedef struct {
     Part p[8]; Tex t[8]; unsigned int np, nt;
     float x, y, z, a, vx, vy, w, r;
@@ -2050,10 +2050,12 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
         float xx=tkp[k].v[q].x, yy=tkp[k].v[q].y;
         x0=fminf(x0,xx); x1=fmaxf(x1,xx); y0=fminf(y0,yy); y1=fmaxf(y1,yy); }
       if (x1>x0) tk_panjang=(x1-x0)*0.5f/TSC;
-      if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC; }
+      if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC;
+      tk_tengah_x = (x0 + x1) * 0.5f; tk_tengah_y = (y0 + y1) * 0.5f; }
 }
 static Part trp[8]; static Tex trt[8]; static unsigned int trnp = 0, trnt = 0;
-static float tr_jari = 0.30f, tr_kp, tr_poros, tr_x, tr_y, tr_ra, tr_lx, tr_ly; static int tr_ada = 0;
+static float tr_jari = 0.30f, tr_kp, tr_poros, tr_x, tr_y, tr_ra, tr_lx, tr_ly;
+static float tr_panjang = 2.25f, tr_lebar = 0.9f, tr_tengah_x = 0.0f, tr_tengah_y = 0.0f, tr_z_dek = 0.0f; static int tr_ada = 0;
 /* trailer mengikuti titik gandeng (buatan sendiri): gandar trailer tertarik di belakangnya */
 static void gandeng(float x, float y, float a, float *ox, float *oy, float *oa) {
     float kx = x - sinf(a) * 2.75f * TSC, ky = y - cosf(a) * 2.75f * TSC, L = tr_kp - tr_poros;
@@ -2062,10 +2064,24 @@ static void gandeng(float x, float y, float a, float *ox, float *oy, float *oa) 
     tr_x = kx - sinf(b) * L; tr_y = ky - cosf(b) * L; tr_ada = 1;
     *ox = kx - sinf(b) * tr_kp; *oy = ky - cosf(b) * tr_kp; *oa = b;
 }
+/* read-only: posisi trailer tanpa ubah state (untuk tabrakan) */
+static void gandeng_baca(float x, float y, float a, float *ox, float *oy, float *oa) {
+    float kx = x - sinf(a) * 2.75f * TSC, ky = y - cosf(a) * 2.75f * TSC, L = tr_kp - tr_poros;
+    float dx = kx - tr_x, dy = ky - tr_y, d = sqrtf(dx * dx + dy * dy), b = a;
+    if (tr_ada && d > 0.5f * L && d < 2.0f * L) b = a + fmaxf(-1.2f, fminf(1.2f, remainderf(atan2f(dx, dy) - a, 6.2831853f)));
+    *ox = kx - sinf(b) * tr_kp; *oy = ky - cosf(b) * tr_kp; *oa = b;
+}
 static void muat_trailer(const char *dir) {
     tk_jari = 0.30f; muat_model(dir, "trailerlog.bin", "trailerlogtex.bin");
     if (!tknp) return;
     memcpy(trp, tkp, sizeof tkp); memcpy(trt, tkt, sizeof tkt); trnp = tknp; trnt = tknt; tr_jari = tk_jari;
+    tr_panjang = tk_panjang; tr_lebar = tk_lebar; tr_tengah_x = tk_tengah_x; tr_tengah_y = tk_tengah_y;
+    tr_z_dek = 1e9f;
+    for (unsigned int k = 0; k < tknp; k++) {
+        if (tkp[k].tex == (int)tknt - 1) continue;
+        for (unsigned int q = 0; q < tkp[k].nv; q++) if (tkp[k].v[q].z < tr_z_dek) tr_z_dek = tkp[k].v[q].z;
+    }
+    if (tr_z_dek > 1e8f) tr_z_dek = 0.0f;
     float hi = -1e9f, jum = 0.0f; unsigned int n = 0;
     for (unsigned int k = 0; k < tknp; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) {
         hi = fmaxf(hi, tkp[k].v[q].x);
@@ -2411,6 +2427,25 @@ int main(int argc, char **argv) {
 #undef tpa
 #undef tpl
 #undef tplama
+                    if (tk_massa > 9000.0f && trnp) {
+                        float tx2, ty2, ta2;
+                        gandeng_baca(tkx, tky, tka, &tx2, &ty2, &ta2);
+                        float ccx = tx2 + sinf(ta2) * tr_tengah_x + cosf(ta2) * tr_tengah_y;
+                        float ccy = ty2 + cosf(ta2) * tr_tengah_x - sinf(ta2) * tr_tengah_y;
+                        float ax2[4] = { sinf(ang), cosf(ang), sinf(ta2), cosf(ta2) };
+                        float ay2[4] = { cosf(ang), -sinf(ang), cosf(ta2), -sinf(ta2) };
+                        float dx2 = ccx - cx, dy2 = ccy - cy, o2 = 1e9f, nx2 = 0.0f, ny2 = 0.0f;
+                        for (int k = 0; k < 4; k++) {
+                            float r2 = TSC * (2.25f * fabsf(ax2[k]*ax2[0]+ay2[k]*ay2[0]) + tr_panjang * fabsf(ax2[k]*ax2[2]+ay2[k]*ay2[2]) + 0.9f * fabsf(ax2[k]*ax2[1]+ay2[k]*ay2[1]) + tr_lebar * fabsf(ax2[k]*ax2[3]+ay2[k]*ay2[3]));
+                            float p2 = dx2 * ax2[k] + dy2 * ay2[k], ov2 = r2 - fabsf(p2);
+                            if (ov2 < o2) { o2 = ov2; nx2 = p2 < 0.0f ? -ax2[k] : ax2[k]; ny2 = p2 < 0.0f ? -ay2[k] : ay2[k]; }
+                        }
+                        if (o2 > 0.0f && kz + kh > tr_z_dek + 0.1f) {
+                            cx -= nx2 * o2 * 0.9f; cy -= ny2 * o2 * 0.9f;
+                            float rugi2 = 1.2f * tk_massa / (1300.0f + tk_massa);
+                            laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi2));
+                        }
+                    }
                     mobil_simpan(nm);
                 }
             }
