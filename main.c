@@ -2207,6 +2207,22 @@ int main(int argc, char **argv) {
                 cx += fx * laju / 30.0f / ns * TSC; cy += fy * laju / 30.0f / ns * TSC;
                 if (tknp) { /* tabrak taksi: dua kotak 4,5 x 1,8 m */
                     static int jeda = 0, menempel = 0; int kena = 0;
+                    static int tempel = 0; static float tps, tpd, tpa, tpl, tplama;
+                    if (tempel) { /* terdorong menempel sampai pelan, membelok tajam, atau kena tembok */
+                        tpa += remainderf(ang - tplama, 6.2831853f); tplama = ang;
+                        tpl += remainderf(ang - tpl, 6.2831853f) * 0.1f;
+                        float r = tka - ang, jarak = 2.25f + 2.25f * fabsf(cosf(r)) + 0.9f * fabsf(sinf(r));
+                        float px = cx + (sinf(ang) * jarak * tpd + cosf(ang) * tps) * TSC, py = cy + (cosf(ang) * jarak * tpd - sinf(ang) * tps) * TSC;
+                        int tembok = tabrak(px, py, tkz + 0.6f * TSC, sinf(ang) * tpd * 2.2f * TSC, cosf(ang) * tpd * 2.2f * TSC, 0.0f, 0.0f);
+                        if (laju * tpd < 2.8f || fabsf(remainderf(ang - tpl, 6.2831853f)) > 0.25f || tembok) {
+                            float v = tembok ? 0.0f : fminf(8.0f, fmaxf(0.0f, laju * tpd) * 0.5f);
+                            tempel = 0; tkvx = sinf(ang) * tpd * v; tkvy = cosf(ang) * tpd * v;
+                        } else {
+                            tkx = px; tky = py; tkvx = tkvy = 0.0f;
+                            tka += fmaxf(-0.06f, fminf(0.06f, remainderf(tpa - tka, 6.2831853f)));
+                        }
+                        jeda = 20;
+                    }
                     float ax[4] = { sinf(ang), cosf(ang), sinf(tka), cosf(tka) }, ay[4] = { cosf(ang), -sinf(ang), cosf(tka), -sinf(tka) };
                     float dx = tkx - cx, dy = tky - cy, o = 1e9f, nx = 0.0f, ny = 0.0f;
                     for (int k = 0; k < 4; k++) {
@@ -2215,7 +2231,7 @@ int main(int argc, char **argv) {
                         if (ov < o) { o = ov; nx = p < 0.0f ? -ax[k] : ax[k]; ny = p < 0.0f ? -ay[k] : ay[k]; }
                     }
                     if (jeda > 0) jeda--;
-                    if (o > 0.0f) {
+                    if (o > 0.0f && !tempel) {
                         kena = 1;
                         /* posisi mobilku dilihat dari taksi: fa maju, fs samping */
                         float fa = -(dx * ax[2] + dy * ay[2]) / TSC, fs = -(dx * ax[3] + dy * ay[3]) / TSC;
@@ -2227,25 +2243,29 @@ int main(int argc, char **argv) {
                         float jln = rn && js >= 0 && !henti && fabsf(laju) > 3.0f ? 11.1f : 0.0f; /* laju taksi berjalan */
                         float depan = sinf(ang) * nx + cosf(ang) * ny, vn = laju * depan - ((tkvx + hx * jln) * nx + (tkvy + hy * jln) * ny);
                         float bag = fabsf(laju) > 0.5f ? fmaxf(0.0f, vn * depan / laju) : 0.0f; /* bagian lajuku yang terkena */
-                        { float rel = laju - jln * (hx * sinf(ang) + hy * cosf(ang)); /* kena pojok: minimal 35% benturan */
-                          if (fabsf(fa) > 1.2f && rel > 3.0f) { vn = fmaxf(vn, 0.35f * rel); bag = fmaxf(bag, fminf(1.0f, 0.35f * rel / fabsf(laju))); } }
+                        /* kena saat taksi di depan arah gerak: dihitung penuh (pojok juga), lalu taksi menempel */
+                        float arahku = laju < 0.0f ? -1.0f : 1.0f;
+                        float muka = (dx * sinf(ang) + dy * cosf(ang)) / TSC * arahku, samping = (dx * cosf(ang) - dy * sinf(ang)) / TSC;
+                        float rel = (laju - jln * (hx * sinf(ang) + hy * cosf(ang))) * arahku;
+                        int tabr = muka > 3.0f && rel > 3.0f;
+                        if (tabr) { vn = fmaxf(vn, rel); bag = fmaxf(bag, rel / fmaxf(0.5f, fabsf(laju))); }
                         if (vn > 0.0f && !menempel && jeda == 0) {
-                            /* dorongan paling jauh 2 m; pojok kena: ekor/moncong berayun. Buatan sendiri */
-                            float jr = fminf(2.0f, vn * 0.055f);
-                            jr *= 2.0f * Mp / (Mp + Mt); /* target berat: terlempar lebih dekat */
                             float kena_v = fabsf(laju) * fminf(1.0f, rugi * bag); /* laju yang hilang: hentakan kamera */
                             if (kena_v > 3.0f) { getar_n = 14; getar_a = fminf(0.7f, 0.2f + kena_v / 40.0f); }
-                            float sisi = fmaxf(-1.0f, fminf(1.0f, fs / 0.9f));
-                            int pojok = fabsf(fa) > 1.2f;
-                            float sd = sqrtf(12.0f * jr) * (pojok ? 1.0f - 0.3f * fabsf(sisi) : 1.0f);
-                            tkr = !pojok ? 0.0f : fa < 0.0f ? 1.4f : -1.4f;
-                            tkw = (fa < 0.0f ? sisi : -sisi) * fminf(1.4f, vn * 0.07f) * (pojok ? 1.0f : 0.25f);
-                            tkvx = nx * sd; tkvy = ny * sd;
-                            laju *= 1.0f - fminf(1.0f, fmaxf(0.03f, rugi * bag));
+                            laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi * bag)); /* maks 75% supaya masih sempat mendorong */
+                            tkw = 0.0f; tkr = 0.0f;
+                            if (tabr) { /* mulai menempel; pojok membuat posisinya nyerong. Buatan sendiri */
+                                tempel = 1; tps = samping; tpd = arahku; tpl = tplama = ang;
+                                tpa = tka + fmaxf(-1.0f, fminf(1.0f, samping / 1.8f)) * 0.45f;
+                                tkvx = tkvy = 0.0f;
+                            } else { /* serempet: terdorong sedikit */
+                                float sd = sqrtf(12.0f * fminf(2.0f, vn * 0.055f) * 2.0f * Mp / (Mp + Mt));
+                                tkvx = nx * sd; tkvy = ny * sd;
+                            }
                         } else if (vn > 0.0f && laju * depan > 0.0f) laju -= vn * depan * 0.25f;
                         jeda = 20;
                     }
-                    menempel = kena; if (kena) ganggu = 1;
+                    menempel = kena || tempel; if (menempel) ganggu = 1;
                 }
             }
             }
