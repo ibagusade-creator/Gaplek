@@ -2481,7 +2481,20 @@ int main(int argc, char **argv) {
                     sceGuModelColor(0x00000000, c, c, 0xff000000);
                     sceGuDisable(GU_TEXTURE_2D);
                 }
-                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, tkp[k].ni, tkp[k].i, tkp[k].v);
+                if (ti >= 0 && ti == (int)tknt - 1) { /* roda berputar (buatan sendiri): ban = tekstur terakhir, separuh indeks depan lalu belakang */
+                    static float ra = 0.0f, lx = 0.0f, ly = 0.0f;
+                    float maju = ((tx - lx) * sinf(ta) + (ty - ly) * cosf(ta)) / TSC; lx = tx; ly = ty;
+                    ra = fmodf(ra + fmaxf(-0.44f, fminf(0.44f, maju / 0.30f)), 2.0f * GU_PI);
+                    for (int h = 0; h < 2; h++) {
+                        unsigned int nh = tkp[k].ni / 2; unsigned short *ix = tkp[k].i + h * nh;
+                        float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+                        for (unsigned int q = 0; q < nh; q++) { Vtx *v = &tkp[k].v[ix[q]]; x0 = fminf(x0, v->x); x1 = fmaxf(x1, v->x); z0 = fminf(z0, v->z); z1 = fmaxf(z1, v->z); }
+                        ScePspFVector3 pr = { (x0 + x1) * 0.5f, 0.0f, (z0 + z1) * 0.5f }, bl = { -pr.x, 0.0f, -pr.z };
+                        sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(ra); sceGumTranslate(&bl);
+                        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, nh, ix, tkp[k].v);
+                        sceGumPopMatrix();
+                    }
+                } else sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, tkp[k].ni, tkp[k].i, tkp[k].v);
             }
             sceGumPopMatrix(); sceGumUpdateMatrix();
             sceGuSetAllStatus(st);
