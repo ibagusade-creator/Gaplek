@@ -2044,6 +2044,22 @@ static void muat_taksi(const char *dir) {
     }
 }
 
+/* mode uji (buatan sendiri): tombol BULAT */
+static int uji_diam = 0;
+static void uji_traffic(float cx, float cy, float kz, float ang) {
+    uji_diam = !uji_diam;
+    for (int n = 0; n < n_mobil; n++) {
+        mobil_ambil(n);
+        if (uji_diam) { /* berderet di depan mobilku, diam */
+            float maju = (8.0f + 8.0f * n) * TSC;
+            tkx = cx + sinf(ang) * maju; tky = cy + cosf(ang) * maju; tkz = kz; tanah(tkx, tky, &tkz);
+            tka = ang; tkvx = tkvy = tkw = 0.0f; js = -1; henti = ganggu = 0; ex = ey = 0.0f;
+            tk_tempel = tk_menempel = tk_lepas = tk_jeda = 0;
+        } else if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
+        mobil_simpan(n);
+    }
+}
+
 static int load_car(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -2535,7 +2551,7 @@ int main(int argc, char **argv) {
                   else { tkx += mx; tky += my; }
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
-              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); rn_jalan(cx, cy); }
+              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; tanah(tkx, tky, &tkz); if (!uji_diam) rn_jalan(cx, cy); }
             const float ta = tka;
             float tx = tkx, ty = tky, tz = tkz;
             tanah(tx, ty, &tz);
@@ -2642,6 +2658,9 @@ int main(int argc, char **argv) {
         t0 = sceKernelGetSystemTimeLow();
         sceGuSync(0, 0);
         a_lain += t0 - u0; f_gpu = sceKernelGetSystemTimeLow() - t0; a_gpu += f_gpu;
+        { static int bulat_lalu = 0; int bulat = (pad.Buttons & PSP_CTRL_CIRCLE) != 0;
+          if (trk && hinit && bulat && !bulat_lalu) uji_traffic(cx, cy, kz, ang);
+          bulat_lalu = bulat; }
         if (trk && ++st_n > 30 && (pad.Buttons & PSP_CTRL_SELECT)) {
             { char tp[300]; snprintf(tp, sizeof tp, "%stengok.txt", tdir); FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%.3f", tengok); fclose(tf); } }
             char lp[300]; snprintf(lp, sizeof lp, "%slog.txt", tdir);
