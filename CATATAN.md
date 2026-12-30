@@ -208,3 +208,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 27/27 model traffic jadi (30 Des 2026): trailer 2 gandar belakang, camper 1 gandar; roda dari ISO, cocok di pratinjau; pelek masih hitam polos; belum masuk game
 - 30 Des: Pelek traffic TRAFFIC_TIRE (rekaman 4c937012) di 12_taksi.py, taksi dites di game: masuk
 - 30 Des: roda taksi berputar (main.c), dites: cocok. Tahap taksi selesai.
+- 30 Des: traffic ha, pickupa, news + taksi masuk game, tombol BULAT (uji) memanggil; dites: muncul, velg sesuai.
