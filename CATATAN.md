@@ -27,7 +27,8 @@ python3 -B $R/13_jalan_traffic.py $HOME/rn.bin
 echo SELESAI )
 
 ## Pasang
-Salin car.bin, tex.bin, texkota.bin, dan folder tiles/
+Salin car.bin, tex.bin, texkota.bin, ban.bin, taksi.bin,
+takstex.bin, rn.bin, dan folder tiles/
 ke PSP/GAME/MWVIEW/ bersama EBOOT.PBP
 
 ## Isi tahap
@@ -176,3 +177,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Buatan sendiri: laju turun 8 m/s tiap detik, lepas bila beda arah > 9 derajat
 - COCOK: taksi lepas saat belok tanpa melompat (d494f7a)
 - Tidak perlu: taksi terangkat saat kena samping (keputusan pengguna)
+
+## Uji generator dari clone baru (30 Des 2026)
+- Blok "Jalankan semua" sekali jalan ke folder kosong: KODE 0 (ban dan taksi sudah termasuk)
+- vis.bin lama di Gapleknfs SAMA dengan hasil baru
+- Belum diuji: tampilan di game dari folder MWUJI, HP lain, ISO lain
