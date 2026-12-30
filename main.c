@@ -2225,7 +2225,7 @@ int main(int argc, char **argv) {
                     float ax[4] = { sinf(ang), cosf(ang), sinf(tka), cosf(tka) }, ay[4] = { cosf(ang), -sinf(ang), cosf(tka), -sinf(tka) };
                     float dx = tkx - cx, dy = tky - cy, o = 1e9f, nx = 0.0f, ny = 0.0f;
                     for (int k = 0; k < 4; k++) {
-                        float r = TSC * (2.25f * (fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + fabsf(ax[k] * ax[2] + ay[k] * ay[2])) + 0.9f * (fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + fabsf(ax[k] * ax[3] + ay[k] * ay[3])));
+                        float r = TSC * (2.25f * (fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + fabsf(ax[k] * ax[2] + ay[k] * ay[2])) + 0.9f * fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + 1.0f * fabsf(ax[k] * ax[3] + ay[k] * ay[3]));
                         float p = dx * ax[k] + dy * ay[k], ov = r - fabsf(p);
                         if (ov < o) { o = ov; nx = p < 0.0f ? -ax[k] : ax[k]; ny = p < 0.0f ? -ay[k] : ay[k]; }
                     }
