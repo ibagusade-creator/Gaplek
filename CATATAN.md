@@ -276,3 +276,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Warna traffic diredupkan ke 40% (emissive 0x666666, buatan sendiri): cocok.
 
 - 31 Des 2026: culling traffic COCOK (tidak ada mobil hilang), sekitar 19 mobil: FPS 17-20 -> sekitar 20
+
+- 31 Des 2026: ukuran roda traffic disimpan sekali, COCOK (roda normal); waktu hitung roda 5695 -> 15 us, FPS 19-20 pada sekitar 19 mobil
