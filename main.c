@@ -2208,17 +2208,16 @@ int main(int argc, char **argv) {
                 if (tknp) { /* tabrak taksi: dua kotak 4,5 x 1,8 m */
                     static int jeda = 0, menempel = 0; int kena = 0;
                     static int tempel = 0; static float tps, tpd, tpa, tpl, tplama;
-                    if (tempel) { /* terdorong menempel sampai pelan, membelok tajam, atau kena tembok */
-                        tpa += remainderf(ang - tplama, 6.2831853f); tplama = ang;
-                        tpl += remainderf(ang - tpl, 6.2831853f) * 0.1f;
-                        float r = tka - ang, jarak = 2.25f + 2.25f * fabsf(cosf(r)) + 0.9f * fabsf(sinf(r));
-                        float px = cx + (sinf(ang) * jarak * tpd + cosf(ang) * tps) * TSC, py = cy + (cosf(ang) * jarak * tpd - sinf(ang) * tps) * TSC;
-                        int tembok = tabrak(px, py, tkz + 0.6f * TSC, sinf(ang) * tpd * 2.2f * TSC, cosf(ang) * tpd * 2.2f * TSC, 0.0f, 0.0f);
-                        if (laju * tpd < 2.8f || fabsf(remainderf(ang - tpl, 6.2831853f)) > 0.25f || tembok) {
-                            float v = tembok ? 0.0f : fminf(8.0f, fmaxf(0.0f, laju * tpd) * 0.5f);
-                            tempel = 0; tkvx = sinf(ang) * tpd * v; tkvy = cosf(ang) * tpd * v;
+                    if (tempel) { /* arah dorongan terkunci saat benturan; laju turun sampai berhenti. Buatan sendiri */
+                        tplama -= 8.0f / 30.0f; /* batas laju: turun 8 m/s tiap detik walau gas ditahan */
+                        if (laju * tpd > tplama) laju = tpd * fmaxf(0.0f, tplama);
+                        float v = fmaxf(0.0f, laju * tpd);
+                        float sx = sinf(tpl) * tpd, sy = cosf(tpl) * tpd;
+                        int tembok = tabrak(tkx, tky, tkz + 0.6f * TSC, sx * 2.2f * TSC, sy * 2.2f * TSC, 0.0f, 0.0f);
+                        if (v < 1.5f || fabsf(remainderf(ang - tpl, 6.2831853f)) > 0.15f || tembok) {
+                            tempel = 0; tkvx = tembok ? 0.0f : sx * fminf(6.0f, v * 0.5f); tkvy = tembok ? 0.0f : sy * fminf(6.0f, v * 0.5f);
                         } else {
-                            tkx = px; tky = py; tkvx = tkvy = 0.0f;
+                            tkx += sx * v / 30.0f * TSC; tky += sy * v / 30.0f * TSC; tkvx = tkvy = 0.0f;
                             tka += fmaxf(-0.06f, fminf(0.06f, remainderf(tpa - tka, 6.2831853f)));
                         }
                         jeda = 20;
@@ -2255,7 +2254,7 @@ int main(int argc, char **argv) {
                             laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi * bag)); /* maks 75% supaya masih sempat mendorong */
                             tkw = 0.0f; tkr = 0.0f;
                             if (tabr) { /* mulai menempel; pojok membuat posisinya nyerong. Buatan sendiri */
-                                tempel = 1; tps = samping; tpd = arahku; tpl = tplama = ang;
+                                tempel = 1; tps = samping; tpd = arahku; tpl = ang; tplama = fabsf(laju);
                                 tpa = tka + fmaxf(-1.0f, fminf(1.0f, samping / 1.8f)) * 0.45f;
                                 tkvx = tkvy = 0.0f;
                             } else { /* serempet: terdorong sedikit */
