@@ -254,3 +254,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 30 Des: camper dibuang dari traffic (bukan mobil jalan sendiri), ambulans dipertahankan.
 
 - Ban TRAILERLOG: tekstur 2dd81d07 dialihkan, cocok di pratinjau; belum diuji di game.
+
+- 3 gandar SEMI/CEMTR/DMPTR (ecar ExtraRearTireOffset, + = ke depan) dan putaran rodanya COCOK di game (63f5a82). SEMI 10000 kg, masuk daftar traffic.
