@@ -1973,24 +1973,19 @@ typedef struct {
     float x, y, z, a, vx, vy, w, r;
     int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
     int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa, pelan;
+    float panjang, lebar;
 } Mobil;
 static Mobil mobil[NMOBIL]; static int n_mobil = 0;
 #define TUKAR(A) A(x, tkx) A(y, tky) A(z, tkz) A(a, tka) A(vx, tkvx) A(vy, tkvy) A(w, tkw) A(r, tkr) \
     A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
     A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
-    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(np, tknp) A(nt, tknt)
+    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(panjang, tk_panjang) A(lebar, tk_lebar) A(np, tknp) A(nt, tknt)
 static void mobil_ambil(int n) {
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
     TUKAR(A)
 #undef A
     memcpy(tkp, m->p, sizeof tkp); memcpy(tkt, m->t, sizeof tkt);
-    { float x0=1e9f,x1=-1e9f,y0=1e9f,y1=-1e9f;
-      for (unsigned int k=0;k<tknp;k++) for (unsigned int q=0;q<tkp[k].nv;q++) {
-        float xx=tkp[k].v[q].x, yy=tkp[k].v[q].y;
-        x0=fminf(x0,xx); x1=fmaxf(x1,xx); y0=fminf(y0,yy); y1=fmaxf(y1,yy); }
-      if (x1>x0) tk_panjang=(x1-x0)*0.5f/TSC;
-      if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC; }
 }
 static void mobil_simpan(int n) {
     Mobil *m = &mobil[n];
@@ -2050,6 +2045,12 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
             for (unsigned int q = 0; q < tkp[k].ni / 2; q++) { float z = tkp[k].v[tkp[k].i[q]].z; z0 = fminf(z0, z); z1 = fmaxf(z1, z); }
             if (z1 > z0) tk_jari = (z1 - z0) * 0.5f / TSC;
         }
+    { float x0=1e9f,x1=-1e9f,y0=1e9f,y1=-1e9f;
+      for (unsigned int k=0;k<tknp;k++) for (unsigned int q=0;q<tkp[k].nv;q++) {
+        float xx=tkp[k].v[q].x, yy=tkp[k].v[q].y;
+        x0=fminf(x0,xx); x1=fmaxf(x1,xx); y0=fminf(y0,yy); y1=fmaxf(y1,yy); }
+      if (x1>x0) tk_panjang=(x1-x0)*0.5f/TSC;
+      if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC; }
 }
 static Part trp[8]; static Tex trt[8]; static unsigned int trnp = 0, trnt = 0;
 static float tr_jari = 0.30f, tr_kp, tr_poros, tr_x, tr_y, tr_ra, tr_lx, tr_ly; static int tr_ada = 0;
