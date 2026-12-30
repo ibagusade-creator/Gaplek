@@ -1964,7 +1964,7 @@ static void rn_jalan(float cx, float cy) {
     tka += fmaxf(-0.08f, fminf(0.08f, beda));
 }
 /* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
-#define NMOBIL 4
+#define NMOBIL 15
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
 typedef struct {
@@ -2045,10 +2045,11 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
         }
 }
 static void muat_taksi(const char *dir) {
-    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" } };
+    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" } };
+    static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f };
     const float a0 = -82.66f;
     for (int n = 0; n < NMOBIL; n++) {
-        tk_jari = 0.30f; tk_massa = n < 2 ? 1680.0f : 3000.0f; muat_model(dir, daftar[n][0], daftar[n][1]);
+        tk_jari = 0.30f; tk_massa = berat[n]; muat_model(dir, daftar[n][0], daftar[n][1]);
         if (!tknp) continue;
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
