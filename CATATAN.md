@@ -210,3 +210,33 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 30 Des: roda taksi berputar (main.c), dites: cocok. Tahap taksi selesai.
 - 30 Des: traffic ha, pickupa, news + taksi masuk game, tombol BULAT (uji) memanggil; dites: muncul, velg sesuai.
 - 30 Des: traffic ha, pickupa, news + taksi masuk game, tombol BULAT (uji) memanggil; dites: muncul, velg sesuai.
+
+## Berat traffic dari ISO (jangan cari ulang)
+- skrip/arsip/traffic_berat.txt; MASS pvehicle, diperiksa cocok taksi 1680 dan BMW 1300
+- TRAFTAXI 1680
+- TRAFPIZZA 1680
+- TRAFHA 1680
+- TRAFFICCOUP 1680
+- TRAFSTWAG 1680
+- TRAF4DSEDA 1680
+- TRAF4DSEDB 1680
+- TRAF4DSEDC 1680
+- TRAFCOURT 1680
+- TRAFMINIVAN 3000
+- TRAFSUVA 3000
+- TRAFPICKUPA 3000
+- TRAFVANB 3000
+- TRAFNEWS 3000
+- TRAFCAMPER 3000
+- TRAFCEMTR 5000
+- TRAFDMPTR 5000
+- TRAFFIRE 5000
+- TRAFGARB 5000
+- TRAFAMB 5000
+- SEMI 10000
+- TRAILERA 10000
+- TRAILERB 10000
+- TRAILERCMT 10000
+- TRAILERCON 10000
+- TRAILERCRATE 10000
+- TRAILERLOG 10001
