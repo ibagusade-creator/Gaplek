@@ -2702,12 +2702,19 @@ int main(int argc, char **argv) {
                 float d = -(mv.x.z * px + mv.y.z * py + mv.z.z * pz + mv.w.z);
                 if (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f)) continue;
             }
-            if (g) { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tx, ty, &tz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
+            
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
+            float pit = miring_traffic(g ? tka : ta);
+            if (g) { /* depan ikut sambungan truk, roda ikut jalan */
+                float zk = tkz - 2.75f * TSC * tanf(pit), za = zk;
+                tanah(tx + sinf(ta) * tr_poros, ty + cosf(ta) * tr_poros, &za);
+                pit = atanf((zk - za) / (tr_kp - tr_poros));
+                tz = za - tr_poros * tanf(pit);
+            }
             ScePspFVector3 tp = { tx - mata.x, ty - mata.y, tz - mata.z };
-            sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta); sceGumRotateY(-miring_traffic(ta));
+            sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta); sceGumRotateY(-pit);
             for (unsigned int k = 0; k < tknp; k++) {
                 int ti = tkp[k].tex;
                 if (ti >= 0 && ti < (int)tknt) {
