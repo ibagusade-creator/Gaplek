@@ -2121,14 +2121,14 @@ static void gandeng_baca(float x, float y, float a, float *ox, float *oy, float 
 }
 /* zona dan bobot jenis traffic dari data ISO */
 static const struct { const char *f; int w; } ZP[8][8] = {
-  { {"ha.bin",40}, {"pickupa.bin",40}, {"news.bin",0}, {"taksi.bin",20} },
-  { {"semi.bin",10}, {"semi.bin",10}, {"minivan.bin",20}, {"sed_a.bin",20}, {"pickupa.bin",10}, {"coup.bin",20} },
-  { {"stwag.bin",30}, {"pickupa.bin",30}, {"cemtr.bin",10}, {"coup.bin",20}, {"taksi.bin",10} },
-  { {"taksi.bin",40}, {"ha.bin",40}, {"vanb.bin",0}, {"stwag.bin",20}, {"minivan.bin",0} },
-  { {"semi.bin",10}, {"semi.bin",10}, {"court.bin",20}, {"sed_c.bin",20}, {"dmptr.bin",10}, {"news.bin",20} },
-  { {"minivan.bin",30}, {"pizza.bin",30}, {"coup.bin",30}, {"news.bin",10}, {"stwag.bin",30} },
-  { {"taksi.bin",25}, {"garb.bin",10}, {"news.bin",10}, {"fire.bin",10}, {"sed_a.bin",25}, {"court.bin",20} },
-  { {"taksi.bin",25}, {"coup.bin",20}, {"garb.bin",10}, {"pizza.bin",20}, {"pickupa.bin",10}, {"sed_a.bin",25} } };
+  { {"ha.bin",40}, {"pickupa.bin",40}, {"news.bin",0}, {"taksi.bin",20} , {"copsport.bin",100}},
+  { {"semi.bin",10}, {"semi.bin",10}, {"minivan.bin",20}, {"sed_a.bin",20}, {"pickupa.bin",10}, {"coup.bin",20} , {"copsport.bin",100}},
+  { {"stwag.bin",30}, {"pickupa.bin",30}, {"cemtr.bin",10}, {"coup.bin",20}, {"taksi.bin",10} , {"copsport.bin",100}},
+  { {"taksi.bin",40}, {"ha.bin",40}, {"vanb.bin",0}, {"stwag.bin",20}, {"minivan.bin",0} , {"copsport.bin",100}},
+  { {"semi.bin",10}, {"semi.bin",10}, {"court.bin",20}, {"sed_c.bin",20}, {"dmptr.bin",10}, {"news.bin",20} , {"copsport.bin",100}},
+  { {"minivan.bin",30}, {"pizza.bin",30}, {"coup.bin",30}, {"news.bin",10}, {"stwag.bin",30} , {"copsport.bin",100}},
+  { {"taksi.bin",25}, {"garb.bin",10}, {"news.bin",10}, {"fire.bin",10}, {"sed_a.bin",25}, {"court.bin",20} , {"copsport.bin",100}},
+  { {"taksi.bin",25}, {"coup.bin",20}, {"garb.bin",10}, {"pizza.bin",20}, {"pickupa.bin",10}, {"sed_a.bin",25} , {"copsport.bin",100}} };
 static const struct { int pola, n; float p[18][2]; } ZT[11] = {
   { 5, 14, { {-173.0f,2971.2f}, {148.2f,3005.5f}, {529.3f,2984.1f}, {910.4f,3014.0f}, {1330.0f,3061.2f}, {1625.5f,2902.7f}, {1779.6f,2603.0f}, {1938.0f,2380.3f}, {1968.0f,2264.7f}, {1890.9f,2042.0f}, {1642.6f,1875.0f}, {1021.7f,2042.0f}, {289.5f,2406.0f}, {-151.6f,2808.5f} } },
   { 6, 10, { {2213.9f,735.3f}, {2054.7f,784.8f}, {1163.4f,607.9f}, {650.6f,317.9f}, {420.7f,-255.1f}, {869.9f,-545.1f}, {1280.1f,-654.7f}, {1793.0f,-516.8f}, {2447.3f,-194.9f}, {2249.2f,607.9f} } },
@@ -2187,7 +2187,7 @@ static void muat_trailer(const char *dir) {
 }
 static void muat_taksi(const char *dir) {
     muat_trailer(dir);
-    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "sed_b.bin", "sed_btex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
+    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "copsport.bin", "copsporttex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
     static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f };
     const float a0 = -82.66f;
     for (int n = 0; n < NMOBIL; n++) {
