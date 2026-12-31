@@ -2795,6 +2795,8 @@ int main(int argc, char **argv) {
                     sceGuModelColor(0x00000000, c, c, 0xff000000);
                     sceGuDisable(GU_TEXTURE_2D);
                 }
+                if (ti >= 0 && ti == (int)tknt - 1) { sceGuDisable(GU_LIGHTING); sceGuColor(0xff666666); sceGuEnable(GU_ALPHA_TEST); }
+                else { sceGuEnable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); }
                 if (ti >= 0 && ti == (int)tknt - 1) { /* roda berputar (buatan sendiri): ban = tekstur terakhir, separuh indeks depan lalu belakang */
                     /* sudut roda per mobil: tk_ra, tk_lx, tk_ly */
                     float maju = ((tx - tk_lx) * sinf(ta) + (ty - tk_ly) * cosf(ta)) / TSC; tk_lx = tx; tk_ly = ty;
