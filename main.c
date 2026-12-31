@@ -1934,7 +1934,7 @@ static void rn_muat(const char *dir) {
 static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
-    if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > ((tkx - cx) * pl_x + (tky - cy) * pl_y < 0.0f ? 360000.0f : 1000000.0f) * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
+    if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > ((tkx - cx) * pl_x + (tky - cy) * pl_y < 0.0f ? 1000000.0f : 1000000.0f) * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
     if (ganggu || tkvx * tkvx + tkvy * tkvy > 0.04f) { henti = 60; ganggu = 0; return; } /* diam 2 detik */
     Ruas r; rn_ruas(js, &r);
     float x, y, z, tx, ty;
@@ -2763,7 +2763,7 @@ int main(int argc, char **argv) {
                 float px = tx - mata.x, py = ty - mata.y, pz = tz - mata.z, R = 12.0f * TSC;
                 float vx = mv.x.x * px + mv.y.x * py + mv.z.x * pz + mv.w.x;
                 float d = -(mv.x.z * px + mv.y.z * py + mv.z.z * pz + mv.w.z);
-                if (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f)) continue;
+                if (px * px + py * py > 900.0f * TSC * TSC && (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f))) continue;
             }
             
             int st = sceGuGetAllStatus();
