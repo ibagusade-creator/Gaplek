@@ -153,6 +153,7 @@ def buat(A,sec,models,OUT,ada):
             if M[hs[0]][0]=='XT_CEDARM_1Z_JG_00_DEINST1_O91' and abs((bb[0]+bb[3])/2-3318.5)<0.5 and abs((bb[1]+bb[4])/2-3545.5)<0.5: print('buang',M[hs[0]][0]); continue
             if 'CEDARM' in M[hs[0]][0] and abs((bb[0]+bb[3])/2-3242.2)<0.5 and abs((bb[1]+bb[4])/2-3509.3)<0.5: print('buang',M[hs[0]][0]); continue
             if 'POPLARD' in M[hs[0]][0] and abs((bb[0]+bb[3])/2-4730.1)<0.5 and abs((bb[1]+bb[4])/2-758.0)<0.5: print('buang',M[hs[0]][0]); continue
+            if re.search('FRAME|LRARROW|XS_R[PW]_',M[hs[0]][0]) and bb[0]-15<=1708.9<=bb[3]+15 and bb[1]-15<=1886.9<=bb[4]+15: print('buang',M[hs[0]][0],'z',bb[2]); continue
             dim=max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])
             sk.setdefault(key,set()).add(no)
             if key in seen or (kat=='XO' and dim<6): continue
