@@ -288,3 +288,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Pola: default, downtown, industrial, cityhighway, collegehighway, collegenorth, collegesouth, coastalnorth, coastalsouth
 - Ada teks zona TRAFFIC_PATTERN di ISO (sedaftar dengan NEIGHBOURHOOD, TUNNEL)
 - Belum terbukti: batas wilayah di peta, arti kolom angka
+
+## Zona traffic per wilayah (data ISO, disimpan, belum dipakai)
+- Sumber: NFS/ZZDATA9.BIN (sama di ZZDATA10); baca: skrip/zona_traffic.py, hasil: skrip/zona_traffic.txt
+- 11 zona poligon, titik batas cocok dengan kotaknya
+- Belum terbukti: arah sumbu terhadap koordinat jalan di port
