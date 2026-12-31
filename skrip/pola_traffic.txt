@@ -1,16 +1,51 @@
 == default
-  tidak terbaca []
+  trafha 40 | 3 0
+  trafpickupa 40 | 3 0
+  trafnews 0 | 10 1
+  traftaxi 20 | 6 0
 == collegehighway
-  tidak terbaca []
+  semilog 10 | 30 1
+  semicon 10 | 30 1
+  trafminivan 20 | 10 1
+  traf4dseda 20 | 6 0
+  trafpickupa 10 | 3 0
+  trafficcoup 20 | 3 0
 == coastalnorth
-  tidak terbaca []
+  trafstwag 30 | 3 0
+  trafpickupa 30 | 3 0
+  trafcemtr 10 | 60 1
+  trafficcoup 20 | 6 0
+  traftaxi 10 | 15 1
 == collegenorth
-  tidak terbaca []
+  traftaxi 40 | 3 0
+  trafha 40 | 3 0
+  trafvanb 0 | 10 1
+  trafstwag 20 | 6 0
+  trafminivan 0 | 3 0
 == cityhighway
-  tidak terbaca []
+  semib 10 | 30 1
+  semicrate 10 | 30 1
+  trafcourt 20 | 10 0
+  traf4dsedc 20 | 6 0
+  trafdmptr 10 | 30 1
+  trafnews 20 | 20 1
 == collegesouth
-  tidak terbaca []
+  trafminivan 30 | 3 0
+  trafpizza 30 | 3 0
+  trafficcoup 30 | 6 0
+  trafnews 10 | 3 0
+  trafstwag 30 | 6 0
 == downtown
-  tidak terbaca []
+  traftaxi 25 | 3 0
+  trafgarb 10 | 40 1
+  trafnews 10 | 15 1
+  traffire 10 | 60 1
+  traf4dseda 25 | 6 0
+  trafcourt 20 | 6 0
 == coastalsouth
-  tidak terbaca []
+  traftaxi 25 | 6 0
+  trafficcoup 20 | 3 0
+  trafgarb 10 | 60 1
+  trafpizza 20 | 6 0
+  trafpickupa 10 | 20 1
+  traf4dseda 25 | 6 0

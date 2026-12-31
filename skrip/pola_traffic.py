@@ -18,8 +18,8 @@ def vlt(k):
 nama={vlt(s):s.decode() for s in re.findall(rb'[A-Za-z0-9_:]{3,}',d)}
 B,V=u(0x1c),u(0x20)
 P={}
-for o in range(0x88768,0x88760+u(0x88764)-15,16):
-    at,t,i,dst=struct.unpack_from('<IHHQ',d,o)
+for o in range(0x88768,0x88760+u(0x88764)-11,12):
+    at,t,i,dst=struct.unpack_from('<IHHI',d,o)
     if t==3: P.setdefault(at,[]).append(dst)
 for m in re.finditer(struct.pack('<I',vlt(b'Vehicles')),d[0x6c150:0x6c500]):
     p=0x6c150+m.start()
