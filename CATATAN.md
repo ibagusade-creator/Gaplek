@@ -299,3 +299,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - Arah hadap traffic ikut arah gerak: sementara tidak terlihat drift
 - Traffic aktif 14 (uji). Nanti: polisi minimal 5
+
+- 31 Des 2026: COCOK: traffic aktif 14, FPS aman, belum ada bug
