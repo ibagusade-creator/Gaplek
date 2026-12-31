@@ -293,3 +293,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Sumber: NFS/ZZDATA9.BIN (sama di ZZDATA10); baca: skrip/zona_traffic.py, hasil: skrip/zona_traffic.txt
 - 11 zona poligon, titik batas cocok dengan kotaknya
 - Belum terbukti: arah sumbu terhadap koordinat jalan di port
+- TERBUKTI: koordinat zona = (rn p2, -p0), 4373/4385 titik jalan masuk zona
