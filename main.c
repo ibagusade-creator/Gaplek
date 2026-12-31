@@ -2475,7 +2475,8 @@ int main(int argc, char **argv) {
                     }
                     if (jeda > 0) jeda--;
                     if (lepas > 0 && !tempel) { lepas--; if (o > 0.08f * TSC) o = 0.08f * TSC; } /* sesudah lepas: tumpukan dipisah pelan, tidak melompat */
-                    if (o > 0.0f && !tempel) {
+                    if (o > 0.0f && !tempel && fabsf(tkz - kz - terbang) < 3.0f * TSC) {
+                        if (!menempel) { char cp[300]; snprintf(cp, sizeof cp, "%stabrak.txt", tdir); FILE *cf = fopen(cp, "a"); if (cf) { fprintf(cf, "kepala mobil %d berat %.0f jarak %.1f %.1f tinggi %.1f belakang %d pos %.1f %.1f\n", nm, tk_massa, (tkx - cx) / TSC, (tky - cy) / TSC, (tkz - kz - terbang) / TSC, (pad.Buttons & PSP_CTRL_TRIANGLE) != 0, cx, cy); fclose(cf); } }
                         kena = 1;
                         /* posisi mobilku dilihat dari taksi: fa maju, fs samping */
                         float fa = -(dx * ax[2] + dy * ay[2]) / TSC, fs = -(dx * ax[3] + dy * ay[3]) / TSC;
@@ -2541,7 +2542,8 @@ int main(int argc, char **argv) {
                             float p2 = dx2 * ax2[k] + dy2 * ay2[k], ov2 = r2 - fabsf(p2);
                             if (ov2 < o2) { o2 = ov2; nx2 = p2 < 0.0f ? -ax2[k] : ax2[k]; ny2 = p2 < 0.0f ? -ay2[k] : ay2[k]; }
                         }
-                        if (o2 > 0.0f) {
+                        if (o2 > 0.0f && fabsf(tkz - kz - terbang) < 3.0f * TSC) {
+                            { char cp[300]; snprintf(cp, sizeof cp, "%stabrak.txt", tdir); FILE *cf = fopen(cp, "a"); if (cf) { fprintf(cf, "trailer mobil %d berat %.0f jarak %.1f %.1f tinggi %.1f belakang %d pos %.1f %.1f\n", nm, tk_massa, (ccx - cx) / TSC, (ccy - cy) / TSC, (tkz - kz - terbang) / TSC, (pad.Buttons & PSP_CTRL_TRIANGLE) != 0, cx, cy); fclose(cf); } }
                             cx -= nx2 * o2 * 0.9f; cy -= ny2 * o2 * 0.9f;
                             float rugi2 = 1.2f * tk_massa / (1300.0f + tk_massa);
                             laju *= 1.0f - fminf(0.75f, fmaxf(0.03f, rugi2));
