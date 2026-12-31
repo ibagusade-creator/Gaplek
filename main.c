@@ -198,7 +198,7 @@ static int nfail_tiles(void) { int n = 0; for (int e = 0; e < ntle; e++) n += tf
 static int hinit = 0;
 // tingkat detail per cincin: 0-1 penuh (bertekstur), 2 = a, 3-4 = b, 5-6 = c
 static unsigned int st_draw, st_tri, a_muat, a_gambar, a_gpu, st_n, a_cpu, a_lain, u0;
-static unsigned int a_trf, a_sns, a_rn, tk0, a_gbr, a_rda, g0, a_tnh;
+static unsigned int a_trf, a_sns, a_rn, tk0, a_gbr, a_rda, g0, a_tnh, sudah_tanah;
 static unsigned int c_maks, a_mbl, a_efk, a_hud, p_u, a_jatah, a_belum;
 static unsigned int f_muat, f_gambar, f_gpu, telat, mdt, mm, mg, mp, mi;
 static const int LR[7] = { 0, 0, 1, 2, 2, 3, 3 };
@@ -1962,7 +1962,7 @@ static void rn_jalan(float cx, float cy) {
     rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); hx = tx; hy = ty;
     float e = sqrtf(ex * ex + ey * ey), turun = 3.0f / 30.0f * TSC;
     if (e > turun) { ex *= (e - turun) / e; ey *= (e - turun) / e; } else ex = ey = 0.0f;
-    tkx = x + ex; tky = y + ey; tkz = z; { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
+    tkx = x + ex; tky = y + ey; tkz = z; { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } sudah_tanah = 1;
     float beda = atan2f(tx, ty) - tka;
     while (beda > 3.14159f) beda -= 6.28319f;
     while (beda < -3.14159f) beda += 6.28319f;
@@ -2670,7 +2670,7 @@ int main(int argc, char **argv) {
                   else { tkx += mx; tky += my; }
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
-              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } if (!uji_diam) { unsigned int s0 = sceKernelGetSystemTimeLow(); tk_laju = sensor_traffic(nm, cx, cy, kz); unsigned int s1 = sceKernelGetSystemTimeLow(); rn_jalan(cx, cy); a_sns += s1 - s0; a_rn += sceKernelGetSystemTimeLow() - s1; } }
+              { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; sudah_tanah = 0; if (!uji_diam) { unsigned int s0 = sceKernelGetSystemTimeLow(); tk_laju = sensor_traffic(nm, cx, cy, kz); unsigned int s1 = sceKernelGetSystemTimeLow(); rn_jalan(cx, cy); a_sns += s1 - s0; a_rn += sceKernelGetSystemTimeLow() - s1; } if (!sudah_tanah) { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } }
             const int semi = tk_massa > 9000.0f && trnp;
             g0 = sceKernelGetSystemTimeLow();
             for (int g = 0; g < 1 + semi; g++) {
@@ -2692,7 +2692,7 @@ int main(int argc, char **argv) {
                 float d = -(mv.x.z * px + mv.y.z * py + mv.z.z * pz + mv.w.z);
                 if (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f)) continue;
             }
-            { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tx, ty, &tz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
+            if (g) { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tx, ty, &tz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
