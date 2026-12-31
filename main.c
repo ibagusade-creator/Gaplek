@@ -2687,6 +2687,7 @@ int main(int argc, char **argv) {
               { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; sudah_tanah = 0; if (!uji_diam) { unsigned int s0 = sceKernelGetSystemTimeLow(); tk_laju = sensor_traffic(nm, cx, cy, kz); unsigned int s1 = sceKernelGetSystemTimeLow(); rn_jalan(cx, cy); a_sns += s1 - s0; a_rn += sceKernelGetSystemTimeLow() - s1; } if (!sudah_tanah) { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } }
             const int semi = tk_massa > 9000.0f && trnp;
             g0 = sceKernelGetSystemTimeLow();
+            static float hm[NMOBIL]; hm[nm] += (miring_traffic(tka) - hm[nm]) * 0.15f;
             for (int g = 0; g < 1 + semi; g++) {
             float ta = tka, tx = tkx, ty = tky, tz = tkz;
             if (g) {
@@ -2710,7 +2711,7 @@ int main(int argc, char **argv) {
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
-            float pit = miring_traffic(g ? tka : ta);
+            float pit = hm[nm];
             if (g) { /* depan ikut sambungan truk, roda ikut jalan */
                 float zk = tkz - 2.75f * TSC * tanf(pit), za = zk;
                 tanah(tx + sinf(ta) * tr_poros, ty + cosf(ta) * tr_poros, &za);
