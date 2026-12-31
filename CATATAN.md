@@ -282,3 +282,9 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 31 Des 2026: hemat tanah() COCOK (tidak ada mobil/trailer melayang atau tenggelam), FPS 30
 
 - Trailer miring ikut tanjakan (diperhalus, beda dengan kepala maks 0.07 rad): COCOK. BELUM: gerak gandengan saat belok belum halus
+
+## Traffic per wilayah (data ISO, disimpan, belum dipakai)
+- Sumber: GLOBAL\ATTRIBUTES.BIN, class trafficpattern; baca: skrip/pola_traffic.py, hasil: skrip/pola_traffic.txt
+- Pola: default, downtown, industrial, cityhighway, collegehighway, collegenorth, collegesouth, coastalnorth, coastalsouth
+- Ada teks zona TRAFFIC_PATTERN di ISO (sedaftar dengan NEIGHBOURHOOD, TUNNEL)
+- Belum terbukti: batas wilayah di peta, arti kolom angka
