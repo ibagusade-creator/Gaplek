@@ -1995,6 +1995,16 @@ static const float *kotak_roda(const Vtx *vt, const unsigned short *ix, unsigned
     for (unsigned int q = 0; q < nh; q++) { const Vtx *v = &vt[ix[q]]; o[0] = fminf(o[0], v->x); o[1] = fmaxf(o[1], v->x); o[2] = fminf(o[2], v->z); o[3] = fmaxf(o[3], v->z); }
     return o;
 }
+static float miring_traffic(float ta) { /* kemiringan dari tinggi jalur */
+    if (!rn || js < 0) return 0.0f;
+    Ruas r; rn_ruas(js, &r);
+    float x0, y0, z0, x1, y1, z1, fx, fy;
+    rn_pos(&r, jd, jl, fmaxf(0.0f, jt - 0.02f), &x0, &y0, &z0, &fx, &fy);
+    rn_pos(&r, jd, jl, fminf(1.0f, jt + 0.02f), &x1, &y1, &z1, &fx, &fy);
+    float dx = x1 - x0, dy = y1 - y0, h = sqrtf(dx * dx + dy * dy);
+    if (h < 0.001f) return 0.0f;
+    return atanf((z1 - z0) / h * (sinf(ta) * fx + cosf(ta) * fy));
+}
 static void mobil_ambil(int n) {
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
@@ -2697,7 +2707,7 @@ int main(int argc, char **argv) {
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
             ScePspFVector3 tp = { tx - mata.x, ty - mata.y, tz - mata.z };
-            sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta);
+            sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta); sceGumRotateY(-miring_traffic(ta));
             for (unsigned int k = 0; k < tknp; k++) {
                 int ti = tkp[k].tex;
                 if (ti >= 0 && ti < (int)tknt) {
