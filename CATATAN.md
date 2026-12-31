@@ -301,3 +301,6 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Traffic aktif 14 (uji). Nanti: polisi minimal 5
 
 - 31 Des 2026: COCOK: traffic aktif 14, FPS aman, belum ada bug
+
+- 31 Des 2026: COCOK: segitiga lihat belakang (tinggi dan gerak di tanjakan), tengok samping dihapus, tombol hujan dilepas; traffic hilang di 1 km depan/belakang, dalam 30 m selalu digambar
+- Pencatat tabrakan aktif (tiles/tabrak.txt). Belum terulang: tabrakan tak terlihat, mobil pemain melayang saat awal (sekali)
