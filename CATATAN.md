@@ -294,3 +294,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 11 zona poligon, titik batas cocok dengan kotaknya
 - Belum terbukti: arah sumbu terhadap koordinat jalan di port
 - TERBUKTI: koordinat zona = (rn p2, -p0), 4373/4385 titik jalan masuk zona
+
+- 31 Des 2026: COCOK: traffic aktif sejak masuk game, disebar acak di depan (hilang belakang 600 m, depan 1 km), jenis per wilayah dari data ISO (zona + bobot). Arti angka sebagai bobot peluang: belum terbukti
