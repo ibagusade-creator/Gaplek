@@ -2141,7 +2141,7 @@ static const struct { int pola, n; float p[18][2]; } ZT[11] = {
   { 4, 18, { {42.6f,-718.3f}, {1123.8f,-1289.9f}, {2764.2f,-463.5f}, {2745.6f,316.3f}, {2453.5f,984.3f}, {1161.0f,1096.2f}, {862.8f,1021.6f}, {723.0f,698.5f}, {679.5f,443.7f}, {657.7f,244.9f}, {1459.3f,620.8f}, {2145.9f,707.8f}, {2239.2f,465.5f}, {2354.1f,-137.3f}, {1916.0f,-392.0f}, {1537.0f,-538.1f}, {813.1f,-463.5f}, {334.6f,-264.7f} } },
   { 7, 10, { {5185.9f,274.5f}, {4897.0f,1800.5f}, {4681.2f,2176.2f}, {2746.8f,1592.7f}, {1206.9f,1428.3f}, {1218.4f,969.6f}, {2405.7f,954.2f}, {2644.7f,121.5f}, {2957.0f,-429.7f}, {4055.6f,-499.1f} } },
   { 2, 10, { {4175.1f,4016.0f}, {4498.6f,2604.3f}, {4586.8f,1957.2f}, {3910.4f,1643.5f}, {2616.3f,1378.8f}, {1028.2f,1271.0f}, {1008.5f,1820.0f}, {2116.3f,2084.7f}, {2518.3f,3202.3f}, {3547.6f,3957.1f} } } };
-static Mobil zt_cetak[NMOBIL]; static const char *zt_nama[NMOBIL];
+static Mobil zt_cetak[NMOBIL]; static const char *zt_nama[NMOBIL]; static int n_jenis;
 static void ganti_jenis(float x, float y) {
     float zx = x / TSC + TC[0], zy = y / TSC + TC[1];
     int pola = 0;
@@ -2156,7 +2156,7 @@ static void ganti_jenis(float x, float y) {
     int w[8], c[8], total = 0;
     for (int e = 0; e < 8; e++) {
         w[e] = 0; c[e] = -1;
-        for (int k = 0; ZP[pola][e].f && k < n_mobil; k++)
+        for (int k = 0; ZP[pola][e].f && k < n_jenis; k++)
             if (!strcmp(zt_nama[k], ZP[pola][e].f)) { c[e] = k; w[e] = ZP[pola][e].w; break; }
         total += w[e];
     }
@@ -2200,6 +2200,7 @@ static void muat_taksi(const char *dir) {
     }
     sceKernelDcacheWritebackAll();
     if (!n_mobil) return;
+    n_jenis = n_mobil; if (n_mobil > 14) n_mobil = 14; /* traffic aktif */
     mobil_ambil(0); rn_muat(dir); mobil_simpan(0);
     for (int n = 1; n < n_mobil && rn; n++) {
         mobil_ambil(n);

@@ -296,3 +296,6 @@ jadi untuk sekarang pakai lokasi bawaan.
 - TERBUKTI: koordinat zona = (rn p2, -p0), 4373/4385 titik jalan masuk zona
 
 - 31 Des 2026: COCOK: traffic aktif sejak masuk game, disebar acak di depan (hilang belakang 600 m, depan 1 km), jenis per wilayah dari data ISO (zona + bobot). Arti angka sebagai bobot peluang: belum terbukti
+
+- Arah hadap traffic ikut arah gerak: sementara tidak terlihat drift
+- Traffic aktif 14 (uji). Nanti: polisi minimal 5
