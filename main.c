@@ -1196,7 +1196,7 @@ static Kotak kk[MAXS][256];
 static const float *kotak(int s, unsigned int k) {
     TPart *p = &sls[s].p[k]; Kotak *c = &kk[s][k];
     if (c->b && c->e == sls[s].e && c->v == p->v && c->ni == p->ni) return c->b;
-    free(c->b); c->b = (float *)malloc((p->ni / 96 + 1) * 6 * sizeof(float));
+    free(c->b); c->b = (float *)malloc((p->ni / 96 + 2) * 6 * sizeof(float));
     if (!c->b) return 0;
     c->e = sls[s].e; c->v = p->v; c->ni = p->ni;
     for (unsigned int i = 0; i < p->ni; i++) {
@@ -1206,6 +1206,9 @@ static const float *kotak(int s, unsigned int k) {
         if (t->y < q[2]) q[2] = t->y; if (t->y > q[3]) q[3] = t->y;
         if (t->z < q[4]) q[4] = t->z; if (t->z > q[5]) q[5] = t->z;
     }
+    { float *w = c->b + (p->ni / 96 + 1) * 6; w[0] = w[2] = 1e30f; w[1] = w[3] = -1e30f;
+      for (unsigned int j = 0; j < (p->ni + 95) / 96; j++) { const float *q = c->b + j * 6;
+          w[0] = fminf(w[0], q[0]); w[1] = fmaxf(w[1], q[1]); w[2] = fminf(w[2], q[2]); w[3] = fmaxf(w[3], q[3]); } }
     return c->b;
 }
 
@@ -1228,6 +1231,7 @@ static void tanah(float x, float y, float *z) {
             if (daun(sls[s].tid[k])) continue;
             TPart *p = &sls[s].p[k];
             const float *kb = kotak(s, k);
+            if (kb) { const float *w = kb + (p->ni / 96 + 1) * 6; if (w[0] > x || w[1] < x || w[2] > y || w[3] < y) continue; }
 for (unsigned int i = 0; i + 2 < p->ni; i += 3) {
  if (kb && i % 96 == 0) { const float *q = kb + i / 96 * 6; if (q[0] > x || q[1] < x || q[2] > y || q[3] < y) { i += 93; continue; } }
                 TVtx *a = &p->v[p->i[i]], *b = &p->v[p->i[i + 1]], *c = &p->v[p->i[i + 2]];
@@ -2677,7 +2681,7 @@ int main(int argc, char **argv) {
                 memcpy(tkp, trp, sizeof tkp); memcpy(tkt, trt, sizeof tkt); tknp = trnp; tknt = trnt;
                 tk_jari = tr_jari; tk_ra = tr_ra; tk_lx = tr_lx; tk_ly = tr_ly;
             }
-            { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tx, ty, &tz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
+            
             { /* culling traffic */
                 ScePspFMatrix4 mv, mp;
                 sceGumMatrixMode(GU_VIEW); sceGumStoreMatrix(&mv);
@@ -2688,6 +2692,7 @@ int main(int argc, char **argv) {
                 float d = -(mv.x.z * px + mv.y.z * py + mv.z.z * pz + mv.w.z);
                 if (d < -R || fabsf(vx) * mp.x.x - d > R * sqrtf(mp.x.x * mp.x.x + 1.0f)) continue;
             }
+            { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tx, ty, &tz); a_tnh += sceKernelGetSystemTimeLow() - h0; }
             int st = sceGuGetAllStatus();
             sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_LIGHTING); sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuDepthMask(GU_FALSE);
             sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA); sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0.0f, 0.0f);
