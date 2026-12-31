@@ -311,3 +311,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Cadangan model game: /storage/emulated/0/Gapleknfs/cadangan_model_20261231 (7820 file, 542M)
 
 - Cadangan model 20261231 sudah dihapus (permintaan pemilik)
+
+- 31 Des: roda depan kepala truk (naik/turun) sudah normal di game (COCOK).
