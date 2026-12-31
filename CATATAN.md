@@ -315,3 +315,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 31 Des: roda depan kepala truk (naik/turun) sudah normal di game (COCOK).
 
 - 31 Des: papan jalan penghalang di lorong (POS -125.8 -77.0) dibuang lewat e10.py, COCOK di game (46d9d16). Arti dua lapis z 147/174 belum terbukti.
+
+- 31 Des: belok gandengan sudah halus, COCOK di game.
