@@ -2710,8 +2710,12 @@ int main(int argc, char **argv) {
             if (g) { /* depan ikut sambungan truk, roda ikut jalan */
                 float zk = tkz - 2.75f * TSC * tanf(pit), za = zk;
                 tanah(tx + sinf(ta) * tr_poros, ty + cosf(ta) * tr_poros, &za);
-                pit = atanf((zk - za) / (tr_kp - tr_poros));
-                tz = za - tr_poros * tanf(pit);
+                static float hl[NMOBIL];
+                float lo = pit - 0.07f, hi = pit + 0.07f;
+                float mau = fmaxf(lo, fminf(hi, atanf((zk - za) / (tr_kp - tr_poros))));
+                hl[nm] += (mau - hl[nm]) * 0.15f;
+                pit = fmaxf(lo, fminf(hi, hl[nm]));
+                tz = zk - tr_kp * tanf(pit);
             }
             ScePspFVector3 tp = { tx - mata.x, ty - mata.y, tz - mata.z };
             sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta); sceGumRotateY(-pit);
