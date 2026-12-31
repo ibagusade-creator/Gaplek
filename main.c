@@ -2005,7 +2005,8 @@ static float miring_traffic(float ta) { /* kemiringan dari tinggi jalur */
     if (h < 0.001f) return 0.0f;
     return atanf((z1 - z0) / h * (sinf(ta) * fx + cosf(ta) * fy));
 }
-static void mobil_ambil(int n) {
+static int tr_no = 0;
+static void mobil_ambil(int n) { tr_no = n;
     Mobil *m = &mobil[n];
 #define A(f, g) g = m->f;
     TUKAR(A)
@@ -2038,7 +2039,7 @@ static float sensor_traffic(int n, float px, float py, float pz) {
     for (int m = 0; m < n_mobil; m++) { /* titik sepanjang trailer SEMI */
         if (m == n || !trnp || mobil[m].massa <= 9000.0f || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
         float ox, oy, oa, maju;
-        gandeng_baca(mobil[m].x, mobil[m].y, mobil[m].a, &ox, &oy, &oa);
+        { int lama = tr_no; tr_no = m; gandeng_baca(mobil[m].x, mobil[m].y, mobil[m].a, &ox, &oy, &oa); tr_no = lama; }
         for (int i = 0; i <= 4; i++) { /* 5 titik di badan trailer */
             float e = tr_tengah_x + tr_panjang * (i * 0.5f - 1.0f) * TSC;
             if (lihat_traffic(tkx, tky, tka, ox + sinf(oa) * e, oy + cosf(oa) * e, &maju))
@@ -2091,8 +2092,11 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
       tk_tengah_x = (x0 + x1) * 0.5f; tk_tengah_y = (y0 + y1) * 0.5f; }
 }
 static Part trp[8]; static Tex trt[8]; static unsigned int trnp = 0, trnt = 0;
-static float tr_jari = 0.30f, tr_kp, tr_poros, tr_x, tr_y, tr_ra, tr_lx, tr_ly;
-static float tr_panjang = 2.25f, tr_lebar = 0.9f, tr_tengah_x = 0.0f, tr_tengah_y = 0.0f, tr_z_dek = 0.0f; static int tr_ada = 0;
+static float tr_jari = 0.30f, tr_kp, tr_poros, tr_ra, tr_lx, tr_ly;
+static float tr_panjang = 2.25f, tr_lebar = 0.9f, tr_tengah_x = 0.0f, tr_tengah_y = 0.0f, tr_z_dek = 0.0f; static float trx[NMOBIL], try_[NMOBIL]; static int trada[NMOBIL];
+#define tr_x trx[tr_no]
+#define tr_y try_[tr_no]
+#define tr_ada trada[tr_no]
 /* trailer mengikuti titik gandeng (buatan sendiri): gandar trailer tertarik di belakangnya */
 static void gandeng(float x, float y, float a, float *ox, float *oy, float *oa) {
     float kx = x - sinf(a) * 2.75f * TSC, ky = y - cosf(a) * 2.75f * TSC, L = tr_kp - tr_poros;
