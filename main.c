@@ -2727,6 +2727,7 @@ int main(int argc, char **argv) {
 
         tk0 = sceKernelGetSystemTimeLow();
         pl_x = sinf(ang); pl_y = cosf(ang);
+        { static int sebar = 0; if (!sebar && rn && trk && hinit) { for (int n = 0; n < n_mobil; n++) mobil[n].js = -1; sebar = 1; } }
         for (int nm = 0; trk && hinit && nm < n_mobil; nm++) { /* traffic */
             mobil_ambil(nm);
             { float v = sqrtf(tkvx * tkvx + tkvy * tkvy); /* taksi meluncur setelah ditabrak */
