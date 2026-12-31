@@ -317,3 +317,20 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 31 Des: papan jalan penghalang di lorong (POS -125.8 -77.0) dibuang lewat e10.py, COCOK di game (46d9d16). Arti dua lapis z 147/174 belum terbukti.
 
 - 31 Des: belok gandengan sudah halus, COCOK di game.
+
+
+## Cari nama model kendaraan (31 Des 2026)
+- `mw_list.txt` = daftar 22 file level-ISO (ZZDATA0..16, ZDIR, XBE); `mw_idx.csv` = indeks hash, tanpa nama. Nama model TIDAK ada di keduanya.
+- Sumber nama: string ALLCAPS di `GLOBAL\\ATTRIBUTES.BIN` (diambil lewat hash-nya di mw_idx.csv, sama seperti m3cari.py).
+- Kunci hash nama file: `v=0xFFFFFFFF; for c in teks: v=(v*33+c)&0xFFFFFFFF` (dipakai 12_taksi.py, m3cari.py). Contoh: `CARS\\TAXI\\GEOMETRY.BIN` -> cocok di mw_idx.csv.
+- Cara cari nama model: ambil semua string `[A-Z][A-Z0-9_]{2,19}` dari ATTRIBUTES.BIN, lalu uji hash `CARS\\<NAMA>\\GEOMETRY.BIN` terhadap mw_idx.csv. Yang cocok = nama model valid.
+- Hasil (31 Des): 77 nama model valid (440 kandidat, 77 cocok).
+
+### Nama model polisi/heli (dari daftar di atas)
+- Polisi darat: COPMIDSIZE, COPMIDSIZEINT, COPSPORT, COPSPORTHENCH, COPSPORTGHOST, COPSUV, COPSUVL, COPGTO, COPGTOGHOST, COPGHOST
+- Helikopter: COPHELI
+- Sipil (sudah dikenal): TAXI, PIZZA, MINIVAN, PICKUPA, SEMI, dll (77 nama total)
+
+### Hash mw_idx.csv (yang cocok, GEOMETRY.BIN)
+- COPGHOST 5a826bfa, COPGTO a006419f, COPGTOGHOST 4c5781e4, COPHELI 3cc09317, COPMIDSIZE 3da3356a, COPMIDSIZEINT 49b31255, COPSPORT 7713a7cd, COPSPORTGHOST ed01f4d2, COPSPORTHENCH 1adbbb73, COPSUV 748d0953, COPSUVL 61fa9d9f
+- Belum terbukti: apakah nama model ini bisa langsung dipakai di 14_traffic.py untuk bikin polisi/heli (perlu uji)
