@@ -2205,7 +2205,7 @@ static void muat_taksi(const char *dir) {
 }
 
 /* mode uji (buatan sendiri): tombol BULAT */
-static int uji_diam = 1;
+static int uji_diam = 0;
 static void uji_traffic(float cx, float cy, float kz, float ang) {
     static int dipanggil = 0; dipanggil = !dipanggil; uji_diam = dipanggil;
     for (int n = 0; n < n_mobil; n++) {
