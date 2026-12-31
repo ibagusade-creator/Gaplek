@@ -1903,13 +1903,15 @@ static float rn_cari(float px, float py, float pz, float ax, float ay) {
     }
     return sqrtf(best);
 }
+static float pl_x = 0.0f, pl_y = 1.0f; /* arah hadap pemain */
 static void rn_muncul(float cx, float cy) {
-    for (int coba = 0; coba < 200; coba++) {
+    for (int coba = 0; coba < 40; coba++) {
         int i = rand() % rn_nr, d = rand() & 1, lj = rand() % 2; Ruas r; rn_ruas(i, &r);
         if (!rn_boleh(&r, d, lj) || !rn_ok(i, d)) continue;
         float u = (rand() % 100) / 100.0f, x, y, z, tx, ty; rn_pos(&r, d, lj, u, &x, &y, &z, &tx, &ty);
         float j = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy)) / TSC;
         if (j < 150.0f || j > 1000.0f) continue;
+        if ((x - cx) * pl_x + (y - cy) * pl_y < 0.5f * j * TSC) continue;
         js = i; jd = d; jl = lj; jt = u; hx = tx; hy = ty; ex = ey = 0.0f; henti = 0;
         tkx = x; tky = y; tkz = z; tka = atan2f(tx, ty); tkvx = tkvy = tkw = 0.0f;
         return;
@@ -1931,7 +1933,7 @@ static void rn_muat(const char *dir) {
 static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
-    if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > 1000000.0f * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
+    if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > ((tkx - cx) * pl_x + (tky - cy) * pl_y < 0.0f ? 360000.0f : 1000000.0f) * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
     if (ganggu || tkvx * tkvx + tkvy * tkvy > 0.04f) { henti = 60; ganggu = 0; return; } /* diam 2 detik */
     Ruas r; rn_ruas(js, &r);
     float x, y, z, tx, ty;
@@ -2675,6 +2677,7 @@ int main(int argc, char **argv) {
         }
 
         tk0 = sceKernelGetSystemTimeLow();
+        pl_x = sinf(ang); pl_y = cosf(ang);
         for (int nm = 0; trk && hinit && nm < n_mobil; nm++) { /* traffic */
             mobil_ambil(nm);
             { float v = sqrtf(tkvx * tkvx + tkvy * tkvy); /* taksi meluncur setelah ditabrak */
