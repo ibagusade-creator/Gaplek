@@ -1965,8 +1965,12 @@ static void rn_jalan(float cx, float cy) {
     rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); hx = tx; hy = ty;
     float e = sqrtf(ex * ex + ey * ey), turun = 3.0f / 30.0f * TSC;
     if (e > turun) { ex *= (e - turun) / e; ey *= (e - turun) / e; } else ex = ey = 0.0f;
+    float gx = tkx, gy = tky;
     tkx = x + ex; tky = y + ey; tkz = z; { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } sudah_tanah = 1;
-    float beda = atan2f(tx, ty) - tka;
+    gx = tkx - gx; gy = tky - gy;
+    float gp = sqrtf(gx * gx + gy * gy), arah = atan2f(tx, ty);
+    if (gp > 0.05f * TSC && gp < 2.0f * TSC && gx * tx + gy * ty > 0.7f * gp) arah = atan2f(gx, gy);
+    float beda = arah - tka;
     while (beda > 3.14159f) beda -= 6.28319f;
     while (beda < -3.14159f) beda += 6.28319f;
     tka += fmaxf(-0.08f, fminf(0.08f, beda));
