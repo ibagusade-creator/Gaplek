@@ -455,7 +455,7 @@ static unsigned int hujan_benih = 12345u;
 static float hujan_acak(void) { hujan_benih = hujan_benih * 1664525u + 1013904223u; return (hujan_benih >> 16) / 65536.0f; }
 static void hujan(unsigned int tombol, float laju) {
     static int nyala = 0, tekan = 0, w = 0; static unsigned int f = 0; 
-    int kini = (tombol & PSP_CTRL_TRIANGLE) != 0;
+    int kini = 0; (void)tombol; /* tombol hujan dilepas */
     if (kini && !tekan) nyala = !nyala;
     tekan = kini; (void)laju;
     if (nyala) {
@@ -2673,7 +2673,7 @@ int main(int argc, char **argv) {
               if (kaget > 0) { kaget--; mau = 3.2f; r = 0.3f; } else if (pulih > 0) { pulih--; r = 0.05f; }
               jk += (mau - jk) * r; }
             { static float goyang = 0.0f; float mau = (pad.Buttons & PSP_CTRL_RTRIGGER) && laju > 8.0f ? -0.15f * roda_setir : 0.0f; static float g1 = 0.0f; g1 += (mau - g1) * 0.08f; goyang += (g1 - goyang) * 0.08f;
-              lirik = (pad.Buttons & PSP_CTRL_LEFT) ? 1.5708f : (pad.Buttons & PSP_CTRL_RIGHT) ? -1.5708f : goyang; }
+              lirik = (pad.Buttons & PSP_CTRL_TRIANGLE) ? 3.14159f : goyang; }
             { static float d_kam = 6.0f, d_sah = 6.0f; static int gil_kam = 0;
               if (gil_kam++ % 3 == 0) { d_kam = fminf(jk, d_kam + 1.5f); while (d_kam > 1.0f && moncong(cx, cy, kz + terbang + 0.7f * TSC, ca + lirik, -1.0f, d_kam * TSC)) d_kam -= 0.5f; static float riw[5] = { 6.0f, 6.0f, 6.0f, 6.0f, 6.0f }; riw[gil_kam / 3 % 5] = d_kam; d_sah = d_kam; for (int i = 0; i < 5; i++) d_sah = fmaxf(d_sah, riw[i]); }
               float d = fminf(d_sah, jk);
