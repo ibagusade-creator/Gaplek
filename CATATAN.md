@@ -304,3 +304,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - 31 Des 2026: COCOK: segitiga lihat belakang (tinggi dan gerak di tanjakan), tengok samping dihapus, tombol hujan dilepas; traffic hilang di 1 km depan/belakang, dalam 30 m selalu digambar
 - Pencatat tabrakan aktif (tiles/tabrak.txt). Belum terulang: tabrakan tak terlihat, mobil pemain melayang saat awal (sekali)
+
+## Generator model
+- Traffic, SEMI, trailer: skrip/final/14_traffic.py (keluaran traffic/NAMA/model.bin, tex.bin); jalan: skrip/final/13_jalan_traffic.py
+- Belum terbukti: langkah ganti nama ke file game (mis. semi.bin, trailerlog.bin); belum diuji bangun ulang dari ISO
+- Cadangan model game: /storage/emulated/0/Gapleknfs/cadangan_model_20261231 (7820 file, 542M)
