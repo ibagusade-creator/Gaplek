@@ -280,3 +280,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 31 Des 2026: ukuran roda traffic disimpan sekali, COCOK (roda normal); waktu hitung roda 5695 -> 15 us, FPS 19-20 pada sekitar 19 mobil
 
 - 31 Des 2026: hemat tanah() COCOK (tidak ada mobil/trailer melayang atau tenggelam), FPS 30
+
+- Trailer miring ikut tanjakan (diperhalus, beda dengan kepala maks 0.07 rad): COCOK. BELUM: gerak gandengan saat belok belum halus
