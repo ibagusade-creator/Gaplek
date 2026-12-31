@@ -1798,7 +1798,7 @@ static void gambar_roda(unsigned int k, float laju) {
     }
 }
 /* traffic tahap 1: satu taksi diam (taksi.bin, takstex.bin) */
-static Part tkp[8]; static Tex tkt[8]; static unsigned int tknp = 0, tknt = 0;
+static Part tkp[8]; static Tex tkt[16]; static unsigned int tknp = 0, tknt = 0;
 static float tkx, tky, tkz = 3.452f, tka = -82.66f, tkvx = 0.0f, tkvy = 0.0f, tkw = 0.0f, tkr = 0.0f; /* tkr: poros ayun (m, ke depan taksi) */
 /* taksi berjalan di jalan asli (rn.bin); laju dan aturan belok buatan sendiri */
 static unsigned char *rn = 0, *rn_t, *rn_p, *rn_r; static int rn_nt, rn_nr;
@@ -1981,7 +1981,7 @@ static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
 static float tk_panjang = 2.25f, tk_lebar = 0.9f, tk_tengah_x = 0.0f, tk_tengah_y = 0.0f;
 typedef struct {
-    Part p[8]; Tex t[8]; unsigned int np, nt;
+    Part p[8]; Tex t[16]; unsigned int np, nt;
     float x, y, z, a, vx, vy, w, r;
     int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
     int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa, pelan;
@@ -2074,7 +2074,7 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
     for (unsigned int k = 0; k < hd[1]; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) { Vtx *v = &tkp[k].v[q]; v->x *= TSC; v->y *= TSC; v->z = (v->z - zm) * TSC; }
     sprintf(p, "%s%s", dir, tekstur); f = fopen(p, "rb");
     if (f) {
-        if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWTX", 4) && fread(&n, 4, 1, f) == 1 && n <= 8)
+        if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWTX", 4) && fread(&n, 4, 1, f) == 1 && n <= 16)
             for (unsigned int k = 0; k < n; k++) {
                 unsigned int wh[2]; if (fread(wh, 4, 2, f) != 2) break;
                 unsigned int *px = (unsigned int *)memalign(16, wh[0] * wh[1] * 4);
@@ -2098,7 +2098,7 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
       if (y1>y0) tk_lebar=(y1-y0)*0.5f/TSC;
       tk_tengah_x = (x0 + x1) * 0.5f; tk_tengah_y = (y0 + y1) * 0.5f; }
 }
-static Part trp[8]; static Tex trt[8]; static unsigned int trnp = 0, trnt = 0;
+static Part trp[8]; static Tex trt[16]; static unsigned int trnp = 0, trnt = 0;
 static float tr_jari = 0.30f, tr_kp, tr_poros, tr_ra, tr_lx, tr_ly;
 static float tr_panjang = 2.25f, tr_lebar = 0.9f, tr_tengah_x = 0.0f, tr_tengah_y = 0.0f, tr_z_dek = 0.0f; static float trx[NMOBIL], try_[NMOBIL]; static int trada[NMOBIL];
 #define tr_x trx[tr_no]
