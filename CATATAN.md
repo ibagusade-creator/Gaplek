@@ -334,3 +334,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 ### Hash mw_idx.csv (yang cocok, GEOMETRY.BIN)
 - COPGHOST 5a826bfa, COPGTO a006419f, COPGTOGHOST 4c5781e4, COPHELI 3cc09317, COPMIDSIZE 3da3356a, COPMIDSIZEINT 49b31255, COPSPORT 7713a7cd, COPSPORTGHOST ed01f4d2, COPSPORTHENCH 1adbbb73, COPSUV 748d0953, COPSUVL 61fa9d9f
 - Belum terbukti: apakah nama model ini bisa langsung dipakai di 14_traffic.py untuk bikin polisi/heli (perlu uji)
+
+- 31 Des: aset 5 mobil polisi jadi (skrip/final/15_polisi.py), ban tekstur asli (8-bit, palet, Morton), DAMAGE1 dan BRAKE_D dibuang. Baru cocok di pratinjau, belum dicek di game. Roda belakang 2 Corvette tampak kecil, dibiarkan dulu.
