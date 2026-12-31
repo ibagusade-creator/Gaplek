@@ -1904,6 +1904,7 @@ static float rn_cari(float px, float py, float pz, float ax, float ay) {
     return sqrtf(best);
 }
 static float pl_x = 0.0f, pl_y = 1.0f; /* arah hadap pemain */
+static void ganti_jenis(float x, float y);
 static void rn_muncul(float cx, float cy) {
     for (int coba = 0; coba < 40; coba++) {
         int i = rand() % rn_nr, d = rand() & 1, lj = rand() % 2; Ruas r; rn_ruas(i, &r);
@@ -1912,7 +1913,7 @@ static void rn_muncul(float cx, float cy) {
         float j = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy)) / TSC;
         if (j < 150.0f || j > 1000.0f) continue;
         if ((x - cx) * pl_x + (y - cy) * pl_y < 0.5f * j * TSC) continue;
-        js = i; jd = d; jl = lj; jt = u; hx = tx; hy = ty; ex = ey = 0.0f; henti = 0;
+        ganti_jenis(x, y); js = i; jd = d; jl = lj; jt = u; hx = tx; hy = ty; ex = ey = 0.0f; henti = 0;
         tkx = x; tky = y; tkz = z; tka = atan2f(tx, ty); tkvx = tkvy = tkw = 0.0f;
         return;
     }
@@ -2114,6 +2115,54 @@ static void gandeng_baca(float x, float y, float a, float *ox, float *oy, float 
     if (tr_ada && d > 0.5f * L && d < 2.0f * L) b = a + fmaxf(-1.2f, fminf(1.2f, remainderf(atan2f(dx, dy) - a, 6.2831853f)));
     *ox = kx - sinf(b) * tr_kp; *oy = ky - cosf(b) * tr_kp; *oa = b;
 }
+/* zona dan bobot jenis traffic dari data ISO */
+static const struct { const char *f; int w; } ZP[8][8] = {
+  { {"ha.bin",40}, {"pickupa.bin",40}, {"news.bin",0}, {"taksi.bin",20} },
+  { {"semi.bin",10}, {"semi.bin",10}, {"minivan.bin",20}, {"sed_a.bin",20}, {"pickupa.bin",10}, {"coup.bin",20} },
+  { {"stwag.bin",30}, {"pickupa.bin",30}, {"cemtr.bin",10}, {"coup.bin",20}, {"taksi.bin",10} },
+  { {"taksi.bin",40}, {"ha.bin",40}, {"vanb.bin",0}, {"stwag.bin",20}, {"minivan.bin",0} },
+  { {"semi.bin",10}, {"semi.bin",10}, {"court.bin",20}, {"sed_c.bin",20}, {"dmptr.bin",10}, {"news.bin",20} },
+  { {"minivan.bin",30}, {"pizza.bin",30}, {"coup.bin",30}, {"news.bin",10}, {"stwag.bin",30} },
+  { {"taksi.bin",25}, {"garb.bin",10}, {"news.bin",10}, {"fire.bin",10}, {"sed_a.bin",25}, {"court.bin",20} },
+  { {"taksi.bin",25}, {"coup.bin",20}, {"garb.bin",10}, {"pizza.bin",20}, {"pickupa.bin",10}, {"sed_a.bin",25} } };
+static const struct { int pola, n; float p[18][2]; } ZT[11] = {
+  { 5, 14, { {-173.0f,2971.2f}, {148.2f,3005.5f}, {529.3f,2984.1f}, {910.4f,3014.0f}, {1330.0f,3061.2f}, {1625.5f,2902.7f}, {1779.6f,2603.0f}, {1938.0f,2380.3f}, {1968.0f,2264.7f}, {1890.9f,2042.0f}, {1642.6f,1875.0f}, {1021.7f,2042.0f}, {289.5f,2406.0f}, {-151.6f,2808.5f} } },
+  { 6, 10, { {2213.9f,735.3f}, {2054.7f,784.8f}, {1163.4f,607.9f}, {650.6f,317.9f}, {420.7f,-255.1f}, {869.9f,-545.1f}, {1280.1f,-654.7f}, {1793.0f,-516.8f}, {2447.3f,-194.9f}, {2249.2f,607.9f} } },
+  { 3, 12, { {6.7f,3896.4f}, {33.4f,3317.7f}, {60.1f,2970.4f}, {1052.9f,2970.4f}, {1787.4f,3152.9f}, {2513.0f,3651.5f}, {2797.9f,4466.2f}, {2477.4f,4720.0f}, {1996.6f,4475.1f}, {1742.9f,4172.4f}, {821.4f,4248.1f}, {167.0f,4163.5f} } },
+  { 1, 7, { {-658.2f,2421.2f}, {-243.7f,1989.0f}, {1088.6f,1497.6f}, {1479.4f,1556.8f}, {1432.0f,1852.8f}, {413.5f,2143.0f}, {-332.5f,2569.3f} } },
+  { 1, 8, { {-297.0f,4505.5f}, {-522.0f,4031.8f}, {-776.6f,2598.9f}, {-610.8f,2125.2f}, {-18.7f,2480.5f}, {129.3f,3392.3f}, {64.2f,4256.8f}, {28.7f,4582.5f} } },
+  { 1, 7, { {2184.0f,4819.3f}, {-184.5f,4766.0f}, {-154.9f,4292.3f}, {318.8f,4138.4f}, {964.2f,4203.5f}, {1941.2f,4221.3f}, {2201.7f,4706.8f} } },
+  { 1, 12, { {2829.4f,3889.7f}, {2669.5f,3315.3f}, {2551.1f,2640.3f}, {2291.3f,1866.8f}, {1633.3f,1509.4f}, {1165.5f,1550.8f}, {1207.0f,1941.6f}, {1782.8f,1805.6f}, {2028.1f,1865.5f}, {2018.2f,2622.6f}, {1917.5f,3350.9f}, {2521.5f,3931.1f} } },
+  { 4, 5, { {736.5f,1087.4f}, {-286.5f,-305.5f}, {223.5f,-779.8f}, {635.1f,73.2f}, {942.3f,1006.8f} } },
+  { 4, 18, { {42.6f,-718.3f}, {1123.8f,-1289.9f}, {2764.2f,-463.5f}, {2745.6f,316.3f}, {2453.5f,984.3f}, {1161.0f,1096.2f}, {862.8f,1021.6f}, {723.0f,698.5f}, {679.5f,443.7f}, {657.7f,244.9f}, {1459.3f,620.8f}, {2145.9f,707.8f}, {2239.2f,465.5f}, {2354.1f,-137.3f}, {1916.0f,-392.0f}, {1537.0f,-538.1f}, {813.1f,-463.5f}, {334.6f,-264.7f} } },
+  { 7, 10, { {5185.9f,274.5f}, {4897.0f,1800.5f}, {4681.2f,2176.2f}, {2746.8f,1592.7f}, {1206.9f,1428.3f}, {1218.4f,969.6f}, {2405.7f,954.2f}, {2644.7f,121.5f}, {2957.0f,-429.7f}, {4055.6f,-499.1f} } },
+  { 2, 10, { {4175.1f,4016.0f}, {4498.6f,2604.3f}, {4586.8f,1957.2f}, {3910.4f,1643.5f}, {2616.3f,1378.8f}, {1028.2f,1271.0f}, {1008.5f,1820.0f}, {2116.3f,2084.7f}, {2518.3f,3202.3f}, {3547.6f,3957.1f} } } };
+static Mobil zt_cetak[NMOBIL]; static const char *zt_nama[NMOBIL];
+static void ganti_jenis(float x, float y) {
+    float zx = x / TSC + TC[0], zy = y / TSC + TC[1];
+    int pola = 0;
+    for (int z = 0; z < 11; z++) {
+        int di = 0;
+        for (int i = 0, j = ZT[z].n - 1; i < ZT[z].n; j = i++) {
+            const float *a = ZT[z].p[i], *b = ZT[z].p[j];
+            if ((a[1] > zy) != (b[1] > zy) && zx < a[0] + (zy - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) di = !di;
+        }
+        if (di) { pola = ZT[z].pola; break; }
+    }
+    int w[8], c[8], total = 0;
+    for (int e = 0; e < 8; e++) {
+        w[e] = 0; c[e] = -1;
+        for (int k = 0; ZP[pola][e].f && k < n_mobil; k++)
+            if (!strcmp(zt_nama[k], ZP[pola][e].f)) { c[e] = k; w[e] = ZP[pola][e].w; break; }
+        total += w[e];
+    }
+    if (total <= 0) return;
+    int r = rand() % total, e = 0;
+    while (r >= w[e]) r -= w[e++];
+    const Mobil *m = &zt_cetak[c[e]];
+    memcpy(tkp, m->p, sizeof tkp); memcpy(tkt, m->t, sizeof tkt); tknp = m->np; tknt = m->nt;
+    tk_massa = m->massa; tk_jari = m->jari; tk_panjang = m->panjang; tk_lebar = m->lebar;
+}
 static void muat_trailer(const char *dir) {
     tk_jari = 0.30f; muat_model(dir, "trailerlog.bin", "trailerlogtex.bin");
     if (!tknp) return;
@@ -2143,7 +2192,7 @@ static void muat_taksi(const char *dir) {
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
         tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
-        mobil_simpan(n_mobil++);
+        mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
     }
     sceKernelDcacheWritebackAll();
     if (!n_mobil) return;
