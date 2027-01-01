@@ -171,13 +171,13 @@ def gurat(s):
     out=Image.new('L',(max(1,max(xs)-x0),max(1,max(ys)-y0)),0)
     for a1,b1,m in laid: out.paste(m,(a1-x0,b1-y0))
     return out
-UT=max(4,round(GS['0'][1]*k*0.38))
+UT=6
 for nm,ua,rb in (('TAC_MPH',0,4.2),('TAC_KMH',1,5.5)):
     twd=round(UT*rb)
-    mk=gurat('MPH' if not ua else 'KM/H').resize((twd,UT),Image.LANCZOS).point(lambda a:min(255,int(a*1.6)))
-    im2=Image.new('RGBA',(twd,UT),(245,245,245,0)); im2.putalpha(mk)
+    mk=gurat('MPH' if not ua else 'KM/H').resize((twd,UT),Image.LANCZOS).point(lambda a:255 if a>110 else 0)
+    pw=1<<(twd-1).bit_length(); mp=Image.new('L',(pw,8),0); mp.paste(mk,((pw-twd)//2,1)); im2=Image.new('RGBA',(pw,8),(245,245,245,0)); im2.putalpha(mp)
     T[nm]=im2; mau.add(nm)
-    E.append((nm,10,ua,480-(320-221)*k,136+180*k+UT/2.0,twd,UT,[1.0,0.0,0.0,1.0],(245,245,245,255)))
+    E.append((nm,10,ua,round(480-(320-221)*k),round(136+180*k)+3,pw,8,[1.0,0.0,0.0,1.0],(245,245,245,255)))
 mau.discard('FONT_MW_BODY'); T.pop('FONT_MW_BODY',None)
 assert len(E)<=64 and len(mau)<=32,'GAGAL: kebanyakan'
 assert mau<=set(T),'GAGAL: tekstur kurang %s'%(mau-set(T))

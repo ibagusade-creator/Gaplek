@@ -679,7 +679,7 @@ static int hud2(float laju) {
         if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 10000)) continue;
         static int mw_unit = 0;
         int sel = -1;
-        if (e->peran == 8) { int s = (int)(kmh + 0.5f); if (s > 999) s = 999; int bagi = e->param == 0 ? 100 : e->param == 1 ? 10 : 1; if (e->param < 2 && s < bagi) continue; sel = (s / bagi) % 10; }
+        if (e->peran == 8) { int s = (int)(kmh * (mw_unit ? 1.0f : 0.621371f) + 0.5f); if (s > 999) s = 999; int bagi = e->param == 0 ? 100 : e->param == 1 ? 10 : 1; if (e->param < 2 && s < bagi) continue; sel = (s / bagi) % 10; }
         if (e->peran == 9) sel = mdr ? 11 : gg + 1;
         if (e->peran == 10 && e->param != mw_unit) continue;
         float u0 = sel < 0 ? 0.0f : sel * 16.0f, u1 = sel < 0 ? (float)tw[e->tex] : u0 + 16.0f;
