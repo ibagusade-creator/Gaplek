@@ -909,6 +909,49 @@ static void lampu_mobil(int mundur) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+/* lampu dunia: lampu_dunia.bin dari skrip/final/18_lampu_dunia.py; warna dan ukuran coba-coba */
+typedef struct { float x, y, z; int j; } LDunia;
+static LDunia *ld; static int n_ld;
+static void muat_lampu_dunia(const char *dir) {
+    char q[300], m[4]; int n = 0;
+    snprintf(q, sizeof q, "%slampu_dunia.bin", dir);
+    FILE *f = fopen(q, "rb");
+    if (!f) return;
+    if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWLD", 4) && fread(&n, 4, 1, f) == 1 && n > 0 && n < 8000
+        && (ld = malloc(n * sizeof *ld)) != NULL) n_ld = fread(ld, sizeof *ld, n, f);
+    fclose(f);
+}
+static void lampu_dunia(float cx, float cy, float ang, ScePspFVector3 mata) {
+    static const unsigned int warna[5] = { 0x90b0e8ff, 0xc000c0ff, 0xd00080ff, 0xc00080ff, 0xa000d0ff };
+    static const float jari[5] = { 0.6f, 0.35f, 0.4f, 0.15f, 0.5f };
+    if (!n_ld) return;
+    float fx = sinf(ang), fy = cosf(ang), jauh = 150.0f * TSC;
+    int kedip = (sceKernelGetSystemTimeLow() / 500000) & 1, n = 0;
+    int st = sceGuGetAllStatus();
+    sceGumLoadIdentity();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    for (int i = 0; i < n_ld && n < 64; i++) {
+        const LDunia *l = &ld[i];
+        float dx = l->x - cx, dy = l->y - cy;
+        if (l->j < 0 || l->j > 4 || dx * dx + dy * dy > jauh * jauh || dx * fx + dy * fy < 0.0f) continue;
+        if ((l->j == 1 || l->j == 2) && !kedip) continue;
+        float r = jari[l->j] * TSC, x = l->x - mata.x, y = l->y - mata.y, z = l->z - mata.z;
+        unsigned int w = warna[l->j];
+        PV *v = (PV *)sceGuGetMemory(10 * sizeof(PV));
+        v[0] = (PV){ w, x, y, z };
+        for (int k = 0; k <= 8; k++) {
+            float a = k * GU_PI / 4.0f, c = cosf(a) * r;
+            v[k + 1] = (PV){ w & 0x00ffffff, x + fy * c, y - fx * c, z + sinf(a) * r };
+        }
+        sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 10, 0, v);
+        n++;
+    }
+    sceGuDepthMask(GU_FALSE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuSetAllStatus(st);
+}
 static float lm_zm, lm_pos[20][3]; static const void *lm_kunci[20]; static int lm_n;
 static void *air_px(void) {
     static int siap = 0; static unsigned char *p = NULL;
@@ -2339,6 +2382,7 @@ int main(int argc, char **argv) {
     if (track_init(dir)) { trk = 1; ok = 1; }
     if (trk) muat_benda();
     if (trk) muat_taksi(dir);
+    if (trk) muat_lampu_dunia(dir);
     if (trk && np) {
         float zm = 1e9f;
         for (unsigned int k = 0; k < np; k++) for (unsigned int q = 0; q < parts[k].nv; q++)
@@ -2745,7 +2789,7 @@ int main(int argc, char **argv) {
         sceGumUpdateMatrix();
 
         { unsigned int c = sceKernelGetSystemTimeLow() - u0; a_cpu += c; if (st_n && c > c_maks) c_maks = c; } st_draw = 0; st_tri = 0; t0 = sceKernelGetSystemTimeLow();
-        if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); sceGuDisable(GU_FOG); }
+        if (trk && hinit) { kp_mx = mata.x; kp_my = mata.y; kp_mz = mata.z; kp_arah = ca + lirik; langit(tdir, flip); laut(cx, cy); tinggi_mobil = kz + terbang; draw_tiles(cx, cy, ca + lirik); gambar_tol(cx, cy); bayang_peta(cx, cy, ca + lirik); draw_benda(cx, cy, ca + lirik, mata); lampu_dunia(cx, cy, ca + lirik, mata); sceGuDisable(GU_FOG); }
         f_gambar = sceKernelGetSystemTimeLow() - t0; a_gambar += f_gambar; u0 = sceKernelGetSystemTimeLow();
         if (trk && hinit) {
             sceGuTexMode(GU_PSM_8888, 0, 0, 0);
