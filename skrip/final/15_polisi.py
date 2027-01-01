@@ -1,6 +1,6 @@
 # pakai: python3 -B 15_polisi.py folder_hasil -> traffic/NAMA/model.bin, tex.bin, lihat.png
 # perlu mw_list.txt, mw_idx.csv di HOME; posisi roda dari ISO (rekaman ecar)
-import os,sys,struct,io,contextlib
+import os,re,sys,struct,io,contextlib
 D=os.path.dirname(os.path.abspath(__file__));OUT=sys.argv[1];F=D+'/12_taksi.py'
 I={}
 with contextlib.redirect_stdout(io.StringIO()):
@@ -52,6 +52,25 @@ for x,y in (('badan=[]; ban=[]',TAMBAH+'badan=[]; ban=[]'),
     ('%tw]','%tw,:3]')):
     assert src0.count(x)==1,'GAGAL: titik sisip '+x
     src0=src0.replace(x,y)
+RODA=r"""_h=sorted(set(t for _,_,_,t in ban))
+assert len(_h)<=4 and all(t in texid for t in _h),'GAGAL: tekstur roda'
+_A=Image.new('RGBA',(256,256),(0,0,0,255)); _kt={}
+for i,t in enumerate(_h):
+    im=texdat[texid[t]].resize((128,128))
+    if t!='e38806e3': im.putalpha(255)
+    ox,oy=128*(i%2),128*(i//2); _A.paste(im,(ox,oy)); _kt[t]=(ox,oy)
+texid['roda']=len(texdat); texdat.append(_A)
+_baru=[]
+for nm,V,ids,th in ban:
+    ox,oy=_kt[th]
+    U=[tuple(q[:3])+((ox+.5+min(max(q[3],0.),1.)*127)/256.,(oy+.5+min(max(q[4],0.),1.)*127)/256.)+tuple(q[5:]) for q in V]
+    _baru.append((nm,U,ids,'roda'))
+ban[:]=_baru
+"""
+def satukan(s):
+    m=re.search(r"for nm,V,ids,th in ban:\n    (for x,HY in [^\n]*:)\n",s)
+    assert m,'titik sisip: roda'
+    return s[:m.start()]+RODA+m.group(1)+"\n    for nm,V,ids,th in ban:\n"+s[m.end():]
 ok,gagal=[],[]
 for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
     try:
@@ -71,6 +90,7 @@ for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
             ("s[6],s[7],s[0]+x,s[1]-HY-0.23,s[2]+WZ)","s[6],s[7],s[0]*K+x,s[1]-HY-0.23,s[2]*K+WZ)")):
             assert src0.count(a)==1,'titik sisip: '+a
             s=s.replace(a,b)
+        if n=='COPSPORT': s=satukan(s)
         o=OUT+'/traffic/'+n;sys.argv=[F,o]
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(s,F,'exec'),{'__file__':F,'__name__':'__main__'})
