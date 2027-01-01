@@ -909,6 +909,7 @@ static void lampu_mobil(int mundur) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+static float lm_zm, lm_pos[20][3]; static const void *lm_kunci[20]; static int lm_n;
 static void *air_px(void) {
     static int siap = 0; static unsigned char *p = NULL;
     if (!siap) {
@@ -2096,7 +2097,7 @@ static void muat_model(const char *dir, const char *model, const char *tekstur) 
     if (fread(id, 4, hd[1], f) != hd[1]) { fclose(f); return; }
     fclose(f);
     for (unsigned int k = 0; k < hd[1]; k++) { tkp[k].tex = id[k]; for (unsigned int q = 0; q < tkp[k].nv; q++) if (tkp[k].v[q].z < zm) zm = tkp[k].v[q].z; }
-    for (unsigned int k = 0; k < hd[1]; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) { Vtx *v = &tkp[k].v[q]; v->x *= TSC; v->y *= TSC; v->z = (v->z - zm) * TSC; }
+    for (unsigned int k = 0; k < hd[1]; k++) for (unsigned int q = 0; q < tkp[k].nv; q++) { Vtx *v = &tkp[k].v[q]; v->x *= TSC; v->y *= TSC; v->z = (v->z - zm) * TSC; } lm_zm = zm;
     sprintf(p, "%s%s", dir, tekstur); f = fopen(p, "rb");
     if (f) {
         if (fread(m, 1, 4, f) == 4 && !memcmp(m, "MWTX", 4) && fread(&n, 4, 1, f) == 1 && n <= 16)
@@ -2210,7 +2211,23 @@ static void muat_trailer(const char *dir) {
     }
     tr_kp = hi - 1.0f * TSC; tr_poros = n ? jum / n : -5.9f * TSC;
 }
+static void lampu_traffic(void) {
+    int j = 0;
+    while (j < lm_n && lm_kunci[j] != (const void *)tkp[0].v) j++;
+    if (j == lm_n || lm_pos[j][0] == 0.0f) return;
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    for (int k = -1; k <= 1; k += 2)
+        cahaya_mobil(lm_pos[j][0] + 0.12f, k * lm_pos[j][1], lm_pos[j][2], 0.18f, 0x80fff4e8);
+    sceGuDepthMask(GU_FALSE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+}
 static void muat_taksi(const char *dir) {
+    float lm_isi[20][3] = { { 0 } };
+    { char q[300]; snprintf(q, sizeof q, "%slampu_traffic.bin", dir); FILE *f = fopen(q, "rb");
+      if (f) { if (fread(lm_isi, 12, 20, f) != 20) memset(lm_isi, 0, sizeof lm_isi); fclose(f); } }
+    lm_n = 0;
     muat_trailer(dir);
     static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "copsport.bin", "copsporttex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
     static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f };
@@ -2221,6 +2238,7 @@ static void muat_taksi(const char *dir) {
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
         tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
+        if (lm_n < 20) { lm_kunci[lm_n] = (const void *)tkp[0].v; lm_pos[lm_n][0] = lm_isi[n][0]; lm_pos[lm_n][1] = lm_isi[n][1]; lm_pos[lm_n][2] = lm_isi[n][2] - lm_zm - 0.10f; lm_n++; }
         mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
     }
     sceKernelDcacheWritebackAll();
@@ -2851,7 +2869,8 @@ int main(int argc, char **argv) {
                     }
                 } else sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, tkp[k].ni, tkp[k].i, tkp[k].v);
             }
-            sceGumPopMatrix(); sceGumUpdateMatrix();
+            if (tp.x * tp.x + tp.y * tp.y < 1600.0f * TSC * TSC) lampu_traffic();
+                sceGumPopMatrix(); sceGumUpdateMatrix();
             sceGuSetAllStatus(st);
             }
             a_gbr += sceKernelGetSystemTimeLow() - g0;
