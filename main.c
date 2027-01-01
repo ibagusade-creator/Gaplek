@@ -1,3 +1,4 @@
+#include <malloc.h>
 #include <psppower.h>
 #include <pspkernel.h>
 #include <pspdisplay.h>
@@ -623,6 +624,78 @@ static float dorong(float v) {
     F = fminf(F, M * 9.81f); /* batas ban 1 g: buatan sendiri */
     return (F - 0.32f * v * v) / M;
 }
+/* HUD free roam dari ISO: hud2.bin (skrip/final/20_hud.py) */
+typedef struct { int tex, peran, param; float x, y, w, h, m[4]; unsigned int c; } H2E;
+static int hud2(float laju) {
+    static int ok = -1, nt = 0, ne = 0, tw[32], th[32];
+    static void *px[32];
+    static H2E el[64];
+    if (ok < 0) {
+        ok = 0;
+        FILE *f = fopen("hud2.bin", "rb");
+        if (f) {
+            char id[4];
+            if (fread(id, 1, 4, f) == 4 && !memcmp(id, "MWHD", 4) && fread(&nt, 4, 1, f) == 1 && nt > 0 && nt <= 32) {
+                int i = 0;
+                for (; i < nt; i++) {
+                    unsigned int wh[2];
+                    if (fread(wh, 4, 2, f) != 2 || wh[0] > 256 || wh[1] > 256) break;
+                    size_t n = wh[0] * wh[1] * 4;
+                    tw[i] = wh[0]; th[i] = wh[1];
+                    if (!(px[i] = memalign(16, n)) || fread(px[i], 1, n, f) != n) break;
+                }
+                ok = i == nt && fread(&ne, 4, 1, f) == 1 && ne > 0 && ne <= 64 && fread(el, sizeof(H2E), ne, f) == (size_t)ne;
+            }
+            fclose(f);
+            sceKernelDcacheWritebackAll();
+        }
+    }
+    if (!ok) return 0;
+
+    /* putaran mesin: rumus sama dengan speedo() */
+    static const float rasio[6] = { 4.1f, 2.53f, 1.67f, 1.23f, 1.0f, 0.83f };
+    const float kali = 60.0f / (2.0f * 3.14159265f * 0.3433f) * 3.4f;
+    float lj = fabsf(laju), kmh = lj * 3.6f;
+    int mdr = laju < -0.3f;
+    if (mdr) gg = 0;
+    else {
+        while (gg < 5 && lj * kali * rasio[gg] > 8400.0f) gg++;
+        while (gg > 0 && lj * kali * rasio[gg] < 8400.0f * rasio[gg] / rasio[gg - 1] - 200.0f) gg--;
+    }
+    float rpm = fmaxf(800.0f, fminf(9500.0f, lj * kali * (mdr ? 3.2f : rasio[gg])));
+    rpm += selip_k * fmaxf(0.0f, 7800.0f - rpm);
+    static float lalu = 0.0f, g = 0.0f;
+    float mau = fmaxf(-1.0f, fminf(1.0f, (kmh - lalu) * 1.2f));
+    lalu = kmh; g += (mau - g) * 0.1f;
+
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_STENCIL_TEST);
+    sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexMode(GU_PSM_8888, 0, 0, 0);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+    for (int n = 0; n < ne; n++) {
+        const H2E *e = &el[n];
+        if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 8000)) continue;
+        float putar = 0.0f; /* radian, searah jarum jam */
+        if (e->peran == 1) putar = (66.0f + 228.0f * fminf(rpm, 8500.0f) / 8000.0f) * 0.0174533f;
+        if (e->peran == 2) putar = -g * 0.7854f;
+        float c = cosf(putar), sn = sinf(putar);
+        HT *v = (HT *)sceGuGetMemory(4 * sizeof(HT));
+        for (int i = 0; i < 4; i++) {
+            float lx = (i & 1) ? e->w / 2 : -e->w / 2, ly = (i & 2) ? e->h / 2 : -e->h / 2;
+            float rx = lx * c - ly * sn, ry = lx * sn + ly * c;
+            v[i] = (HT){ (i & 1) ? (float)tw[e->tex] : 0.0f, (i & 2) ? (float)th[e->tex] : 0.0f, e->c,
+                         e->x + e->m[0] * rx + e->m[1] * ry, e->y + e->m[2] * rx + e->m[3] * ry, 0.0f };
+        }
+        sceGuTexImage(0, tw[e->tex], th[e->tex], tw[e->tex], px[e->tex]); sceGuTexFlush();
+        sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v);
+    }
+    sceGuTexMode(GU_PSM_DXT3, 0, 0, 0); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+    sceGuSetAllStatus(st);
+    return 1;
+}
+
 static void speedo(float laju) {
     static int ok = -1;
     if (ok < 0) {
@@ -3074,7 +3147,7 @@ int main(int argc, char **argv) {
             hujan(pad.Buttons, laju);
         }
     p_u = sceKernelGetSystemTimeLow();
-    if (trk && hinit) speedo(laju);
+    if (trk && hinit && !hud2(laju)) speedo(laju);
         if (trk && hinit) hud(cx, cy, kz, ang, a_cpu, f_gambar, f_gpu, st_draw, st_tri);
         a_hud += sceKernelGetSystemTimeLow() - p_u;
         sceGuFinish();
