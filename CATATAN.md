@@ -364,3 +364,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - COCOK: dial BMW 10000, jarum RPM mengayun halus (bentuk ayunan DUGAAN).
 - TERBUKTI: performa BMW di GLOBAL\ATTRIBUTES.BIN (9775379a, VPAK): torsi, rasio, final 3.4, idle 800, redline 8500, maks 9500, boost 0.2, massa 1300; sama dengan dorong().
 - 1 Jan 2027: HUD free roam (skrip/final/20_hud.py -> hud2.bin, WAJIB ada di MWVIEW; hud2() di main.c) COCOK diuji di game: takometer, mini map, nitro, heat 360, slow motion, angka km/j & gear asli (TAC_NUMBERS dari JDLZ ISO offset 2913029056, gear skala 0.6 + bayangan TAC_DELAPAN + panah SHIFT_UP_ICON, FPS 30). Belum diuji dari nol. Belum ada: KM/H, x1, busur redline, isi turbo/heat/mini map, warna custom.
+
+## HUD satuan (2 Jan 2027) - COCOK
+- MPH tampil tajam; angka kecepatan ikut satuan (MPH = km/j x 0.621371, bawaan mw_unit=0).
+- Teks satuan: kanvas pangkat dua tinggi 8, teks 6 px, tepi di piksel bulat (20_hud.py).
+- Tampilan KM/H (mw_unit=1) belum diuji.
