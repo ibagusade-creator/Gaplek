@@ -885,6 +885,29 @@ static void pantul(const PV *t) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+/* cahaya lampu BMW, posisi dari penanda di GEOMETRY.BIN */
+static void cahaya_mobil(float x, float y, float z, float r, unsigned int w) {
+    PV *v = (PV *)sceGuGetMemory(14 * sizeof(PV));
+    v[0] = (PV){ w, x, y, z };
+    for (int i = 0; i <= 12; i++) {
+        float a = i * GU_PI / 6.0f;
+        v[i + 1] = (PV){ w & 0x00ffffff, x, y + cosf(a) * r, z + sinf(a) * r };
+    }
+    sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 14, 0, v);
+}
+static void lampu_mobil(int mundur) {
+    int st = sceGuGetAllStatus();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    for (int k = -1; k <= 1; k += 2) {
+        cahaya_mobil(2.31f, k * 0.58f, 0.47f, 0.28f, 0xb0fff4e8);
+        if (mundur) cahaya_mobil(-2.04f, k * 0.43f, 0.66f, 0.08f, 0xffffffff);
+    }
+    sceGuDepthMask(GU_FALSE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuSetAllStatus(st);
+}
 static void *air_px(void) {
     static int siap = 0; static unsigned char *p = NULL;
     if (!siap) {
@@ -2736,6 +2759,7 @@ int main(int argc, char **argv) {
                 parts[k].ni, parts[k].i, parts[k].v);
         }
 
+        if (np && (!trk || hinit)) lampu_mobil(laju < -0.3f);
         tk0 = sceKernelGetSystemTimeLow();
         pl_x = sinf(ang); pl_y = cosf(ang);
         { static int sebar = 0; if (!sebar && rn && trk && hinit) { for (int n = 0; n < n_mobil; n++) mobil[n].js = -1; sebar = 1; } }
