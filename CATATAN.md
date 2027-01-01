@@ -357,3 +357,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 ## HUD free roam (1 Jan 2027)
 - TERBUKTI: skrip/final/20_hud.py jalan di HP: tekstur 15 elemen 18, hud2.bin 541668 byte.
 - Pratinjau hud2.png COCOK. Belum digambar di game.
+- COCOK di game: main.c hud2() menggambar hud2.bin (hud2.bin wajib ada di MWVIEW).
+- DUGAAN: gerak jarum RPM dan turbo. Belum: angka kecepatan dan gigi.
