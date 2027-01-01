@@ -361,3 +361,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - DUGAAN: gerak jarum RPM dan turbo. Belum: angka kecepatan dan gigi.
 - 04_peta.sh memanggil 20_hud.py; hud2.bin hasil uji sama dengan yang di game. Belum diuji dari nol.
 - BELUM: warna takometer custom harus didukung (penting).
+- COCOK: dial BMW 10000, jarum RPM mengayun halus (bentuk ayunan DUGAAN).
+- TERBUKTI: performa BMW di GLOBAL\ATTRIBUTES.BIN (9775379a, VPAK): torsi, rasio, final 3.4, idle 800, redline 8500, maks 9500, boost 0.2, massa 1300; sama dengan dorong().
