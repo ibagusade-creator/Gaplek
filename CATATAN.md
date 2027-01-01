@@ -351,3 +351,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Nama berkas traffic: skrip/final/17_pasang_traffic.py folder_hasil folder_tujuan (belum diuji). Polisi COPSPORT masih diperlakukan sebagai traffic umum.
 - 1 Jan 2027: UJI DARI NOL SUKSES (commit 6a793d8, clone baru + ISO + EBOOT), dicek di game: aman. Hasil uji jadi MWVIEW. hud.bin sengaja tidak dipasang (sementara, belum diambil dari ISO). Petak a/b, jalan.bin, lod.txt beda dari game lama, penyebab belum diukur.
 - 1 Jan 2027: lampu dunia AKTIF (dites). skrip/final/18_lampu_dunia.py -> lampu_dunia.bin (1545 lampu, WAJIB ikut disalin ke MWVIEW), dipanggil 04_peta.sh (belum diuji dari nol). Sebagian orb melayang (dugaan tiang kecil tidak terender), dibiarkan.
+- 1 Jan 2027: pohon nama ISO dibuat (skrip/final/00_pohon.py -> /storage/emulated/0/MostWanted/pohon/*.tsv): 1400 rekaman, 44663 nama. Pengelompokan dari kata di nama, bisa salah kamar. Cari dengan grep, tidak perlu pindai ISO lagi.
