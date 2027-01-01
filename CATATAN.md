@@ -27,7 +27,7 @@ python3 -B $R/13_jalan_traffic.py $HOME/rn.bin
 echo SELESAI )
 
 ## Pasang
-Salin car.bin, tex.bin, texkota.bin, ban.bin, taksi.bin,
+Salin car.bin, tex.bin, lampu.bin, texkota.bin, ban.bin, taksi.bin,
 takstex.bin, rn.bin, dan folder tiles/
 ke PSP/GAME/MWVIEW/ bersama EBOOT.PBP
 
