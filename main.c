@@ -3020,7 +3020,7 @@ int main(int argc, char **argv) {
                         w[t][1] = cy + x2 * sinf(az) + y1 * cosf(az);
                         w[t][2] = kz + terbang + z2;
                     }
-                    jejak(w, mata.x, mata.y, mata.z, nb);
+                    jejak(w, mata.x, mata.y, mata.z, (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & (PSP_CTRL_RTRIGGER | PSP_CTRL_SQUARE)) ? 1.0f : 0.0f);
                 }
             }
             if (0 && nb > 0.0f) {
