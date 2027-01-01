@@ -1,0 +1,5 @@
+*.bak
+*.bak_*
+*sebelum*
+__pycache__/
+jumlah
