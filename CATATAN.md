@@ -369,3 +369,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 - MPH tampil tajam; angka kecepatan ikut satuan (MPH = km/j x 0.621371, bawaan mw_unit=0).
 - Teks satuan: kanvas pangkat dua tinggi 8, teks 6 px, tepi di piksel bulat (20_hud.py).
 - Tampilan KM/H (mw_unit=1) belum diuji.
+
+## 2 Jan 2027 - Polisi mengejar (cocok di game, 5e1caaa)
+- copsport < 150 m lepas dari lajur, mengarah ke BMW; di luar itu kembali ke jalan.
+- Buatan sendiri (bukan ISO): 150 m, 120 km/jam, berhenti 6 m, laju belok.
+- Belum: heat + jumlah spawn, jenis polisi per heat, dinding, lightbar, HUD kejaran, mini map, helikopter.
