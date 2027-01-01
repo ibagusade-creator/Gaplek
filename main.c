@@ -676,9 +676,9 @@ static int hud2(float laju) {
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
     for (int n = 0; n < ne; n++) {
         const H2E *e = &el[n];
-        if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 8000)) continue;
+        if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 10000)) continue;
         float putar = 0.0f; /* radian, searah jarum jam */
-        if (e->peran == 1) putar = (66.0f + 228.0f * fminf(rpm, 8500.0f) / 8000.0f) * 0.0174533f;
+        if (e->peran == 1) putar = (66.0f + 228.0f * rpm / 10000.0f) * 0.0174533f;
         if (e->peran == 2) putar = -g * 0.7854f;
         float c = cosf(putar), sn = sinf(putar);
         HT *v = (HT *)sceGuGetMemory(4 * sizeof(HT));
