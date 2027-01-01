@@ -677,6 +677,10 @@ static int hud2(float laju) {
     for (int n = 0; n < ne; n++) {
         const H2E *e = &el[n];
         if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 10000)) continue;
+        int sel = -1;
+        if (e->peran == 8) { int s = (int)(kmh + 0.5f); if (s > 999) s = 999; int bagi = e->param == 0 ? 100 : e->param == 1 ? 10 : 1; if (e->param < 2 && s < bagi) continue; sel = (s / bagi) % 10; }
+        if (e->peran == 9) sel = mdr ? 11 : gg + 1;
+        float u0 = sel < 0 ? 0.0f : sel * 16.0f, u1 = sel < 0 ? (float)tw[e->tex] : u0 + 16.0f;
         float putar = 0.0f; /* radian, searah jarum jam */
         if (e->peran == 1) { static float jrm = 800.0f; jrm += (rpm - jrm) * 0.25f; putar = (66.0f + 228.0f * jrm / 10000.0f) * 0.0174533f; }
         if (e->peran == 2) putar = -g * 0.7854f;
@@ -685,7 +689,7 @@ static int hud2(float laju) {
         for (int i = 0; i < 4; i++) {
             float lx = (i & 1) ? e->w / 2 : -e->w / 2, ly = (i & 2) ? e->h / 2 : -e->h / 2;
             float rx = lx * c - ly * sn, ry = lx * sn + ly * c;
-            v[i] = (HT){ (i & 1) ? (float)tw[e->tex] : 0.0f, (i & 2) ? (float)th[e->tex] : 0.0f, e->c,
+            v[i] = (HT){ (i & 1) ? u1 : u0, (i & 2) ? (float)th[e->tex] : 0.0f, e->c,
                          e->x + e->m[0] * rx + e->m[1] * ry, e->y + e->m[2] * rx + e->m[3] * ry, 0.0f };
         }
         sceGuTexImage(0, tw[e->tex], th[e->tex], tw[e->tex], px[e->tex]); sceGuTexFlush();

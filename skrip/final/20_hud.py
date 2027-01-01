@@ -122,6 +122,20 @@ pakai('TACH_NEEDLE_00',cari('RPM_NEEDLE',221,140)[0],1)
 mau={e[0] for e in E}; T={}
 for kode in ('4c937012','5a914411','f2a13140'): tpk(rekaman(kode),mau,T)
 tpk_padat(rekaman('91b58860'),mau,T)
+
+# angka takometer asli (DXT3 128x64, tabel glyph FNTX)
+with open('/storage/emulated/0/MostWanted/NFSBLACKp.iso','rb') as f:
+    f.seek(2913029056);h=f.read(16);assert h[:4]==b'JDLZ'
+    f.seek(2913029056);t=jdlz(f.read(struct.unpack_from('<I',h,12)[0]))
+S=Image.frombytes('RGBA',(128,64),t[:8192],'bcn',2)
+A=Image.new('RGBA',(256,32))
+G=[(13,20,3,1),(3,22,1,23),(13,20,31,1),(12,20,45,1),(13,22,5,23),(13,20,72,1),(13,20,86,1),(12,21,114,1),(13,20,58,1),(13,20,17,1),(13,23,19,23),(13,20,100,1)]
+for i,(w,h,u,v) in enumerate(G): A.paste(S.crop((u,v,u+w,v+h)),(i*16+14-w,6))
+T['TAC_NUMBERS']=A;mau.add('TAC_NUMBERS')
+k=272/480
+for peran,param,x,y in [(8,0,214,151),(8,1,231,151),(8,2,248,151),(9,0,232,109)]:
+    E.append(('TAC_NUMBERS',peran,param,480-(320-x)*k,136+y*k,16*k,32*k,[1.0,0.0,0.0,1.0],(255,255,255,255)))
+assert len(E)<=64 and len(mau)<=32,'GAGAL: kebanyakan'
 assert mau<=set(T),'GAGAL: tekstur kurang %s'%(mau-set(T))
 urut=sorted(mau)
 os.makedirs(OUT,exist_ok=True)
@@ -134,7 +148,7 @@ open(OUT+'/hud2.bin','wb').write(o)
 # ---- pratinjau (sudut jarum RPM hanya contoh)
 S=Image.new('RGBA',(480,272),(110,116,124,255))
 for tex,peran,param,x,y,w,h,m,c in E:
-    if peran==3 and param!=8000: continue
+    if peran>=8 or (peran==3 and param!=8000): continue
     im=ImageChops.multiply(T[tex],Image.new('RGBA',T[tex].size,c))
     im=im.resize((round(w*4),round(h*4)),Image.BICUBIC)
     if peran==1: im=im.rotate(-66,resample=Image.BICUBIC,expand=True)
