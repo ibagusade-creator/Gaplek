@@ -23,6 +23,38 @@ for i,b,z in sol:
 TD=h('~/tex_9c13b48d')
 def dds(W,H,cc,p):
     return b'DDS '+struct.pack('<7I',124,0x81007,H,W,len(p),0,1)+b'\0'*44+struct.pack('<2I4s5I',32,4,cc,0,0,0,0,0)+struct.pack('<5I',0x1000,0,0,0,0)+p
+import ast,csv
+def _amb(path,nama):
+    t=ast.parse(open(path).read()); ns={'struct':struct}
+    exec(compile(ast.Module([n for n in t.body if isinstance(n,ast.FunctionDef) and n.name in nama],[]),path,'exec'),ns)
+    return [ns[n] for n in nama]
+def _k(t):
+    v=0xffffffff
+    for c in t.encode(): v=(v*33+c)&0xffffffff
+    return '%08x'%v
+ALIAS={_k(a):_k('BMWM3GTRE46_KIT00_'+b) for a,b in (('BRAKELIGHT_LEFT','BRAKELIGHT_OFF'),('BRAKELIGHT_RIGHT','BRAKELIGHT_OFF'),('HEADLIGHT_LEFT','HEADLIGHT_ON'),('HEADLIGHT_RIGHT','HEADLIGHT_ON'))}
+def _lampu():
+    D=os.path.dirname(os.path.abspath(__file__))
+    jdlz,find=_amb(D+'/jd.py',['jdlz','find']); huff,=_amb(D+'/../final/03_vinyl.py',['huff'])
+    base={}
+    for l in open(h('~/mw_list.txt')):
+        m=re.match(r'(\d+) (\d+) NFS/ZZDATA(\d+)\.BIN',l)
+        if m: base[int(m[3])]=int(m[2])*2048
+    r=next(x for x in csv.reader(open(h('~/mw_idx.csv'))) if x[0]=='9c13b48d')
+    f=open(os.environ.get('ISO','/storage/emulated/0/MostWanted/NFSBLACKp.iso'),'rb')
+    f.seek(base[int(r[1])]+int(r[2])*2048); P=f.read(int(r[3]))
+    s,l=find(P,0,len(P),0x33310003); H_=P[s:s+l]
+    s,l=find(P,0,len(P),0x33320002); B=P[s:s+l]; B=B[len(B)-len(B.lstrip(b'\x11')):]
+    recs=[struct.unpack_from('<6I',H_,24*i) for i in range(len(H_)//24)]
+    b0=min(x[1] for x in recs); sisa=set(ALIAS.values())
+    os.makedirs(TD,exist_ok=True)
+    for hh,off,sz,dz,a,b in recs:
+        if '%08x'%hh not in sisa: continue
+        blk=B[off-b0:off-b0+sz]
+        t=jdlz(blk) if blk[:4]==b'JDLZ' else huff(blk)
+        open(TD+'/%08x.bin'%hh,'wb').write(t); sisa.remove('%08x'%hh)
+    assert not sisa,'GAGAL: tekstur lampu '+str(sisa)
+_lampu()
 texid={};texdat=[]
 def tex(th):
     if th in texid:return texid[th]
@@ -57,9 +89,10 @@ def mesh(n):
         if cnt[k] and max(ids)<nv:
             U=[V[j] for j in set(ids)]
             if max(v[3] for v in U)-min(v[3] for v in U)<0.25 and max(v[4] for v in U)-min(v[4] for v in U)<0.25:th=''
+            th=ALIAS.get(th,th)
             out.append((V,ids,th))
     return out
-skip=re.compile(r'DAMAGE|DECAL|DRIVER|_FRONT_BRAKE|_REAR_BRAKE')
+skip=re.compile(r'DAMAGE|DECAL|DRIVER|_FRONT_BRAKE|_REAR_BRAKE|HEADLIGHT_GLASS')
 g=defaultdict(list)
 for n,nm in enumerate(names):
     if nm and not skip.search(nm):g[re.sub(r'_[A-Z]$','',nm)].append((nm,n))
@@ -99,7 +132,7 @@ for k in ks:
 out+=b''.join(struct.pack('<i',k) for k in ks)
 tb=b'MWTX'+struct.pack('<I',len(texdat))+b''.join(struct.pack('<II',W,H)+px for W,H,px in texdat)
 open(h('~/car4.bin'),'wb').write(out);open(h('~/tex4.bin'),'wb').write(tb)
-for f in('car4.bin','tex4.bin'):shutil.copy(h('~/'+f),'/storage/emulated/0/Download/'+f)
+for f in('car4.bin','tex4.bin'):shutil.copy(h('~/'+f),'/storage/emulated/0/Gapleknfs/'+f)
 print('dilewati',bad)
 print('tekstur',{k:v for k,v in texid.items()},[(W,H) for W,H,_ in texdat])
 for k in ks:print('bagian tex',k,'vertex',len(P[k][0]),'segitiga',len(P[k][1])//3)
