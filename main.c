@@ -902,7 +902,7 @@ static void lampu_mobil(int mundur) {
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
     for (int k = -1; k <= 1; k += 2) {
-        cahaya_mobil(2.31f, k * 0.58f, 0.47f, 0.28f, 0xb0fff4e8);
+        cahaya_mobil(2.31f, k * 0.58f, 0.47f, 0.18f, 0x80fff4e8);
         if (mundur) cahaya_mobil(-2.04f, k * 0.43f, 0.66f, 0.08f, 0xffffffff);
     }
     sceGuDepthMask(GU_FALSE);
