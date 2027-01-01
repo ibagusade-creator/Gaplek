@@ -340,3 +340,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 1 Jan 2027: COPSPORT pakai detail B (akhiran B/C/D = tingkat detail), roda dinaikkan 10 cm (angka coba-coba), 3 tekstur roda digabung 1 atlas sehingga roda berputar, batas bagian model 8 -> 12. Polisi lain masih D. FPS turun di kota banyak bangunan (penyebab belum diukur).
 
 - 1 Jan 2027: tekstur lampu BMW masuk (COCOK). Model memakai nama umum BRAKELIGHT_/HEADLIGHT_LEFT/RIGHT, diganti <MOBIL>_KIT00_... dari TEXTURES.BIN mobil (kompresi HUFF, dulu terlewat). Rem pakai OFF, depan pakai ON. Kaca lampu depan dibuang karena tergambar putih pekat. Polisi belum.
+- 1 Jan 2027: cahaya lampu BMW (COCOK): pendar depan dan titik putih mundur, posisi dari penanda GEOMETRY.BIN, dikali TSC. Polisi belum. Kamera mundur tidak lagi merapat ke 3,2 (belum diuji).

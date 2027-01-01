@@ -2693,7 +2693,7 @@ int main(int argc, char **argv) {
             }
             static float kdg = 0.0f; kdg += (dongak - kdg) * 0.1f; static int blk0 = 0; { int blk = (pad.Buttons & PSP_CTRL_TRIANGLE) != 0; if (blk != blk0) { kdg = -kdg; blk0 = blk; } if (blk) kdg += (-dongak - dongak) * 0.1f; } static float jk = 6.0f, dk = 6.0f;
             { float kj = fabsf(laju) * 3.6f, mau = kj > 5.0f ? 7.0f : 5.0f;
-              if (laju < -0.1f && kj < 80.0f) mau = 3.2f + (mau - 3.2f) * kj / 80.0f; else if (pad.Buttons & PSP_CTRL_SQUARE) mau = 5.0f;
+              if (pad.Buttons & PSP_CTRL_SQUARE) mau = 5.0f;
               int kam_nitro = (pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_CROSS) && !(pad.Buttons & PSP_CTRL_SQUARE) && laju > 0.0f && kj > 50.0f;
               if (kam_nitro) mau = 10.0f;
               static float lama = 0.0f; static int kaget = 0, pulih = 0;
