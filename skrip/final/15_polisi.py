@@ -24,7 +24,7 @@ def kunci(s):
     k=0xffffffff
     for c in s.encode(): k=(k*33+c)&0xffffffff
     return '%08x'%k
-src0=open(F).read().replace("'DRIVER' in nm","'DRIVER' in nm or 'DAMAGE1' in nm or 'BRAKE_D' in nm")
+src0=open(F).read().replace("'DRIVER' in nm","'DRIVER' in nm or 'DAMAGE1' in nm or '_BRAKE_' in nm")
 TAMBAH=r"""def _mor(x,y,w,h):
     i=s=0;b=1
     while b<w or b<h:
@@ -64,8 +64,8 @@ for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
             ("rekaman('b1e3aa56')","rekaman('%s')"%kunci('CARS\\%s\\GEOMETRY.BIN'%n)),
             ("rb'TRAFTAXI_","rb'%s_"%n),
             ("(ban if 'TIRE' in nm else badan).append((nm,V,ids,th))","if 'TIRE' in nm and texid.get(th,-99)==-99: th='896efc91'\n        (ban if 'TIRE' in nm else badan).append((nm,V,ids,th))"),
-            ("endswith('_C')","endswith('_D')"),
-            ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+0.1; K=%f/th_[0]"%(f[4],f[12],fy,f[7])),
+            ("endswith('_C')","endswith('_%s')"%('B' if n=='COPSPORT' else 'D')),
+            ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+%.1f; K=%f/th_[0]"%(f[4],f[12],fy,.2 if n=='COPSPORT' else .1,f[7])),
             ("for x in (FX,RX):","for x,HY in [(FX,%f),(RX,%f)][:%d]+%s:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2,'[(RX+(%f),%f)]'%(ex,ry) if ex else '[]')),
             ("-s[6],s[7],s[0]+x,HY+0.23-s[1],s[2]+WZ)","-s[6],s[7],s[0]*K+x,HY+0.23-s[1],s[2]*K+WZ)"),
             ("s[6],s[7],s[0]+x,s[1]-HY-0.23,s[2]+WZ)","s[6],s[7],s[0]*K+x,s[1]-HY-0.23,s[2]*K+WZ)")):
