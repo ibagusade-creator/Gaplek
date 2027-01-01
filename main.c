@@ -3003,7 +3003,7 @@ int main(int argc, char **argv) {
                         if (parts[k].tex != lampu[0] || lampu[0] < 0) continue;
                         for (unsigned int q = 0; q < parts[k].nv; q++) {
                             float x = parts[k].v[q].x, y = parts[k].v[q].y, z = parts[k].v[q].z;
-                            if (x > 0.0f || fabsf(y) < 0.25f) continue;
+                            if (x > 0.0f || fabsf(y) < 0.25f * TSC) continue;
                             int t = y > 0.0f; lp[t][0] += x; lp[t][1] += y; lp[t][2] += z; jml[t]++;
                         }
                     }
@@ -3015,7 +3015,7 @@ int main(int argc, char **argv) {
                       FILE *jf = fopen("ms0:/PSP/GAME/MWVIEW/jejak.txt", "w");
                       if (jf) { fprintf(jf, "siap %d jml %d %d ada %d lampu %d %d\nkiri %.2f %.2f %.2f\nkanan %.2f %.2f %.2f\n", siap, jml[0], jml[1], jg_ada, lampu[0], lampu[1], lp[0][0], lp[0][1], lp[0][2], lp[1][0], lp[1][1], lp[1][2]); for (unsigned int k = 0; k < np; k++) {
                           int c = 0; float sy = 0, sz = 0;
-                          for (unsigned int q = 0; q < parts[k].nv; q++) if (parts[k].v[q].x < -1.7f) { c++; sy += fabsf(parts[k].v[q].y); sz += parts[k].v[q].z; }
+                          for (unsigned int q = 0; q < parts[k].nv; q++) if (parts[k].v[q].x < -1.7f * TSC) { c++; sy += fabsf(parts[k].v[q].y); sz += parts[k].v[q].z; }
                           if (c) fprintf(jf, "b%u tex %d n %d y %.2f z %.2f\n", k, (int)parts[k].tex, c, sy / c, sz / c);
                       }
                       fclose(jf); }
@@ -3024,7 +3024,7 @@ int main(int argc, char **argv) {
                 if (siap == 1) {
                     float w[2][3], az = GU_PI / 2.0f - ang, ay = -dongak;
                     for (int t = 0; t < 2; t++) {
-                        float x = lp[t][0] * TSC, y = lp[t][1] * TSC, z = (lp[t][2] + 0.10f) * TSC;
+                        float x = lp[t][0], y = lp[t][1], z = lp[t][2];
                         float y1 = y * cosf(guling) - z * sinf(guling), z1 = y * sinf(guling) + z * cosf(guling);
                         float x2 = x * cosf(ay) + z1 * sinf(ay), z2 = z1 * cosf(ay) - x * sinf(ay);
                         w[t][0] = cx + x2 * cosf(az) - y1 * sinf(az);
