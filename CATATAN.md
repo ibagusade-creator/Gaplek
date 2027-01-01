@@ -341,3 +341,8 @@ jadi untuk sekarang pakai lokasi bawaan.
 
 - 1 Jan 2027: tekstur lampu BMW masuk (COCOK). Model memakai nama umum BRAKELIGHT_/HEADLIGHT_LEFT/RIGHT, diganti <MOBIL>_KIT00_... dari TEXTURES.BIN mobil (kompresi HUFF, dulu terlewat). Rem pakai OFF, depan pakai ON. Kaca lampu depan dibuang karena tergambar putih pekat. Polisi belum.
 - 1 Jan 2027: cahaya lampu BMW (COCOK): pendar depan dan titik putih mundur, posisi dari penanda GEOMETRY.BIN, dikali TSC. Polisi belum. Kamera mundur tidak lagi merapat ke 3,2 (belum diuji).
+- 1 Jan 2027: COCOK (cahaya lampu dan kamera).
+  * Generator: skrip/arsip/zc6.py membuat tekstur lampu BMW dan lampu.bin (ikut disalin ke MWVIEW).
+  * main.c (EBOOT): lampu_mobil(). Pendar depan x 2.31, y 0.58, z 0.47, r 0.18, warna 0x80fff4e8. Titik mundur x -2.04, y 0.43, z 0.66, r 0.08. Dikali TSC, z + 0.10.
+  * main.c (EBOOT): kamera mundur tidak lagi merapat ke 3.2, jarak rem 5.
+  * Belum: posisi cahaya BMW masih ditulis tangan. Polisi belum. Rencana: generator membaca penanda 0x13401A di GEOMETRY.BIN.
