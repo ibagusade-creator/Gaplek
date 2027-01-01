@@ -17,3 +17,4 @@ open(h+'BMWM3GTRE46_GEOM.BIN','wb').write(d[:8+struct.unpack_from('<I',d,4)[0]])
 PY
 python3 $D/../arsip/jd.py 9c13b48d
 python3 $D/../arsip/zc6.py
+python3 -B $D/16_lampu_traffic.py $HOME   # -> lampu_traffic.bin, ikut disalin
