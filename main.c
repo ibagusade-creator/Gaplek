@@ -2996,9 +2996,9 @@ int main(int argc, char **argv) {
             static float nb = 0.0f;
             nb = nitro_k;
             {
-                static float lp[2][3]; static int siap = 0;
+                static float lp[2][3]; static int siap = 0, jml[2];
                 if (!siap) {
-                    int jml[2] = { 0, 0 };
+                    
                     for (unsigned int k = 0; k < np; k++) {
                         if (parts[k].tex != lampu[0] || lampu[0] < 0) continue;
                         for (unsigned int q = 0; q < parts[k].nv; q++) {
@@ -3010,6 +3010,12 @@ int main(int argc, char **argv) {
                     if (jml[0] && jml[1]) for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) lp[t][c] /= jml[t];
                     siap = jml[0] && jml[1] ? 1 : -1;
                 }
+                { static int tulis = 0;
+                  if (!tulis && nb > 0.9f) {
+                      FILE *jf = fopen("ms0:/PSP/GAME/MWVIEW/jejak.txt", "w");
+                      if (jf) { fprintf(jf, "siap %d jml %d %d ada %d lampu %d %d\nkiri %.2f %.2f %.2f\nkanan %.2f %.2f %.2f\n", siap, jml[0], jml[1], jg_ada, lampu[0], lampu[1], lp[0][0], lp[0][1], lp[0][2], lp[1][0], lp[1][1], lp[1][2]); fclose(jf); }
+                      tulis = 1;
+                  } }
                 if (siap == 1) {
                     float w[2][3], az = GU_PI / 2.0f - ang, ay = -dongak;
                     for (int t = 0; t < 2; t++) {
