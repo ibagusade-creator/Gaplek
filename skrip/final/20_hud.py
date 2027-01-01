@@ -133,8 +133,13 @@ G=[(13,20,3,1),(3,22,1,23),(13,20,31,1),(12,20,45,1),(13,22,5,23),(13,20,72,1),(
 for i,(w,h,u,v) in enumerate(G): A.paste(S.crop((u,v,u+w,v+h)),(i*16+14-w,6))
 T['TAC_NUMBERS']=A;mau.add('TAC_NUMBERS')
 k=272/480
-for peran,param,x,y in [(8,0,214,151),(8,1,231,151),(8,2,248,151),(9,0,232,109)]:
-    E.append(('TAC_NUMBERS',peran,param,480-(320-x)*k,136+y*k,16*k,32*k,[1.0,0.0,0.0,1.0],(255,255,255,255)))
+T['TAC_DELAPAN']=A.crop((128,0,144,32));mau.add('TAC_DELAPAN')
+def taruh(tex,peran,param,x,y,alfa,sk=1.0):
+    E.append((tex,peran,param,480-(320-x)*k,136+y*k,16*k*sk,32*k*sk,[1.0,0.0,0.0,1.0],(30,18,8,alfa)))
+POS=[(8,0,204,167,1.0),(8,1,221,167,1.0),(8,2,238,167,1.0),(9,0,225,118,0.6)]
+for peran,param,x,y,sk in POS: taruh('TAC_DELAPAN',0,0,x,y,45,sk)
+for peran,param,x,y,sk in POS: taruh('TAC_NUMBERS',peran,param,x,y,255,sk)
+pakai('SHIFT_UP_ICON',cari('SHIFT_UP_ICON',215,120)[0],warna=(30,18,8),alfa=255)
 assert len(E)<=64 and len(mau)<=32,'GAGAL: kebanyakan'
 assert mau<=set(T),'GAGAL: tekstur kurang %s'%(mau-set(T))
 urut=sorted(mau)
