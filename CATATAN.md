@@ -349,3 +349,4 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 1 Jan 2027: pendar lampu depan traffic (COCOK). skrip/final/16_lampu_traffic.py folder_hasil membuat lampu_traffic.bin (WAJIB ikut disalin ke MWVIEW), dibaca lampu_traffic() di main.c. Hanya mobil < 40 m. Dipanggil 02_mobil.sh (belum diuji dari folder kosong).
 - Aturan: yang sudah COCOK langsung dicatat di sini dan dimasukkan ke generator.
 - Nama berkas traffic: skrip/final/17_pasang_traffic.py folder_hasil folder_tujuan (belum diuji). Polisi COPSPORT masih diperlakukan sebagai traffic umum.
+- 1 Jan 2027: UJI DARI NOL SUKSES (commit 6a793d8, clone baru + ISO + EBOOT), dicek di game: aman. Hasil uji jadi MWVIEW. hud.bin disalin manual (belum ada generator). Petak a/b, jalan.bin, lod.txt beda dari game lama, penyebab belum diukur.
