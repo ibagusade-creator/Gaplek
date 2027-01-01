@@ -2144,6 +2144,7 @@ static void rn_muat(const char *dir) {
     if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
 }
 static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
+static const void *v_polisi = 0; /* model copsport */
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
     if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > ((tkx - cx) * pl_x + (tky - cy) * pl_y < 0.0f ? 1000000.0f : 1000000.0f) * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
@@ -2156,7 +2157,8 @@ static void rn_jalan(float cx, float cy) {
         rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
-    jt += 11.1f * tk_laju / 30.0f / pj; /* 40 km/jam */
+    int kejar = 0; if (v_polisi && (const void *)tkp[0].v == v_polisi) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
+    jt += (kejar ? 33.3f : 11.1f) * tk_laju / 30.0f / pj; /* 40 km/jam */
     if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
         rn_pos(&r, jd, jl, 1.0f, &x, &y, &z, &tx, &ty);
         int node = r.n[jd ? 0 : 1], pilih = -1, pd = 0; float lurusnya = 0.0f;
@@ -2168,7 +2170,7 @@ static void rn_jalan(float cx, float cy) {
             int d = q.n[0] == node ? 0 : 1;
             if (!rn_boleh(&q, d, 0) || !rn_ok(i, d)) continue;
             float qx, qy, qz, ux, uy; rn_pos(&q, d, jl, 0.05f, &qx, &qy, &qz, &ux, &uy);
-            float c = ux * tx + uy * ty;
+            float c = ux * tx + uy * ty; if (kejar && c > -0.3f) { float ax = cx - qx, ay = cy - qy; c = 2.0f + (ux * ax + uy * ay) / (sqrtf(ax * ax + ay * ay) + 0.01f); }
             if (c > lurusnya) { lurusnya = c; pilih = i; pd = d; }
         }
         if (pilih < 0) { js = -1; return; } /* jalan buntu: pindah */
@@ -2425,7 +2427,7 @@ static void muat_taksi(const char *dir) {
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
         tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
         if (lm_n < 20) { lm_kunci[lm_n] = (const void *)tkp[0].v; lm_pos[lm_n][0] = lm_isi[n][0]; lm_pos[lm_n][1] = lm_isi[n][1]; lm_pos[lm_n][2] = lm_isi[n][2] - lm_zm - 0.10f; lm_n++; }
-        mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
+        mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; if (!strcmp(daftar[n][0], "copsport.bin")) v_polisi = (const void *)tkp[0].v; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
     }
     sceKernelDcacheWritebackAll();
     if (!n_mobil) return;
