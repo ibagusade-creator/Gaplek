@@ -2158,7 +2158,19 @@ static void rn_jalan(float cx, float cy) {
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
     int kejar = 0; if (v_polisi && (const void *)tkp[0].v == v_polisi) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
-    jt += (kejar ? 33.3f : 11.1f) * tk_laju / 30.0f / pj; /* 40 km/jam */
+    if (kejar) { /* lepas rel: arahkan ke pemain */
+        float ax = cx - tkx, ay = cy - tky, jm = sqrtf(ax * ax + ay * ay) / TSC, bd = atan2f(ax, ay) - tka;
+        while (bd > 3.14159f) bd -= 6.28319f;
+        while (bd < -3.14159f) bd += 6.28319f;
+        tka += fmaxf(-0.08f, fminf(0.08f, bd));
+        if (jm > 6.0f) { float v = (fabsf(bd) > 1.0f ? 11.1f : 33.3f) / 30.0f * TSC; tkx += sinf(tka) * v; tky += cosf(tka) * v; tanah(tkx, tky, &tkz); sudah_tanah = 1; }
+        henti = -1; return;
+    }
+    if (henti < 0) { /* kejaran selesai: kembali ke lajur */
+        henti = 0; rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)); if (js < 0) return;
+        rn_ruas(js, &r); rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y; return;
+    }
+    jt += 11.1f * tk_laju / 30.0f / pj; /* 40 km/jam */
     if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
         rn_pos(&r, jd, jl, 1.0f, &x, &y, &z, &tx, &ty);
         int node = r.n[jd ? 0 : 1], pilih = -1, pd = 0; float lurusnya = 0.0f;
