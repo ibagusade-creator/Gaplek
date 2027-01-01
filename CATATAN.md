@@ -346,3 +346,5 @@ jadi untuk sekarang pakai lokasi bawaan.
   * main.c (EBOOT): lampu_mobil(). Pendar depan x 2.31, y 0.58, z 0.47, r 0.18, warna 0x80fff4e8. Titik mundur x -2.04, y 0.43, z 0.66, r 0.08. Dikali TSC, z + 0.10.
   * main.c (EBOOT): kamera mundur tidak lagi merapat ke 3.2, jarak rem 5.
   * Belum: posisi cahaya BMW masih ditulis tangan. Polisi belum. Rencana: generator membaca penanda 0x13401A di GEOMETRY.BIN.
+- 1 Jan 2027: pendar lampu depan traffic (COCOK). skrip/final/16_lampu_traffic.py folder_hasil membuat lampu_traffic.bin (WAJIB ikut disalin ke MWVIEW), dibaca lampu_traffic() di main.c. Hanya mobil < 40 m. Belum dipanggil 02_mobil.sh.
+- Aturan: yang sudah COCOK langsung dicatat di sini dan dimasukkan ke generator.
