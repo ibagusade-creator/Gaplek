@@ -909,6 +909,70 @@ static void lampu_mobil(int mundur) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
+/* jejak nitro: profil dari glow02.bin (ISO); warna, panjang, putus-putus buatan sendiri */
+static unsigned char jg[32]; static int jg_ada = 0;
+static void muat_jejak(const char *dir) {
+    char q[300]; snprintf(q, sizeof q, "%sglow02.bin", dir);
+    FILE *f = fopen(q, "rb");
+    if (f) { jg_ada = fread(jg, 1, 32, f) == 32; fclose(f); }
+}
+static void jejak(float w[2][3], float mx, float my, float mz, float k) {
+    static float h[2][32][3]; static int n = 0;
+    if (k <= 0.0f || !jg_ada) { n = 0; return; }
+    if (n) { float dx = w[0][0] - h[0][0][0], dy = w[0][1] - h[0][0][1];
+             if (dx * dx + dy * dy > 64.0f * TSC * TSC) n = 0; }
+    int st = sceGuGetAllStatus();
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
+    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
+    float pjg = 3.5f * TSC, isi = 0.5f * TSC, pola = 0.9f * TSC, lebar = 0.14f * TSC;
+    for (int t = 0; t < 2; t++) {
+        float a[3] = { w[t][0], w[t][1], w[t][2] }, d = 0.0f;
+        for (int i = 0; i < n && d < pjg; i++) {
+            float *b = h[t][i], vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2];
+            float l = sqrtf(vx * vx + vy * vy + vz * vz), u = 0.0f;
+            while (l > 0.0001f && u < l && d + u < pjg) {
+                float f = fmodf(d + u, pola);
+                int nyala = f < isi - 0.00001f;
+                float lj = (nyala ? isi - f : pola - f) + 0.00001f, u1 = fminf(l, u + lj);
+                if (nyala) {
+                    float p0[3], p1[3];
+                    for (int c = 0; c < 3; c++) { float v = b[c] - a[c]; p0[c] = a[c] + v * (u / l); p1[c] = a[c] + v * (u1 / l); }
+                    float ex = p0[0] - mx, ey = p0[1] - my, ez = p0[2] - mz;
+                    float sx = vy * ez - vz * ey, sy = vz * ex - vx * ez, sz = vx * ey - vy * ex;
+                    float sl = sqrtf(sx * sx + sy * sy + sz * sz);
+                    if (sl > 0.000001f) {
+                        sx *= lebar / sl; sy *= lebar / sl; sz *= lebar / sl;
+                        float s0 = fmaxf(0.0f, 1.0f - (d + u) / pjg), s1 = fmaxf(0.0f, 1.0f - (d + u1) / pjg);
+                        PV *v = (PV *)sceGuGetMemory(48 * sizeof(PV));
+                        for (int j = 0; j < 8; j++) {
+                            float q0 = j / 4.0f - 1.0f, q1 = (j + 1) / 4.0f - 1.0f;
+                            float g0 = jg[j * 31 / 8] * k * 0.8f, g1 = jg[(j + 1) * 31 / 8] * k * 0.8f;
+                            PV A = { 0x001928ff | ((unsigned int)(g0 * s0) << 24), p0[0] - mx + sx * q0, p0[1] - my + sy * q0, p0[2] - mz + sz * q0 };
+                            PV B = { 0x001928ff | ((unsigned int)(g1 * s0) << 24), p0[0] - mx + sx * q1, p0[1] - my + sy * q1, p0[2] - mz + sz * q1 };
+                            PV C = { 0x001928ff | ((unsigned int)(g0 * s1) << 24), p1[0] - mx + sx * q0, p1[1] - my + sy * q0, p1[2] - mz + sz * q0 };
+                            PV E = { 0x001928ff | ((unsigned int)(g1 * s1) << 24), p1[0] - mx + sx * q1, p1[1] - my + sy * q1, p1[2] - mz + sz * q1 };
+                            PV *o = v + 6 * j; o[0] = A; o[1] = B; o[2] = C; o[3] = B; o[4] = E; o[5] = C;
+                        }
+                        sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 48, 0, v);
+                    }
+                }
+                u = u1;
+            }
+            d += l; a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
+        }
+    }
+    float gx = w[0][0] - h[0][0][0], gy = w[0][1] - h[0][0][1];
+    if (!n || gx * gx + gy * gy > 0.04f * TSC * TSC) {
+        for (int t = 0; t < 2; t++) {
+            memmove(h[t][1], h[t][0], 31 * sizeof h[t][0]);
+            memcpy(h[t][0], w[t], sizeof h[t][0]);
+        }
+        if (n < 32) n++;
+    }
+    sceGuSetAllStatus(st);
+}
 /* lampu dunia: lampu_dunia.bin dari skrip/final/18_lampu_dunia.py; warna dan ukuran coba-coba */
 typedef struct { float x, y, z; int j; } LDunia;
 static LDunia *ld; static int n_ld;
@@ -2383,6 +2447,7 @@ int main(int argc, char **argv) {
     if (trk) muat_benda();
     if (trk) muat_taksi(dir);
     if (trk) muat_lampu_dunia(dir);
+    if (trk) muat_jejak(dir);
     if (trk && np) {
         float zm = 1e9f;
         for (unsigned int k = 0; k < np; k++) for (unsigned int q = 0; q < parts[k].nv; q++)
@@ -2930,7 +2995,35 @@ int main(int argc, char **argv) {
         if (trk && hinit) { /* mobil bayangan nitro */
             static float nb = 0.0f;
             nb = nitro_k;
-            if (nb > 0.0f) {
+            {
+                static float lp[2][3]; static int siap = 0;
+                if (!siap) {
+                    int jml[2] = { 0, 0 };
+                    for (unsigned int k = 0; k < np; k++) {
+                        if (parts[k].tex != lampu[0] || lampu[0] < 0) continue;
+                        for (unsigned int q = 0; q < parts[k].nv; q++) {
+                            float x = parts[k].v[q].x, y = parts[k].v[q].y, z = parts[k].v[q].z;
+                            if (x > 0.0f || fabsf(y) < 0.25f) continue;
+                            int t = y > 0.0f; lp[t][0] += x; lp[t][1] += y; lp[t][2] += z; jml[t]++;
+                        }
+                    }
+                    if (jml[0] && jml[1]) for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) lp[t][c] /= jml[t];
+                    siap = jml[0] && jml[1] ? 1 : -1;
+                }
+                if (siap == 1) {
+                    float w[2][3], az = GU_PI / 2.0f - ang, ay = -dongak;
+                    for (int t = 0; t < 2; t++) {
+                        float x = lp[t][0] * TSC, y = lp[t][1] * TSC, z = (lp[t][2] + 0.10f) * TSC;
+                        float y1 = y * cosf(guling) - z * sinf(guling), z1 = y * sinf(guling) + z * cosf(guling);
+                        float x2 = x * cosf(ay) + z1 * sinf(ay), z2 = z1 * cosf(ay) - x * sinf(ay);
+                        w[t][0] = cx + x2 * cosf(az) - y1 * sinf(az);
+                        w[t][1] = cy + x2 * sinf(az) + y1 * cosf(az);
+                        w[t][2] = kz + terbang + z2;
+                    }
+                    jejak(w, mata.x, mata.y, mata.z, nb);
+                }
+            }
+            if (0 && nb > 0.0f) {
                 static unsigned short *ekor_i[32]; static unsigned int ekor_n[32]; static int ekor_siap = 0;
                 if (!ekor_siap) { /* hanya segitiga bagian belakang mobil */
                     float lo = 1e9f, hi = -1e9f;
