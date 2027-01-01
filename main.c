@@ -3013,7 +3013,12 @@ int main(int argc, char **argv) {
                 { static int tulis = 0;
                   if (!tulis && nb > 0.9f) {
                       FILE *jf = fopen("ms0:/PSP/GAME/MWVIEW/jejak.txt", "w");
-                      if (jf) { fprintf(jf, "siap %d jml %d %d ada %d lampu %d %d\nkiri %.2f %.2f %.2f\nkanan %.2f %.2f %.2f\n", siap, jml[0], jml[1], jg_ada, lampu[0], lampu[1], lp[0][0], lp[0][1], lp[0][2], lp[1][0], lp[1][1], lp[1][2]); fclose(jf); }
+                      if (jf) { fprintf(jf, "siap %d jml %d %d ada %d lampu %d %d\nkiri %.2f %.2f %.2f\nkanan %.2f %.2f %.2f\n", siap, jml[0], jml[1], jg_ada, lampu[0], lampu[1], lp[0][0], lp[0][1], lp[0][2], lp[1][0], lp[1][1], lp[1][2]); for (unsigned int k = 0; k < np; k++) {
+                          int c = 0; float sy = 0, sz = 0;
+                          for (unsigned int q = 0; q < parts[k].nv; q++) if (parts[k].v[q].x < -1.7f) { c++; sy += fabsf(parts[k].v[q].y); sz += parts[k].v[q].z; }
+                          if (c) fprintf(jf, "b%u tex %d n %d y %.2f z %.2f\n", k, (int)parts[k].tex, c, sy / c, sz / c);
+                      }
+                      fclose(jf); }
                       tulis = 1;
                   } }
                 if (siap == 1) {
