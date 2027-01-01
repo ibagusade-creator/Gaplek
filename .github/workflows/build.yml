@@ -13,3 +13,21 @@ jobs:
         with:
           name: MWVIEW
           path: EBOOT.PBP
+  uji:
+    if: github.ref == 'refs/heads/uji'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MWVIEW
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view eboot-uji >/dev/null 2>&1 || gh release create eboot-uji --prerelease --title eboot-uji --notes "EBOOT uji" --target "$GITHUB_SHA"
+          gh release upload eboot-uji EBOOT.PBP --clobber
+          echo "$GITHUB_SHA" > versi.txt
+          gh release upload eboot-uji versi.txt --clobber
