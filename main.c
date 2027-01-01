@@ -677,9 +677,11 @@ static int hud2(float laju) {
     for (int n = 0; n < ne; n++) {
         const H2E *e = &el[n];
         if (e->tex < 0 || e->tex >= nt || (e->peran == 3 && e->param != 10000)) continue;
+        static int mw_unit = 0;
         int sel = -1;
         if (e->peran == 8) { int s = (int)(kmh + 0.5f); if (s > 999) s = 999; int bagi = e->param == 0 ? 100 : e->param == 1 ? 10 : 1; if (e->param < 2 && s < bagi) continue; sel = (s / bagi) % 10; }
         if (e->peran == 9) sel = mdr ? 11 : gg + 1;
+        if (e->peran == 10 && e->param != mw_unit) continue;
         float u0 = sel < 0 ? 0.0f : sel * 16.0f, u1 = sel < 0 ? (float)tw[e->tex] : u0 + 16.0f;
         float putar = 0.0f; /* radian, searah jarum jam */
         if (e->peran == 1) { static float jrm = 800.0f; jrm += (rpm - jrm) * 0.25f; putar = (66.0f + 228.0f * jrm / 10000.0f) * 0.0174533f; }

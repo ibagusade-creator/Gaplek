@@ -140,6 +140,45 @@ POS=[(8,0,204,167,1.0),(8,1,221,167,1.0),(8,2,238,167,1.0),(9,0,225,118,0.6)]
 for peran,param,x,y,sk in POS: taruh('TAC_DELAPAN',0,0,x,y,45,sk)
 for peran,param,x,y,sk in POS: taruh('TAC_NUMBERS',peran,param,x,y,255,sk)
 pakai('SHIFT_UP_ICON',cari('SHIFT_UP_ICON',215,120)[0],warna=(30,18,8),alfa=255)
+# satuan KM/H & MPH dari FONT_MW_BODY (rekaman 4c815791, tabel FNTX)
+fd=rekaman('4c815791')
+if fd[:4]==b'JDLZ': fd=jdlz(fd)
+fo=fd.find(b'FNTX'); assert fo>=0,'GAGAL: FNTX'
+mau.add('FONT_MW_BODY'); tpk(fd,mau,T)
+if 'FONT_MW_BODY' not in T:
+    T['FONT_MW_BODY']=Image.open('/storage/emulated/0/Gapleknfs/probe/font_FONT_MW_BODY.png')
+fb=T['FONT_MW_BODY']; fa=fb.getchannel('A') if 'A' in fb.getbands() else fb.convert('L')
+FW,FH=fa.size
+GS={}
+for i in range(256):
+    pos=fo+128+16*i
+    if pos+16>len(fd): break
+    code,w,h,u,v=struct.unpack_from('<HBBHH',fd,pos)
+    if code>0x7e: break
+    if code==0 and GS: break
+    dx=fd[pos+9]-(256 if fd[pos+9]>127 else 0)
+    dy=fd[pos+10]-(256 if fd[pos+10]>127 else 0)
+    if 32<=code<=0x7e and w>0 and h>0: GS[chr(code)]=(w,h,u,v,dx,dy,fd[pos+14])
+NUV=any(u+w>FW or v+h>FH for _,_,u,v,_,_,_ in GS.values())
+def gurat(s):
+    xs=[];ys=[];cx=0;laid=[]
+    for ch in s:
+        w,h,u,v,dx,dy,adv=GS[ch]
+        uu=(u*FW)//65536 if NUV else u; vv=(v*FH)//65536 if NUV else v
+        m=fa.crop((uu,vv,uu+w,vv+h)); laid.append((cx+dx,dy,m))
+        xs+=[cx+dx,cx+dx+w]; ys+=[dy,dy+h]; cx+=adv if adv>0 else w+dx
+    x0,y0=min(xs),min(ys)
+    out=Image.new('L',(max(1,max(xs)-x0),max(1,max(ys)-y0)),0)
+    for a1,b1,m in laid: out.paste(m,(a1-x0,b1-y0))
+    return out
+UT=max(4,round(GS['0'][1]*k*0.38))
+for nm,ua,rb in (('TAC_MPH',0,4.2),('TAC_KMH',1,5.5)):
+    twd=round(UT*rb)
+    mk=gurat('MPH' if not ua else 'KM/H').resize((twd,UT),Image.LANCZOS).point(lambda a:min(255,int(a*1.6)))
+    im2=Image.new('RGBA',(twd,UT),(245,245,245,0)); im2.putalpha(mk)
+    T[nm]=im2; mau.add(nm)
+    E.append((nm,10,ua,480-(320-221)*k,136+180*k+UT/2.0,twd,UT,[1.0,0.0,0.0,1.0],(245,245,245,255)))
+mau.discard('FONT_MW_BODY'); T.pop('FONT_MW_BODY',None)
 assert len(E)<=64 and len(mau)<=32,'GAGAL: kebanyakan'
 assert mau<=set(T),'GAGAL: tekstur kurang %s'%(mau-set(T))
 urut=sorted(mau)
