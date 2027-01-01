@@ -353,3 +353,7 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 1 Jan 2027: lampu dunia AKTIF (dites). skrip/final/18_lampu_dunia.py -> lampu_dunia.bin (1545 lampu, WAJIB ikut disalin ke MWVIEW), dipanggil 04_peta.sh (belum diuji dari nol). Sebagian orb melayang (dugaan tiang kecil tidak terender), dibiarkan.
 - 1 Jan 2027: pohon nama ISO dibuat (skrip/final/00_pohon.py -> /storage/emulated/0/MostWanted/pohon/*.tsv): 1400 rekaman, 44663 nama. Pengelompokan dari kata di nama, bisa salah kamar. Cari dengan grep, tidak perlu pindai ISO lagi.
 - 1 Jan 2027: jejak nitro putus-putus COCOK (dites). skrip/final/19_jejak.py -> glow02.bin (FX_GLOW02 dari ISO, WAJIB di MWVIEW), dipanggil 04_peta.sh (belum diuji dari nol). Warna, ukuran, putus-putus buatan sendiri. Hilang saat nitro dilepas, R, atau kotak. Jalur uji: bash skrip/uji.sh kirim|cocok|batal.
+
+## HUD free roam (1 Jan 2027)
+- TERBUKTI: skrip/final/20_hud.py jalan di HP: tekstur 15 elemen 18, hud2.bin 541668 byte.
+- Pratinjau hud2.png COCOK. Belum digambar di game.
