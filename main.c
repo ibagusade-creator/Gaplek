@@ -926,7 +926,7 @@ static void jejak(float w[2][3], float mx, float my, float mz, float k) {
     sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG);
     sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CLIP_PLANES); sceGuEnable(GU_BLEND); sceGuDepthMask(GU_TRUE);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff);
-    float pjg = 3.5f * TSC, isi = 0.5f * TSC, pola = 0.9f * TSC, lebar = 0.14f * TSC;
+    float pjg = 3.5f * TSC, isi = 0.5f * TSC, pola = 0.9f * TSC, lebar = 0.22f * TSC;
     for (int t = 0; t < 2; t++) {
         float a[3] = { w[t][0], w[t][1], w[t][2] }, d = 0.0f;
         for (int i = 0; i < n && d < pjg; i++) {
@@ -948,11 +948,11 @@ static void jejak(float w[2][3], float mx, float my, float mz, float k) {
                         PV *v = (PV *)sceGuGetMemory(48 * sizeof(PV));
                         for (int j = 0; j < 8; j++) {
                             float q0 = j / 4.0f - 1.0f, q1 = (j + 1) / 4.0f - 1.0f;
-                            float g0 = jg[j * 31 / 8] * k * 0.8f, g1 = jg[(j + 1) * 31 / 8] * k * 0.8f;
-                            PV A = { 0x001928ff | ((unsigned int)(g0 * s0) << 24), p0[0] - mx + sx * q0, p0[1] - my + sy * q0, p0[2] - mz + sz * q0 };
-                            PV B = { 0x001928ff | ((unsigned int)(g1 * s0) << 24), p0[0] - mx + sx * q1, p0[1] - my + sy * q1, p0[2] - mz + sz * q1 };
-                            PV C = { 0x001928ff | ((unsigned int)(g0 * s1) << 24), p1[0] - mx + sx * q0, p1[1] - my + sy * q0, p1[2] - mz + sz * q0 };
-                            PV E = { 0x001928ff | ((unsigned int)(g1 * s1) << 24), p1[0] - mx + sx * q1, p1[1] - my + sy * q1, p1[2] - mz + sz * q1 };
+                            float g0 = jg[j * 31 / 8] * k, g1 = jg[(j + 1) * 31 / 8] * k;
+                            PV A = { 0x003c5aff | ((unsigned int)(g0 * s0) << 24), p0[0] - mx + sx * q0, p0[1] - my + sy * q0, p0[2] - mz + sz * q0 };
+                            PV B = { 0x003c5aff | ((unsigned int)(g1 * s0) << 24), p0[0] - mx + sx * q1, p0[1] - my + sy * q1, p0[2] - mz + sz * q1 };
+                            PV C = { 0x003c5aff | ((unsigned int)(g0 * s1) << 24), p1[0] - mx + sx * q0, p1[1] - my + sy * q0, p1[2] - mz + sz * q0 };
+                            PV E = { 0x003c5aff | ((unsigned int)(g1 * s1) << 24), p1[0] - mx + sx * q1, p1[1] - my + sy * q1, p1[2] - mz + sz * q1 };
                             PV *o = v + 6 * j; o[0] = A; o[1] = B; o[2] = C; o[3] = B; o[4] = E; o[5] = C;
                         }
                         sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 48, 0, v);
@@ -3010,17 +3010,6 @@ int main(int argc, char **argv) {
                     if (jml[0] && jml[1]) for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) lp[t][c] /= jml[t];
                     siap = jml[0] && jml[1] ? 1 : -1;
                 }
-                { static int tulis = 0;
-                  if (!tulis && nb > 0.9f) {
-                      FILE *jf = fopen("ms0:/PSP/GAME/MWVIEW/jejak.txt", "w");
-                      if (jf) { fprintf(jf, "siap %d jml %d %d ada %d lampu %d %d\nkiri %.2f %.2f %.2f\nkanan %.2f %.2f %.2f\n", siap, jml[0], jml[1], jg_ada, lampu[0], lampu[1], lp[0][0], lp[0][1], lp[0][2], lp[1][0], lp[1][1], lp[1][2]); for (unsigned int k = 0; k < np; k++) {
-                          int c = 0; float sy = 0, sz = 0;
-                          for (unsigned int q = 0; q < parts[k].nv; q++) if (parts[k].v[q].x < -1.7f * TSC) { c++; sy += fabsf(parts[k].v[q].y); sz += parts[k].v[q].z; }
-                          if (c) fprintf(jf, "b%u tex %d n %d y %.2f z %.2f\n", k, (int)parts[k].tex, c, sy / c, sz / c);
-                      }
-                      fclose(jf); }
-                      tulis = 1;
-                  } }
                 if (siap == 1) {
                     float w[2][3], az = GU_PI / 2.0f - ang, ay = -dongak;
                     for (int t = 0; t < 2; t++) {
