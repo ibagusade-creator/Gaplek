@@ -359,3 +359,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Pratinjau hud2.png COCOK. Belum digambar di game.
 - COCOK di game: main.c hud2() menggambar hud2.bin (hud2.bin wajib ada di MWVIEW).
 - DUGAAN: gerak jarum RPM dan turbo. Belum: angka kecepatan dan gigi.
+- 04_peta.sh memanggil 20_hud.py; hud2.bin hasil uji sama dengan yang di game. Belum diuji dari nol.
+- BELUM: warna takometer custom harus didukung (penting).

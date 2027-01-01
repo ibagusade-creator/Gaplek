@@ -27,3 +27,4 @@ d.berkas(d.dinding(d.blok_carp(d.ISO),Cc),h+'dinding.bin')
 PY
 python3 -B $D/18_lampu_dunia.py $HOME # -> lampu_dunia.bin, ikut disalin
 python3 -B $D/19_jejak.py $HOME # -> glow02.bin, ikut disalin
+python3 -B $D/20_hud.py $HOME # -> hud2.bin, ikut disalin
