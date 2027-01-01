@@ -46,7 +46,7 @@ def _lampu():
     s,l=find(P,0,len(P),0x33310003); H_=P[s:s+l]
     s,l=find(P,0,len(P),0x33320002); B=P[s:s+l]; B=B[len(B)-len(B.lstrip(b'\x11')):]
     recs=[struct.unpack_from('<6I',H_,24*i) for i in range(len(H_)//24)]
-    b0=min(x[1] for x in recs); sisa=set(ALIAS.values())
+    b0=min(x[1] for x in recs); sisa=set(ALIAS.values())|{_k('BMWM3GTRE46_KIT00_BRAKELIGHT_ON')}
     os.makedirs(TD,exist_ok=True)
     for hh,off,sz,dz,a,b in recs:
         if '%08x'%hh not in sisa: continue
@@ -130,6 +130,9 @@ out=b'MWCR'+struct.pack('<II',1,len(ks))+b''.join(struct.pack('<II',len(P[k][0])
 for k in ks:
     out+=b''.join(struct.pack('<8f',*v) for v in P[k][0])+struct.pack('<%dH'%len(P[k][1]),*P[k][1])
 out+=b''.join(struct.pack('<i',k) for k in ks)
+_off=texid.get(_k('BMWM3GTRE46_KIT00_BRAKELIGHT_OFF'),-1);_on=tex(_k('BMWM3GTRE46_KIT00_BRAKELIGHT_ON'))
+assert _off>=0 and _on>=0,'GAGAL: tekstur rem'
+open(h('~/lampu.bin'),'wb').write(struct.pack('<2i',_off,_on))
 tb=b'MWTX'+struct.pack('<I',len(texdat))+b''.join(struct.pack('<II',W,H)+px for W,H,px in texdat)
 open(h('~/car4.bin'),'wb').write(out);open(h('~/tex4.bin'),'wb').write(tb)
 for f in('car4.bin','tex4.bin'):shutil.copy(h('~/'+f),'/storage/emulated/0/Gapleknfs/'+f)

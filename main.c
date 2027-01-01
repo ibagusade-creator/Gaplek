@@ -24,6 +24,7 @@ typedef struct { unsigned int w, h; unsigned int *px; } Tex;
 static Part parts[32];
 static Tex texs[32];
 static unsigned int np = 0, nt = 0;
+static int lampu[2] = { -1, -1 }; /* tekstur rem BMW: mati, nyala */
 
 #include <math.h>
 #include <stdlib.h>
@@ -2288,6 +2289,8 @@ int main(int argc, char **argv) {
     if (dir[0]) {
         sprintf(pth, "%scar.bin", dir); ok = load_car(pth);
         if (ok) { sprintf(pth, "%stex.bin", dir); load_tex(pth); }
+        sprintf(pth, "%slampu.bin", dir); FILE *lf = fopen(pth, "rb");
+        if (lf) { if (fread(lampu, 4, 2, lf) != 2) lampu[0] = -1; fclose(lf); }
     }
     if (!ok) { ok = load_car("ms0:/PSP/GAME/MWVIEW/car.bin"); if (ok) load_tex("ms0:/PSP/GAME/MWVIEW/tex.bin"); }
     if (!ok) { ok = load_car("car.bin"); if (ok) load_tex("tex.bin"); }
@@ -2720,7 +2723,8 @@ int main(int argc, char **argv) {
                 sceGuEnable(GU_TEXTURE_2D);
                 if (atest) sceGuEnable(GU_ALPHA_TEST); else sceGuDisable(GU_ALPHA_TEST);
                 sceGuTexFunc(ti == (int)nt - 1 && texs[ti].w == 512 ? GU_TFX_MODULATE : GU_TFX_REPLACE, GU_TCC_RGBA);
-                sceGuTexImage(0, texs[ti].w, texs[ti].h, texs[ti].w, texs[ti].px);
+                int tj = ti == lampu[0] && lampu[1] >= 0 && lampu[1] < (int)nt && (pad.Buttons & (PSP_CTRL_SQUARE | PSP_CTRL_RTRIGGER)) && laju > 0.5f ? lampu[1] : ti;
+                sceGuTexImage(0, texs[tj].w, texs[tj].h, texs[tj].w, texs[tj].px); sceGuTexFlush();
             } else {
                 unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0x90302018 : ti == -4 ? 0xff505050 : ti == -5 ? 0xfff0f0f0 : ti == -6 ? 0xff0000d0 : ti == -7 ? 0xff2e302e : 0xffb0b0b0;
                 sceGuModelColor(0x00000000, c, c, 0xffffffff);
