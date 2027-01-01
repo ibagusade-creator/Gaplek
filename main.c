@@ -887,6 +887,7 @@ static void pantul(const PV *t) {
 }
 /* cahaya lampu BMW, posisi dari penanda di GEOMETRY.BIN */
 static void cahaya_mobil(float x, float y, float z, float r, unsigned int w) {
+    x *= TSC; y *= TSC; z = (z + 0.10f) * TSC; r *= TSC; /* sama dengan skala mobil; 0.10 = z terendah car.bin */
     PV *v = (PV *)sceGuGetMemory(14 * sizeof(PV));
     v[0] = (PV){ w, x, y, z };
     for (int i = 0; i <= 12; i++) {
