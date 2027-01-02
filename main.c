@@ -1969,6 +1969,21 @@ static void ban(unsigned int tb, float cx, float cy, float kz, float ang, float 
     sceGumPopMatrix(); sceGumUpdateMatrix();
     sceGuDepthMask(GU_FALSE); sceGuSetAllStatus(st);
 }
+static void roda_depan(const void *v, const unsigned short *ix, unsigned int nh, const ScePspFVector3 *pr, float putar, float belok) {
+    const float *f = (const float *)v;
+    for (int s = 0; s < 2; s++) {
+        unsigned short *b = (unsigned short *)sceGuGetMemory(nh * 2); unsigned int n = 0; float a = 1e9f, z = -1e9f;
+        for (unsigned int i = 0; i + 2 < nh; i += 3) {
+            if ((f[ix[i] * 8 + 6] < 0.0f) != s) continue;
+            for (int j = 0; j < 3; j++) { float y = f[ix[i + j] * 8 + 6]; a = fminf(a, y); z = fmaxf(z, y); b[n++] = ix[i + j]; }
+        }
+        if (!n) continue;
+        ScePspFVector3 c = { pr->x, (a + z) * 0.5f, pr->z }, m = { -c.x, -c.y, -c.z };
+        sceGumPushMatrix(); sceGumTranslate(&c); sceGumRotateZ(-belok); sceGumRotateY(putar); sceGumTranslate(&m);
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, n, b, v);
+        sceGumPopMatrix();
+    }
+}
 static void gambar_roda(unsigned int k, float laju) {
     static unsigned short *ri[4]; static int rn[4], siap = 0; static ScePspFVector3 pus[4]; static float putar = 0.0f;
     if (!siap) {
@@ -2143,7 +2158,7 @@ static void rn_muat(const char *dir) {
     if (rn) rn_saring();
     if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
 }
-static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
+static float tk_laju = 1.0f; static float tk_setir, tk_kv; /* 0..1 dari sensor traffic */
 static const void *v_putih = 0; static const void *v_cat[3]; /* model copsporthench */
 static const void *v_polisi = 0; /* model copsport */
 static void rn_jalan(float cx, float cy) {
@@ -2158,8 +2173,8 @@ static void rn_jalan(float cx, float cy) {
         rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
-    int kejar = 0; if (0 /* kejaran dimatikan dulu */ && v_polisi && (const void *)tkp[0].v == v_polisi) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
-    if (kejar) { /* lepas rel: arahkan ke pemain */
+    int kejar = 0; if ((const void *)tkp[0].v == v_cat[0]) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
+    if (0) { /* lepas rel: tidak dipakai */
         float ax = cx - tkx, ay = cy - tky, jm = sqrtf(ax * ax + ay * ay) / TSC, bd = atan2f(ax, ay) - tka;
         while (bd > 3.14159f) bd -= 6.28319f;
         while (bd < -3.14159f) bd += 6.28319f;
@@ -2171,7 +2186,18 @@ static void rn_jalan(float cx, float cy) {
         henti = 0; rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)); if (js < 0) return;
         rn_ruas(js, &r); rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y; return;
     }
-    jt += 11.1f * tk_laju / 30.0f / pj; /* 40 km/jam */
+    float laju = 11.1f;
+    if (kejar) {
+        static float px, py, vp;
+        float dx = (cx - px) / TSC, dy = (cy - py) / TSC, sp = sqrtf(dx * dx + dy * dy) * 30.0f;
+        px = cx; py = cy; if (sp < 150.0f) vp += (sp - vp) * 0.2f;
+        float kx = (cx - tkx) / TSC, ky = (cy - tky) / TSC, jr = sqrtf(kx * kx + ky * ky);
+        laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? vp : vp * 0.8f;
+        laju = fminf(laju, 85.6f);
+        if (fabsf(tk_setir) > 0.15f) laju = fminf(laju, 16.0f);
+        tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv)); laju = tk_kv;
+    } else { tk_kv = 11.1f; tk_setir = 0.0f; }
+    jt += laju * tk_laju / 30.0f / pj; /* 40 km/jam */
     if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
         rn_pos(&r, jd, jl, 1.0f, &x, &y, &z, &tx, &ty);
         int node = r.n[jd ? 0 : 1], pilih = -1, pd = 0; float lurusnya = 0.0f;
@@ -2200,7 +2226,10 @@ static void rn_jalan(float cx, float cy) {
     float beda = arah - tka;
     while (beda > 3.14159f) beda -= 6.28319f;
     while (beda < -3.14159f) beda += 6.28319f;
-    tka += fmaxf(-0.08f, fminf(0.08f, beda));
+    if (kejar) {
+        tk_setir += (fmaxf(-0.55f, fminf(0.55f, beda * 1.5f)) - tk_setir) * 0.2f;
+        tka += fmaxf(-0.12f, fminf(0.12f, beda * 0.2f));
+    } else tka += fmaxf(-0.08f, fminf(0.08f, beda));
 }
 /* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
 #define NMOBIL 24
@@ -2213,12 +2242,12 @@ typedef struct {
     int js, jd, jl, henti, ganggu; float jt, ex, ey, hx, hy;
     int jeda, menempel, lepas, tempel; float tps, tpd, tpa, tpl, tplama, ra, lx, ly, jari, massa, pelan;
     float panjang, lebar;
-} Mobil;
+ float setir, kv; } Mobil;
 static Mobil mobil[NMOBIL]; static int n_mobil = 0;
 #define TUKAR(A) A(x, tkx) A(y, tky) A(z, tkz) A(a, tka) A(vx, tkvx) A(vy, tkvy) A(w, tkw) A(r, tkr) \
     A(js, js) A(jd, jd) A(jl, jl) A(henti, henti) A(ganggu, ganggu) A(jt, jt) A(ex, ex) A(ey, ey) A(hx, hx) A(hy, hy) \
     A(jeda, tk_jeda) A(menempel, tk_menempel) A(lepas, tk_lepas) A(tempel, tk_tempel) A(tps, tk_tps) A(tpd, tk_tpd) \
-    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(panjang, tk_panjang) A(lebar, tk_lebar) A(np, tknp) A(nt, tknt)
+    A(tpa, tk_tpa) A(tpl, tk_tpl) A(tplama, tk_tplama) A(ra, tk_ra) A(lx, tk_lx) A(ly, tk_ly) A(jari, tk_jari) A(massa, tk_massa) A(pelan, tk_laju) A(panjang, tk_panjang) A(lebar, tk_lebar) A(setir, tk_setir) A(kv, tk_kv) A(np, tknp) A(nt, tknt)
 static const float *kotak_roda(const Vtx *vt, const unsigned short *ix, unsigned int nh) {
     static struct { const Vtx *vt; const unsigned short *ix; unsigned int nh; float k[4]; } c[96];
     static int nc = 0; static float sem[4];
@@ -3077,7 +3106,7 @@ int main(int argc, char **argv) {
                         float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
                         { unsigned int r0 = sceKernelGetSystemTimeLow(); const float *kt = kotak_roda(tkp[k].v, ix, nh); x0 = kt[0]; x1 = kt[1]; z0 = kt[2]; z1 = kt[3]; a_rda += sceKernelGetSystemTimeLow() - r0; }
                         ScePspFVector3 pr = { (x0 + x1) * 0.5f, 0.0f, (z0 + z1) * 0.5f }, bl = { -pr.x, 0.0f, -pr.z };
-                        sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(tk_ra); sceGumTranslate(&bl);
+                        if (h == 0 && fabsf(tk_setir) > 0.01f) { roda_depan(tkp[k].v, ix, nh, &pr, tk_ra, tk_setir); continue; } sceGumPushMatrix(); sceGumTranslate(&pr); sceGumRotateY(tk_ra); sceGumTranslate(&bl);
                         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, nh, ix, tkp[k].v);
                         sceGumPopMatrix();
                     }
