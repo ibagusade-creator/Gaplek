@@ -2161,6 +2161,7 @@ static void rn_muat(const char *dir) {
 static float tk_laju = 1.0f; static float tk_setir, tk_kv; /* 0..1 dari sensor traffic */
 static const void *v_putih = 0; static const void *v_cat[3]; /* model copsporthench */
 static const void *v_polisi = 0; /* model copsport */
+static int kemudi_dekat(float cx, float cy);
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
     if (js < 0 || (tkx - cx) * (tkx - cx) + (tky - cy) * (tky - cy) > ((tkx - cx) * pl_x + (tky - cy) * pl_y < 0.0f ? 1000000.0f : 1000000.0f) * TSC * TSC) { rn_muncul(cx, cy); ganggu = 0; return; }
@@ -2182,6 +2183,7 @@ static void rn_jalan(float cx, float cy) {
         if (jm > 6.0f) { float v = (fabsf(bd) > 1.0f ? 11.1f : 33.3f) / 30.0f * TSC; tkx += sinf(tka) * v; tky += cosf(tka) * v; tanah(tkx, tky, &tkz); sudah_tanah = 1; }
         henti = -1; return;
     }
+    if (kejar && kemudi_dekat(cx, cy)) { henti = -1; return; }
     if (henti < 0) { /* kejaran selesai: kembali ke lajur */
         henti = 0; rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)); if (js < 0) return;
         rn_ruas(js, &r); rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y; return;
@@ -2282,6 +2284,61 @@ static void mobil_simpan(int n) {
     TUKAR(A)
 #undef A
     memcpy(m->p, tkp, sizeof tkp); memcpy(m->t, tkt, sizeof tkt);
+}
+/* kemudi kejar dekat (disederhanakan dari dekompilasi; belum terbukti sama dengan Xbox) */
+static int kemudi_dekat(float cx, float cy) {
+    static float px, py, vp; static int hit, bebas, jalan, ada; static float rx, ry, rtx, rty;
+    float dx = (cx - px) / TSC, dy = (cy - py) / TSC, sp = sqrtf(dx * dx + dy * dy) * 30.0f;
+    px = cx; py = cy; if (sp < 150.0f) vp += (sp - vp) * 0.2f;
+    float kx = (cx - tkx) / TSC, ky = (cy - tky) / TSC, jr = sqrtf(kx * kx + ky * ky), zt = tkz + 0.6f * TSC;
+    if (jr > 60.0f || fabsf(vp - tk_kv) > 38.9f) { hit = 0; return 0; }
+    if (hit-- <= 0) { hit = 8; bebas = !tabrak(tkx, tky, zt, cx - tkx, cy - tky, 0.0f, 0.0f); }
+    if (!bebas) return 0;
+    /* titik incar: sedikit di depan pemain */
+    float ax = cx + pl_x * fminf(vp * 0.3f, 12.0f) * TSC - tkx, ay = cy + pl_y * fminf(vp * 0.3f, 12.0f) * TSC - tky;
+    float al = sqrtf(ax * ax + ay * ay) + 0.001f; ax /= al; ay /= al;
+    /* tepi jalan: dorongan halus bila lebih dari 8 m dari lajur terdekat */
+    if (jalan-- <= 0) {
+        jalan = 30; ada = rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) < 40.0f;
+        if (ada) { Ruas r; rn_ruas(js, &r); float z; rn_pos(&r, jd, jl, jt, &rx, &ry, &z, &rtx, &rty); }
+    }
+    if (ada) {
+        float s = ((tkx - rx) * rty - (tky - ry) * rtx) / TSC, o = fabsf(s) - 8.0f;
+        if (o > 0.0f) { float k = fminf(1.0f, o / 8.0f) * (s > 0.0f ? -1.0f : 1.0f); ax += rty * k; ay -= rtx * k; }
+    }
+    /* jauhi mobil lain */
+    for (int m = 0; m < n_mobil; m++) {
+        if (m == tr_no || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
+        float ox = (tkx - mobil[m].x) / TSC, oy = (tky - mobil[m].y) / TSC, j = sqrtf(ox * ox + oy * oy);
+        if (j > 0.1f && j < 8.0f) { float k = (8.0f - j) / 8.0f * 1.5f; ax += ox / j * k; ay += oy / j * k; }
+    }
+    float mau = atan2f(ax, ay);
+    /* hindari tembok: coba lurus, lalu serong kiri kanan */
+    static const float sudut[7] = { 0.0f, 0.4f, -0.4f, 0.8f, -0.8f, 1.3f, -1.3f };
+    float lihat = fminf(30.0f, tk_kv * 0.6f + 6.0f) * TSC; int k = 0;
+    for (; k < 7; k++) {
+        float u = mau + sudut[k], fx = sinf(u), fy = cosf(u);
+        if (!tabrak(tkx, tky, zt, fx * lihat, fy * lihat, fy * 0.9f * TSC, -fx * 0.9f * TSC)) break;
+    }
+    if (k < 7) mau += sudut[k];
+    float laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? fmaxf(vp, 8.0f) : vp * 0.8f;
+    laju = fminf(laju, 85.6f);
+    float beda = mau - tka;
+    while (beda > 3.14159f) beda -= 6.28319f;
+    while (beda < -3.14159f) beda += 6.28319f;
+    /* rem tikungan: rumus 450 - lengkung x 950 km/jam, paling rendah 40 */
+    float lengkung = (1.0f - cosf(beda)) * tk_kv / fmaxf(laju, 1.0f);
+    laju = fminf(laju, fmaxf(11.1f, 125.0f - lengkung * 263.9f));
+    if (k == 7) laju = 0.0f;
+    tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv));
+    tk_setir += (fmaxf(-0.55f, fminf(0.55f, beda * 1.5f)) - tk_setir) * 0.2f;
+    if (tk_kv > 0.5f) tka += fmaxf(-0.08f, fminf(0.08f, beda * 0.25f));
+    float fx = sinf(tka), fy = cosf(tka), maju = tk_kv / 30.0f * TSC, uji = maju + 2.2f * TSC;
+    if (maju > 0.0f && !tabrak(tkx, tky, zt, fx * uji, fy * uji, fy * 0.9f * TSC, -fx * 0.9f * TSC)) {
+        tkx += fx * maju; tky += fy * maju; tanah(tkx, tky, &tkz);
+    } else tk_kv = 0.0f;
+    sudah_tanah = 1; ex = ey = 0.0f;
+    return 1;
 }
 static float tr_kp, tr_panjang, tr_tengah_x; static unsigned int trnp;
 static void gandeng_baca(float x, float y, float a, float *ox, float *oy, float *oa);
