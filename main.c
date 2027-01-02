@@ -2202,7 +2202,7 @@ static void rn_jalan(float cx, float cy) {
         laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? vp : vp * 0.8f;
         laju = fminf(laju, 85.6f);
         if (fabsf(tk_setir) > 0.15f) laju = fminf(laju, 16.0f);
-        tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv)); laju = tk_kv;
+        tk_kv += fmaxf(-0.6f, fminf(0.30f, laju - tk_kv)); laju = tk_kv;
     } else { tk_kv = 11.1f; tk_setir = 0.0f; }
     jt += laju * tk_laju / 30.0f / pj; /* 40 km/jam */
     if (jt >= 1.0f) { /* ujung ruas: pilih yang paling lurus */
@@ -2309,7 +2309,7 @@ static int kemudi_dekat(float cx, float cy) {
     float beda0 = atan2f(kx, ky) - tka;
     while (beda0 > 3.14159f) beda0 -= 6.28319f;
     while (beda0 < -3.14159f) beda0 += 6.28319f;
-    if (mundur > 0 && jr < 90.0f) { /* mundur sambil memutar hidung ke arah pemain */
+    if (mundur > 0 && jr < 155.0f) { /* mundur sambil memutar hidung ke arah pemain */
         mundur--;
         float fx = sinf(tka), fy = cosf(tka), langkah = 5.0f / 30.0f * TSC, uji = langkah + 2.4f * TSC;
         if (!tabrak(tkx, tky, zt, -fx * uji, -fy * uji, fy * 0.9f * TSC, -fx * 0.9f * TSC) && !ada_mobil(-fx, -fy, 5.0f)) {
@@ -2319,14 +2319,11 @@ static int kemudi_dekat(float cx, float cy) {
         } else mundur = 0;
         tk_kv = 0.0f; putar = 0.0f; sudah_tanah = 1; ex = ey = 0.0f; return 1;
     }
-    if (jr > (aktif ? 70.0f : 60.0f) || fabsf(vp - tk_kv) > 38.9f) { hit = 0; aktif = 0; return 0; }
-    if (hit-- <= 0) { hit = 8; bebas = !tabrak(tkx, tky, zt, cx - tkx, cy - tky, 0.0f, 0.0f); }
-    if (bebas) hilang = 0;
-    else if (!aktif || ++hilang > 60) { aktif = 0; return 0; } /* sempat terhalang: tetap kejar 2 detik */
+    if (jr > (aktif ? 155.0f : 151.0f)) { hit = 0; aktif = 0; return 0; } /* lepas rel penuh */
     if (!aktif) { aktif = 1; mau_h = tka; putar = 0.0f; macet = 0; cek = 0; mx0 = tkx; my0 = tky; }
     float ax = cx - tkx + pl_x * fmaxf(vp, 4.0f) * TSC, ay = cy - tky + pl_y * fmaxf(vp, 4.0f) * TSC;
     float al = sqrtf(ax * ax + ay * ay) + 0.001f; ax /= al; ay /= al;
-    if (jalan-- <= 0) {
+    if (0) { /* fokus ke pemain: tanpa tarikan jalan */
         jalan = 30; ada = rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) < 40.0f;
         if (ada) { Ruas r; rn_ruas(js, &r); float z; rn_pos(&r, jd, jl, jt, &rx, &ry, &z, &rtx, &rty); }
     }
@@ -2336,10 +2333,10 @@ static int kemudi_dekat(float cx, float cy) {
     }
     float mau = atan2f(ax, ay);
     /* pilih arah yang bebas tembok DAN mobil; sisi terakhir dicoba lebih dulu */
-    static const float sudut[7] = { 0.0f, 0.35f, -0.35f, 0.7f, -0.7f, 1.2f, -1.2f };
-    float jauh = fminf(30.0f, tk_kv * 0.8f + 7.0f); int dapat = 0;
+    static const float sudut[11] = { 0.0f, 0.35f, -0.35f, 0.7f, -0.7f, 1.2f, -1.2f, 1.75f, -1.75f, 2.3f, -2.3f };
+    float jauh = fminf(45.0f, tk_kv * 1.1f + 7.0f); int dapat = 0;
     for (int lewat = 0; lewat < 2 && !dapat; lewat++)
-        for (int k = 0; k < 7; k++) {
+        for (int k = 0; k < 11; k++) {
             float u = mau + sudut[k] * sisi, fx = sinf(u), fy = cosf(u);
             if (!lewat && ada_mobil(fx, fy, fminf(jauh, jr - 3.0f))) continue;
             if (tabrak(tkx, tky, zt, fx * jauh * TSC, fy * jauh * TSC, fy * 0.9f * TSC, -fx * 0.9f * TSC)) continue;
@@ -2358,9 +2355,12 @@ static int kemudi_dekat(float cx, float cy) {
     float lengkung = (1.0f - cosf(beda)) * tk_kv / fmaxf(laju, 1.0f);
     laju = fminf(laju, fmaxf(11.1f, 125.0f - lengkung * 263.9f));
     if (!dapat) laju = fminf(laju, 6.0f);
-    tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv));
+    { static float rem = 1e9f; static int rem_t;
+      if (rem_t-- <= 0) { rem_t = 3; float d = jarak(tkx, tky, zt, sinf(tka), cosf(tka), fminf(80.0f, tk_kv * tk_kv / 24.0f + 8.0f) * TSC); rem = d < 0.0f ? 1e9f : d / TSC; }
+      if (rem < 1e8f) laju = fminf(laju, fmaxf(6.0f, sqrtf(24.0f * fmaxf(0.0f, rem - 4.0f)))); }
+    tk_kv += fmaxf(-0.6f, fminf(0.30f, laju - tk_kv));
     float mp = fmaxf(-0.07f, fminf(0.07f, beda * 0.12f)); /* setir berinersia: tidak patah */
-    putar += fmaxf(-0.008f, fminf(0.008f, mp - putar));
+    putar += fmaxf(-0.012f, fminf(0.012f, mp - putar));
     tk_setir += (fmaxf(-0.55f, fminf(0.55f, putar * 9.0f)) - tk_setir) * 0.2f;
     if (tk_kv > 0.5f) tka += putar;
     float fx = sinf(tka), fy = cosf(tka), maju = tk_kv / 30.0f * TSC, uji = maju + 2.2f * TSC;
