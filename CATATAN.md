@@ -32,7 +32,7 @@ echo SELESAI )
 ## Pasang
 Termasuk semua .bin traffic dan polisi hasil 17_pasang_traffic.py.
 Salin car.bin, tex.bin, lampu.bin, texkota.bin, ban.bin, taksi.bin,
-takstex.bin, rn.bin, dan folder tiles/
+takstex.bin, rn.bin, lampu_traffic.bin, dan folder tiles/
 ke PSP/GAME/MWVIEW/ bersama EBOOT.PBP
 
 ## Isi tahap
@@ -398,3 +398,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: 5 polisi ada pengemudi (putih, dibiarkan) dan kaca lebih gelap, cocok. Berikutnya pengemudi BMW.
 
 - 2 Jan 2027: pengemudi BMW (DRIVER_B, E46) cocok. Polisi dan BMW sudah ada pengemudi.
+
+- 2 Jan 2027: bangun ulang mobil dari ISO, semua .bin yang dibandingkan SAMA dengan di game.
