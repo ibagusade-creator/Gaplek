@@ -1095,7 +1095,7 @@ static void lampu_dunia(float cx, float cy, float ang, ScePspFVector3 mata) {
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuSetAllStatus(st);
 }
-static float lm_zm, lm_pos[20][3]; static const void *lm_kunci[20]; static int lm_n;
+static float lm_zm, lm_pos[24][3]; static const void *lm_kunci[24]; static int lm_n;
 static void *air_px(void) {
     static int siap = 0; static unsigned char *p = NULL;
     if (!siap) {
@@ -2202,7 +2202,7 @@ static void rn_jalan(float cx, float cy) {
     tka += fmaxf(-0.08f, fminf(0.08f, beda));
 }
 /* traffic banyak: tiap mobil disimpan di sini, ditukar ke variabel tk* saat diproses */
-#define NMOBIL 20
+#define NMOBIL 24
 static int tk_jeda, tk_menempel, tk_lepas, tk_tempel;
 static float tk_tps, tk_tpd, tk_tpa, tk_tpl, tk_tplama, tk_ra, tk_lx, tk_ly, tk_jari = 0.30f, tk_massa = 1680.0f;
 static float tk_panjang = 2.25f, tk_lebar = 0.9f, tk_tengah_x = 0.0f, tk_tengah_y = 0.0f;
@@ -2429,8 +2429,8 @@ static void muat_taksi(const char *dir) {
       if (f) { if (fread(lm_isi, 12, 20, f) != 20) memset(lm_isi, 0, sizeof lm_isi); fclose(f); } }
     lm_n = 0;
     muat_trailer(dir);
-    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "copsport.bin", "copsporttex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" } };
-    static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f };
+    static const char *daftar[NMOBIL][2] = { { "taksi.bin", "takstex.bin" }, { "ha.bin", "hatex.bin" }, { "pickupa.bin", "pickupatex.bin" }, { "news.bin", "newstex.bin" }, { "coup.bin", "couptex.bin" }, { "stwag.bin", "stwagtex.bin" }, { "sed_a.bin", "sed_atex.bin" }, { "sed_c.bin", "sed_ctex.bin" }, { "court.bin", "courttex.bin" }, { "suva.bin", "suvatex.bin" }, { "vanb.bin", "vanbtex.bin" }, { "pizza.bin", "pizzatex.bin" }, { "copsport.bin", "copsporttex.bin" }, { "minivan.bin", "minivantex.bin" }, { "amb.bin", "ambtex.bin" }, { "cemtr.bin", "cemtrtex.bin" }, { "dmptr.bin", "dmptrtex.bin" }, { "fire.bin", "firetex.bin" }, { "garb.bin", "garbtex.bin" }, { "semi.bin", "semitex.bin" }, { "copmidsize.bin", "copmidsizetex.bin" }, { "copsuv.bin", "copsuvtex.bin" }, { "copgto.bin", "copgtotex.bin" }, { "copsporthench.bin", "copsporthenchtex.bin" } };
+    static const float berat[NMOBIL] = { 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f, 3000.0f, 3000.0f, 1680.0f, 1680.0f, 3000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 5000.0f, 10000.0f, 1680.0f, 1680.0f, 1680.0f, 1680.0f };
     const float a0 = -82.66f;
     for (int n = 0; n < NMOBIL; n++) {
         tk_jari = 0.30f; tk_massa = berat[n]; muat_model(dir, daftar[n][0], daftar[n][1]);
@@ -2438,7 +2438,7 @@ static void muat_taksi(const char *dir) {
         float maju = (8.0f + 10.0f * n_mobil) * TSC; /* berderet di depan titik SELECT */
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
         tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
-        if (lm_n < 20) { lm_kunci[lm_n] = (const void *)tkp[0].v; lm_pos[lm_n][0] = lm_isi[n][0]; lm_pos[lm_n][1] = lm_isi[n][1]; lm_pos[lm_n][2] = lm_isi[n][2] - lm_zm - 0.10f; lm_n++; }
+        if (lm_n < 24) { lm_kunci[lm_n] = (const void *)tkp[0].v; lm_pos[lm_n][0] = (n < 20 ? lm_isi[n][0] : 0.0f); lm_pos[lm_n][1] = (n < 20 ? lm_isi[n][1] : 0.0f); lm_pos[lm_n][2] = (n < 20 ? lm_isi[n][2] : 0.0f) - lm_zm - 0.10f; lm_n++; }
         mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; if (!strcmp(daftar[n][0], "copsport.bin")) v_polisi = (const void *)tkp[0].v; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
     }
     sceKernelDcacheWritebackAll();
@@ -2458,6 +2458,15 @@ static void uji_traffic(float cx, float cy, float kz, float ang) {
     static int dipanggil = 0; dipanggil = !dipanggil; uji_diam = dipanggil;
     for (int n = 0; n < n_mobil; n++) {
         mobil_ambil(n);
+        if (uji_diam && n < 5) {
+            static const char *pol[5] = { "copsport.bin", "copsporthench.bin", "copmidsize.bin", "copsuv.bin", "copgto.bin" };
+            for (int k = 0; k < n_jenis; k++) if (!strcmp(zt_nama[k], pol[n])) {
+                const Mobil *m = &zt_cetak[k];
+                memcpy(tkp, m->p, sizeof tkp); memcpy(tkt, m->t, sizeof tkt); tknp = m->np; tknt = m->nt;
+                tk_massa = m->massa; tk_jari = m->jari; tk_panjang = m->panjang; tk_lebar = m->lebar;
+                break;
+            }
+        }
         if (uji_diam) { /* berderet di depan mobilku, diam */
             float maju = (8.0f + 8.0f * n + (tk_massa > 9000.0f ? 12.0f : 0.0f)) * TSC;
             tkx = cx + sinf(ang) * maju; tky = cy + cosf(ang) * maju; tkz = kz; tanah(tkx, tky, &tkz);
