@@ -2346,7 +2346,7 @@ static int kemudi_dekat(float cx, float cy) {
     float h = mau - mau_h; /* arah tujuan dihaluskan */
     while (h > 3.14159f) h -= 6.28319f;
     while (h < -3.14159f) h += 6.28319f;
-    mau_h += h * 0.25f;
+    mau_h += h * 0.6f;
     float laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? fmaxf(vp, 8.0f) : vp * 0.8f;
     laju = fminf(laju, 85.6f);
     float beda = mau_h - tka;
@@ -2355,12 +2355,25 @@ static int kemudi_dekat(float cx, float cy) {
     float lengkung = (1.0f - cosf(beda)) * tk_kv / fmaxf(laju, 1.0f);
     laju = fminf(laju, fmaxf(11.1f, 125.0f - lengkung * 263.9f));
     if (!dapat) laju = fminf(laju, 6.0f);
+    { float dekat = 35.0f, samping = 0.0f; /* hindar traffic: belok, tanpa rem */
+      for (int m = 0; m < n_mobil; m++) {
+          if (m == tr_no || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
+          float dx = (mobil[m].x - tkx) / TSC, dy = (mobil[m].y - tky) / TSC;
+          float d = dx * sinf(tka) + dy * cosf(tka), l = dx * cosf(tka) - dy * sinf(tka);
+          if (d > 0.0f && d < dekat && fabsf(l) < 2.6f) { dekat = d; samping = l; }
+      }
+      if (dekat < 35.0f) {
+          float arah = samping >= 0.0f ? -1.0f : 1.0f, belok = atan2f(3.2f, fmaxf(dekat, 6.0f));
+          float u = tka + arah * belok;
+          if (tabrak(tkx, tky, zt, sinf(u) * dekat * TSC, cosf(u) * dekat * TSC, 0.0f, 0.0f)) arah = -arah;
+          if (beda * arah < belok) beda = arah * belok;
+      } }
     { static float rem = 1e9f; static int rem_t;
       if (rem_t-- <= 0) { rem_t = 3; float d = jarak(tkx, tky, zt, sinf(tka), cosf(tka), fminf(80.0f, tk_kv * tk_kv / 24.0f + 8.0f) * TSC); rem = d < 0.0f ? 1e9f : d / TSC; }
       if (rem < 1e8f) laju = fminf(laju, fmaxf(6.0f, sqrtf(24.0f * fmaxf(0.0f, rem - 4.0f)))); }
     tk_kv += fmaxf(-0.6f, fminf(0.30f, laju - tk_kv));
     float mp = fmaxf(-0.07f, fminf(0.07f, beda * 0.12f)); /* setir berinersia: tidak patah */
-    putar += fmaxf(-0.012f, fminf(0.012f, mp - putar));
+    putar += fmaxf(-0.02f, fminf(0.02f, mp - putar));
     tk_setir += (fmaxf(-0.55f, fminf(0.55f, putar * 9.0f)) - tk_setir) * 0.2f;
     if (tk_kv > 0.5f) tka += putar;
     float fx = sinf(tka), fy = cosf(tka), maju = tk_kv / 30.0f * TSC, uji = maju + 2.2f * TSC;
@@ -3156,7 +3169,7 @@ int main(int argc, char **argv) {
                           if (ov < o) { o = ov; nx = q < 0.0f ? -ax[k] : ax[k]; ny = q < 0.0f ? -ay[k] : ay[k]; }
                       }
                       if (o > 0.0f && !tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) {
-                          tkx += nx * o; tky += ny * o; ex += nx * o; ey += ny * o; tk_kv *= 0.9f;
+                          o = fminf(o, 0.12f * TSC); tkx += nx * o; tky += ny * o; ex += nx * o; ey += ny * o; tk_kv *= 0.9f;
                       }
                   } }
             const int semi = tk_massa > 9000.0f && trnp;
