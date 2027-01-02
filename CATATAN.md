@@ -380,3 +380,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Belum: heat + jumlah spawn, jenis polisi per heat, dinding, lightbar, HUD kejaran, mini map, helikopter.
 
 - 2 Jan 2027: tombol O memanggil 5 polisi (NMOBIL 24); roda copsporthench beres (satukan). Belum: lampu 4 polisi, warna tekstur polisi.
+
+- 2 Jan 2027: lampu 4 polisi baru cocok (lampu_traffic 24 mobil). Berikutnya warna tekstur polisi.
