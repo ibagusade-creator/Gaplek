@@ -402,3 +402,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: bangun ulang mobil dari ISO, semua .bin yang dibandingkan SAMA dengan di game.
 
 - 2 Jan 2027: data pengejaran di GLOBAL/ATTRIBUTES.BIN, 22 rekaman pursuitlevels (hash Jenkins): evadetimeout +0x90, FullEngagementCopCount +0x70 dari (penunjuk+128). Arti angka dan urutan heat belum terbukti.
+
+- 2 Jan 2027: aturan polisi (default.xbe 0x28e50): batas = min(batas aivehicle x1.1, top pemain x ec57e16b x1.2). km/j, laju/aksel: midsize 280 1.6/1.05, ghost 310 1.15/1.09, gto 325 1.2/1.1, gtoghost 350 1.25/1.15, sporthench 400 1.3/1.2. Heat per Blacklist (race_bin): 15-13=2, 12-09=3, 08-05=4, 04-01=5.
