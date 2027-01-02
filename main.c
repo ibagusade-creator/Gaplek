@@ -3090,6 +3090,23 @@ int main(int argc, char **argv) {
                   float sisa_v = fmaxf(0.0f, v - 0.2f) / v; tkvx *= sisa_v; tkvy *= sisa_v;
               } else tkvx = tkvy = 0.0f;
               { float a0 = tka; tka += tkw / 30.0f; tkx += (sinf(a0) - sinf(tka)) * tkr * TSC; tky += (cosf(a0) - cosf(tka)) * tkr * TSC; } tkw *= 0.92f; if (fabsf(tkw) < 0.01f) tkw = 0.0f; sudah_tanah = 0; if (!uji_diam) { unsigned int s0 = sceKernelGetSystemTimeLow(); tk_laju = sensor_traffic(nm, cx, cy, kz); unsigned int s1 = sceKernelGetSystemTimeLow(); rn_jalan(cx, cy); a_sns += s1 - s0; a_rn += sceKernelGetSystemTimeLow() - s1; } if (!sudah_tanah) { unsigned int h0 = sceKernelGetSystemTimeLow(); tanah(tkx, tky, &tkz); a_tnh += sceKernelGetSystemTimeLow() - h0; } }
+            /* polisi padat: sesudah bergerak, badannya tidak boleh masuk ke mobilku */
+            { const void *v0 = (const void *)tkp[0].v;
+              if ((v0 == v_polisi || v0 == v_putih || v0 == v_cat[0] || v0 == v_cat[1] || v0 == v_cat[2]) && fabsf(tkz - kz - terbang) < 3.0f * TSC) {
+                  float ax[4] = { sinf(ang), cosf(ang), sinf(tka), cosf(tka) }, ay[4] = { cosf(ang), -sinf(ang), cosf(tka), -sinf(tka) };
+                  float dx = tkx - cx, dy = tky - cy, o = 1e9f, nx = 0.0f, ny = 0.0f;
+                  for (int k = 0; k < 4; k++) {
+                      float r = TSC * (2.25f * fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + tk_panjang * fabsf(ax[k] * ax[2] + ay[k] * ay[2]) + 0.9f * fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + tk_lebar * fabsf(ax[k] * ax[3] + ay[k] * ay[3]));
+                      float q = dx * ax[k] + dy * ay[k], ov = r - fabsf(q);
+                      if (ov < o) { o = ov; nx = q < 0.0f ? -ax[k] : ax[k]; ny = q < 0.0f ? -ay[k] : ay[k]; }
+                  }
+                  o -= 0.03f * TSC; /* sisakan sentuhan supaya tabrakan tetap terbaca */
+                  if (o > 0.0f) {
+                      if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
+                      else { tkx += nx * o; tky += ny * o; }
+                      tk_kv = fminf(tk_kv, fabsf(laju));
+                  }
+              } }
             const int semi = tk_massa > 9000.0f && trnp;
             g0 = sceKernelGetSystemTimeLow();
             static float hm[NMOBIL]; hm[nm] += (miring_traffic(tka) - hm[nm]) * 0.15f;
