@@ -2174,7 +2174,12 @@ static void rn_jalan(float cx, float cy) {
         rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
-    int kejar = 0; if ((const void *)tkp[0].v == v_cat[0]) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
+    int kejar = 0; if ((const void *)tkp[0].v == v_cat[0]) { /* jarak pandang 151 m, waktu lolos 20 dtk: heat_01 pursuitlevels ISO */
+        static int sisa, jeda_lihat, lihat;
+        float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC;
+        if (jeda_lihat-- <= 0) { jeda_lihat = 15; lihat = jx * jx + jy * jy < 151.0f * 151.0f && !tabrak(tkx, tky, tkz + 0.6f * TSC, cx - tkx, cy - tky, 0.0f, 0.0f); }
+        if (lihat) sisa = 20 * 30; else if (sisa > 0) sisa--;
+        kejar = sisa > 0; }
     if (0) { /* lepas rel: tidak dipakai */
         float ax = cx - tkx, ay = cy - tky, jm = sqrtf(ax * ax + ay * ay) / TSC, bd = atan2f(ax, ay) - tka;
         while (bd > 3.14159f) bd -= 6.28319f;
