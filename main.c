@@ -2295,7 +2295,7 @@ static int kemudi_dekat(float cx, float cy) {
     if (hit-- <= 0) { hit = 8; bebas = !tabrak(tkx, tky, zt, cx - tkx, cy - tky, 0.0f, 0.0f); }
     if (!bebas) return 0;
     /* titik incar: sedikit di depan pemain */
-    float ax = cx + pl_x * fminf(vp * 0.3f, 12.0f) * TSC - tkx, ay = cy + pl_y * fminf(vp * 0.3f, 12.0f) * TSC - tky;
+    float ax = cx - tkx + pl_x * fmaxf(vp, 4.0f) * TSC, ay = cy - tky + pl_y * fmaxf(vp, 4.0f) * TSC;
     float al = sqrtf(ax * ax + ay * ay) + 0.001f; ax /= al; ay /= al;
     /* tepi jalan: dorongan halus bila lebih dari 8 m dari lajur terdekat */
     if (jalan-- <= 0) {
@@ -2304,7 +2304,7 @@ static int kemudi_dekat(float cx, float cy) {
     }
     if (ada) {
         float s = ((tkx - rx) * rty - (tky - ry) * rtx) / TSC, o = fabsf(s) - 8.0f;
-        if (o > 0.0f) { float k = fminf(1.0f, o / 8.0f) * (s > 0.0f ? -1.0f : 1.0f); ax += rty * k; ay -= rtx * k; }
+        if (o > 0.0f && fabsf((cx - rx) * rty - (cy - ry) * rtx) < 8.0f * TSC) { float k = fminf(1.0f, o / 8.0f) * (s > 0.0f ? -1.0f : 1.0f); ax += rty * k; ay -= rtx * k; }
     }
     /* jauhi mobil lain */
     for (int m = 0; m < n_mobil; m++) {
@@ -2320,7 +2320,7 @@ static int kemudi_dekat(float cx, float cy) {
         float u = mau + sudut[k], fx = sinf(u), fy = cosf(u);
         if (!tabrak(tkx, tky, zt, fx * lihat, fy * lihat, fy * 0.9f * TSC, -fx * 0.9f * TSC)) break;
     }
-    if (k < 7) mau += sudut[k];
+    if (k < 7) mau += sudut[k]; else mau = tka + 1.3f;
     float laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? fmaxf(vp, 8.0f) : vp * 0.8f;
     laju = fminf(laju, 85.6f);
     float beda = mau - tka;
@@ -2332,7 +2332,7 @@ static int kemudi_dekat(float cx, float cy) {
     if (k == 7) laju = 0.0f;
     tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv));
     tk_setir += (fmaxf(-0.55f, fminf(0.55f, beda * 1.5f)) - tk_setir) * 0.2f;
-    if (tk_kv > 0.5f) tka += fmaxf(-0.08f, fminf(0.08f, beda * 0.25f));
+    if (tk_kv > 0.5f || jr > 8.0f) tka += fmaxf(-0.08f, fminf(0.08f, beda * 0.25f));
     float fx = sinf(tka), fy = cosf(tka), maju = tk_kv / 30.0f * TSC, uji = maju + 2.2f * TSC;
     if (maju > 0.0f && !tabrak(tkx, tky, zt, fx * uji, fy * uji, fy * 0.9f * TSC, -fx * 0.9f * TSC)) {
         tkx += fx * maju; tky += fy * maju; tanah(tkx, tky, &tkz);
