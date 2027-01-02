@@ -2144,6 +2144,7 @@ static void rn_muat(const char *dir) {
     if (rn && rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) > 10.0f) js = -1;
 }
 static float tk_laju = 1.0f; /* 0..1 dari sensor traffic */
+static const void *v_putih = 0; /* model copsporthench */
 static const void *v_polisi = 0; /* model copsport */
 static void rn_jalan(float cx, float cy) {
     if (!rn) return;
@@ -2439,7 +2440,7 @@ static void muat_taksi(const char *dir) {
         tkx = -155.565f + sinf(a0) * maju; tky = 15.576f + cosf(a0) * maju; tkz = 3.452f; tka = a0;
         tk_laju = 1.0f; js = -1; jd = jl = henti = ganggu = 0; jt = ex = ey = hx = 0.0f; hy = 1.0f;
         if (lm_n < 24) { lm_kunci[lm_n] = (const void *)tkp[0].v; lm_pos[lm_n][0] = (n < 24 ? lm_isi[n][0] : 0.0f); lm_pos[lm_n][1] = (n < 24 ? lm_isi[n][1] : 0.0f); lm_pos[lm_n][2] = (n < 24 ? lm_isi[n][2] : 0.0f) - lm_zm - 0.10f; lm_n++; }
-        mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; if (!strcmp(daftar[n][0], "copsport.bin")) v_polisi = (const void *)tkp[0].v; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
+        mobil_simpan(n_mobil++); zt_nama[n_mobil - 1] = daftar[n][0]; if (!strcmp(daftar[n][0], "copsporthench.bin")) v_putih = (const void *)tkp[0].v; if (!strcmp(daftar[n][0], "copsport.bin")) v_polisi = (const void *)tkp[0].v; zt_cetak[n_mobil - 1] = mobil[n_mobil - 1];
     }
     sceKernelDcacheWritebackAll();
     if (!n_mobil) return;
@@ -3047,7 +3048,7 @@ int main(int argc, char **argv) {
                 if (ti >= 0 && ti < (int)tknt) {
                     sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                     sceGuEnable(GU_TEXTURE_2D);
-                    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuModelColor(0x00666666, 0, 0, 0); sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
+                    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); if (v_putih && (const void *)tkp[0].v == v_putih) sceGuModelColor(0x00000000, 0xffbfbfbf, 0xffbfbfbf, 0); else sceGuModelColor(0x00666666, 0, 0, 0); sceGuTexImage(0, tkt[ti].w, tkt[ti].h, tkt[ti].w, tkt[ti].px); sceGuTexFlush();
                 } else {
                     unsigned int c = ti == -2 ? 0xff202020 : ti == -3 ? 0xff50391e : 0xff787878;
                     sceGuModelColor(0x00000000, c, c, 0xff000000);
