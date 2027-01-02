@@ -388,3 +388,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: copmidsize cocok (satukan). Berikutnya copsuv; warna copmidsize belum diubah.
 
 - 2 Jan 2027: copsuv cocok (satukan). Berikutnya copgto.
+
+- 2 Jan 2027: copgto cocok. Roda 5 polisi beres (satukan). Warna gelap-terang baru di copsporthench.
