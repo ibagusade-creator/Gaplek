@@ -24,7 +24,7 @@ def kunci(s):
     k=0xffffffff
     for c in s.encode(): k=(k*33+c)&0xffffffff
     return '%08x'%k
-src0=open(F).read().replace("'DRIVER' in nm","'DRIVER' in nm or 'DAMAGE1' in nm or '_BRAKE_' in nm")
+src0=open(F).read().replace("'DRIVER' in nm","'DAMAGE1' in nm or '_BRAKE_' in nm")
 TAMBAH=r"""def _mor(x,y,w,h):
     i=s=0;b=1
     while b<w or b<h:
