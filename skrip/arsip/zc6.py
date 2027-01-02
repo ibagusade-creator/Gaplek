@@ -92,7 +92,7 @@ def mesh(n):
             th=ALIAS.get(th,th)
             out.append((V,ids,th))
     return out
-skip=re.compile(r'DAMAGE|DECAL|DRIVER|_FRONT_BRAKE|_REAR_BRAKE|HEADLIGHT_GLASS')
+skip=re.compile(r'DAMAGE|DECAL|_FRONT_BRAKE|_REAR_BRAKE|HEADLIGHT_GLASS')
 g=defaultdict(list)
 for n,nm in enumerate(names):
     if nm and not skip.search(nm):g[re.sub(r'_[A-Z]$','',nm)].append((nm,n))

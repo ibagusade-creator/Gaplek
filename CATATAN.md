@@ -396,3 +396,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: kaca 5 polisi transparan cocok. Koreksi: tahap 1 belum selesai, siluet pengemudi (polisi dan BMW) belum ada.
 
 - 2 Jan 2027: 5 polisi ada pengemudi (putih, dibiarkan) dan kaca lebih gelap, cocok. Berikutnya pengemudi BMW.
+
+- 2 Jan 2027: pengemudi BMW (DRIVER_B, E46) cocok. Polisi dan BMW sudah ada pengemudi.
