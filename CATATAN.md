@@ -400,3 +400,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: pengemudi BMW (DRIVER_B, E46) cocok. Polisi dan BMW sudah ada pengemudi.
 
 - 2 Jan 2027: bangun ulang mobil dari ISO, semua .bin yang dibandingkan SAMA dengan di game.
+
+- 2 Jan 2027: data pengejaran di GLOBAL/ATTRIBUTES.BIN, 22 rekaman pursuitlevels (hash Jenkins): evadetimeout +0x90, FullEngagementCopCount +0x70 dari (penunjuk+128). Arti angka dan urutan heat belum terbukti.
