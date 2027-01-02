@@ -382,3 +382,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: tombol O memanggil 5 polisi (NMOBIL 24); roda copsporthench beres (satukan). Belum: lampu 4 polisi, warna tekstur polisi.
 
 - 2 Jan 2027: lampu 4 polisi baru cocok (lampu_traffic 24 mobil). Berikutnya warna tekstur polisi.
+
+- 2 Jan 2027: copsporthench selesai (roda, lampu, warna diffuse 0,75 REGPAINTWHITE; cara pakai angka buatan sendiri). Berikutnya copmidsize.
