@@ -23,10 +23,14 @@ python3 -B $R/09_jalan.py $T/jalan.bin
 python3 -B $R/10_air.py $T/air.bin
 python3 -B $R/11_ban.py $HOME
 (cd $HOME && python3 -B $R/../arsip/jd.py 8d6ecace && python3 -B $R/12_taksi.py $HOME)
+python3 -B $R/14_traffic.py $HOME
+python3 -B $R/15_polisi.py $HOME
+python3 -B $R/17_pasang_traffic.py $HOME $HOME
 python3 -B $R/13_jalan_traffic.py $HOME/rn.bin
 echo SELESAI )
 
 ## Pasang
+Termasuk semua .bin traffic dan polisi hasil 17_pasang_traffic.py.
 Salin car.bin, tex.bin, lampu.bin, texkota.bin, ban.bin, taksi.bin,
 takstex.bin, rn.bin, dan folder tiles/
 ke PSP/GAME/MWVIEW/ bersama EBOOT.PBP

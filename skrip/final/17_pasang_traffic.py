@@ -3,7 +3,7 @@ import os,sys,shutil
 H,G=sys.argv[1],sys.argv[2]
 P='''taksi:TRAFTAXI ha:TRAFHA pickupa:TRAFPICKUPA news:TRAFNEWS coup:TRAFFICCOUP stwag:TRAFSTWAG
 sed_a:TRAF4DSEDA sed_c:TRAF4DSEDC court:TRAFCOURT suva:TRAFSUVA vanb:TRAFVANB pizza:TRAFPIZZA
-copsport:COPSPORT minivan:TRAFMINIVAN amb:TRAFAMB cemtr:TRAFCEMTR dmptr:TRAFDMPTR fire:TRAFFIRE
+copsport:COPSPORT copmidsize:COPMIDSIZE copsuv:COPSUV copgto:COPGTO copsporthench:COPSPORTHENCH minivan:TRAFMINIVAN amb:TRAFAMB cemtr:TRAFCEMTR dmptr:TRAFDMPTR fire:TRAFFIRE
 garb:TRAFGARB semi:SEMI trailerlog:TRAILERLOG'''.split()
 daftar=[]
 for p in P:
