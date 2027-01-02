@@ -378,3 +378,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - copsport < 150 m lepas dari lajur, mengarah ke BMW; di luar itu kembali ke jalan.
 - Buatan sendiri (bukan ISO): 150 m, 120 km/jam, berhenti 6 m, laju belok.
 - Belum: heat + jumlah spawn, jenis polisi per heat, dinding, lightbar, HUD kejaran, mini map, helikopter.
+
+- 2 Jan 2027: tombol O memanggil 5 polisi (NMOBIL 24); roda copsporthench beres (satukan). Belum: lampu 4 polisi, warna tekstur polisi.
