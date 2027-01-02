@@ -2157,7 +2157,7 @@ static void rn_jalan(float cx, float cy) {
         rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y;
     }
     float pj = rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty);
-    int kejar = 0; if (v_polisi && (const void *)tkp[0].v == v_polisi) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
+    int kejar = 0; if (0 /* kejaran dimatikan dulu */ && v_polisi && (const void *)tkp[0].v == v_polisi) { float jx = (cx - tkx) / TSC, jy = (cy - tky) / TSC; kejar = jx * jx + jy * jy < 150.0f * 150.0f; }
     if (kejar) { /* lepas rel: arahkan ke pemain */
         float ax = cx - tkx, ay = cy - tky, jm = sqrtf(ax * ax + ay * ay) / TSC, bd = atan2f(ax, ay) - tka;
         while (bd > 3.14159f) bd -= 6.28319f;
