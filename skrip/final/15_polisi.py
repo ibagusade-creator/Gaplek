@@ -78,7 +78,7 @@ def lampu(s,n):
     t="for a,b in %r:\n    if b in texid: texid[a]=texid[b]\n    else: sys.__stderr__.write('TIDAK %s '+a+' '+b+chr(10))\n"%(P,n)
     b="(ban if 'TIRE' in nm else badan).append"; assert s.count(b)==1,'GAGAL: titik sisip kaca'
     G=[kunci('HEADLIGHT_GLASS'+y) for y in ('_LEFT','_RIGHT')]
-    return s.replace(a,t+"texid['1b049702']=len(texdat); texdat.append(Image.new('RGBA',(32,32),(45,45,45,255)))\n"+a).replace(b,"if th not in %r and not (th=='721aff7c' and 'HEADLIGHT' in nm): "%G+b)
+    return s.replace(a,t+"texid['1b049702']=len(texdat); texdat.append(Image.new('RGBA',(32,32),(45,45,45,255)));texid['7b220ddf']=-3\n"+a).replace(b,"if th not in %r and not (th=='721aff7c' and 'HEADLIGHT' in nm): "%G+b)
 ok,gagal=[],[]
 for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
     try:

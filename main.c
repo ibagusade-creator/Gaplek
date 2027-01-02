@@ -3043,8 +3043,9 @@ int main(int argc, char **argv) {
             }
             ScePspFVector3 tp = { tx - mata.x, ty - mata.y, tz - mata.z };
             sceGumMatrixMode(GU_MODEL); sceGumPushMatrix(); sceGumLoadIdentity(); sceGumTranslate(&tp); sceGumRotateZ(GU_PI / 2.0f - ta); sceGumRotateY(-pit);
-            for (unsigned int k = 0; k < tknp; k++) {
-                int ti = tkp[k].tex;
+            int kaca_pol = (const void *)tkp[0].v == v_polisi || (const void *)tkp[0].v == v_putih || (const void *)tkp[0].v == v_cat[0] || (const void *)tkp[0].v == v_cat[1] || (const void *)tkp[0].v == v_cat[2];
+ for (int lw = 0; lw <= kaca_pol; lw++) for (unsigned int k = 0; k < tknp; k++) {
+                int ti = tkp[k].tex; if (kaca_pol && (ti == -3) != (lw == 1)) continue;
                 if (ti >= 0 && ti < (int)tknt) {
                     sceGuModelColor(0x00000000, 0xffffffff, 0xffffffff, 0xffffffff);
                     sceGuEnable(GU_TEXTURE_2D);
@@ -3056,6 +3057,7 @@ int main(int argc, char **argv) {
                 }
                 if (ti >= 0 && ti == (int)tknt - 1) { sceGuDisable(GU_LIGHTING); sceGuColor(0xff666666); sceGuEnable(GU_ALPHA_TEST); }
                 else { sceGuEnable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); }
+ if (kaca_pol) { if (lw == 1) { sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDepthMask(GU_TRUE); sceGuColor(0x90302018); } else { sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE); } }
                 if (ti >= 0 && ti == (int)tknt - 1) { /* roda berputar (buatan sendiri): ban = tekstur terakhir, separuh indeks depan lalu belakang */
                     /* sudut roda per mobil: tk_ra, tk_lx, tk_ly */
                     float maju = ((tx - tk_lx) * sinf(ta) + (ty - tk_ly) * cosf(ta)) / TSC; tk_lx = tx; tk_ly = ty;
@@ -3081,6 +3083,7 @@ int main(int argc, char **argv) {
                     }
                 } else sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, tkp[k].ni, tkp[k].i, tkp[k].v);
             }
+ sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE);
             if (tp.x * tp.x + tp.y * tp.y < 1600.0f * TSC * TSC) lampu_traffic();
                 sceGumPopMatrix(); sceGumUpdateMatrix();
             sceGuSetAllStatus(st);
