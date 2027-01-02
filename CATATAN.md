@@ -392,3 +392,5 @@ jadi untuk sekarang pakai lokasi bawaan.
 - 2 Jan 2027: copgto cocok. Roda 5 polisi beres (satukan). Warna gelap-terang baru di copsporthench.
 
 - 2 Jan 2027: gelap-terang copmidsize, copsuv, copgto cocok. Tahap 1 polisi (5 mobil lewat O) selesai. Berikutnya tahap 2: satu polisi mengejar.
+
+- 2 Jan 2027: kaca 5 polisi transparan cocok. Koreksi: tahap 1 belum selesai, siluet pengemudi (polisi dan BMW) belum ada.
