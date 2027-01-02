@@ -99,7 +99,7 @@ for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
             assert src0.count(a)==1,'titik sisip: '+a
             s=s.replace(a,b)
         s=lampu(s,n)
-        if n in ('COPSPORT','COPSPORTHENCH','COPMIDSIZE'): s=satukan(s)
+        if n in ('COPSPORT','COPSPORTHENCH','COPMIDSIZE','COPSUV'): s=satukan(s)
         o=OUT+'/traffic/'+n;sys.argv=[F,o]
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(s,F,'exec'),{'__file__':F,'__name__':'__main__'})
