@@ -409,3 +409,9 @@ jadi untuk sekarang pakai lokasi bawaan.
 - Polisi jalan normal, tidak menabrak, laju mengikuti pemain.
 - Belum terbukti: arah roda depan (tidak kelihatan, roda hitam).
 - Terbuka: polisi diam saat pemain dekat; belum bebas dari jalur traffic.
+
+## 2 Jan 2027 - polisi kemudi dekat (uji a260d24 s.d. 13f6fd7), disimpan
+- Isi: kemudi dekat, badan padat, kemudi pintar + mundur, jarak pandang 151 m dan waktu lolos 20 dtk (heat_01 pursuitlevels ISO). Hanya copmidsize yang mengejar.
+- Terlapor: lebih baik, ikut masuk shortcut.
+- Belum terbukti/diuji penuh: mundur, tembus traffic, belok halus, waktu lolos, FPS.
+- pursuitlevels: blok +0; evadetimeout heat 1-5 = 20/45/75/90/120, frontLOS = rearLOS = 151.
