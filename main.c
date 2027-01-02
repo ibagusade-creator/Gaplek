@@ -2216,6 +2216,7 @@ static void rn_jalan(float cx, float cy) {
         }
         if (pilih < 0) { js = -1; return; } /* jalan buntu: pindah */
         js = pilih; jd = pd; jt = 0.0f; rn_ruas(js, &r);
+        if (kejar) { rn_pos(&r, jd, jl, 0.0f, &x, &y, &z, &tx, &ty); ex = tkx - x; ey = tky - y; }
     }
     rn_pos(&r, jd, jl, jt, &x, &y, &z, &tx, &ty); hx = tx; hy = ty;
     float e = sqrtf(ex * ex + ey * ey), turun = 3.0f / 30.0f * TSC;
@@ -2285,19 +2286,41 @@ static void mobil_simpan(int n) {
 #undef A
     memcpy(m->p, tkp, sizeof tkp); memcpy(m->t, tkt, sizeof tkt);
 }
-/* kemudi kejar dekat (disederhanakan dari dekompilasi; belum terbukti sama dengan Xbox) */
+/* kemudi kejar dekat: kemudi pintar (sebagian dari dekompilasi, sisanya buatan sendiri) */
+static int ada_mobil(float fx, float fy, float jauh) { /* mobil lain di lorong depan */
+    for (int m = 0; m < n_mobil; m++) {
+        if (m == tr_no || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
+        float dx = (mobil[m].x - tkx) / TSC, dy = (mobil[m].y - tky) / TSC, a = dx * fx + dy * fy;
+        if (a > 1.0f && a < jauh && fabsf(dx * fy - dy * fx) < 2.4f) return 1;
+    }
+    return 0;
+}
 static int kemudi_dekat(float cx, float cy) {
-    static float px, py, vp; static int hit, bebas, jalan, ada; static float rx, ry, rtx, rty;
+    static float px, py, vp, putar, mau_h, sisi = 1.0f, mx0, my0, rx, ry, rtx, rty;
+    static int hit, bebas, jalan, ada, hilang, aktif, mundur, macet, cek;
     float dx = (cx - px) / TSC, dy = (cy - py) / TSC, sp = sqrtf(dx * dx + dy * dy) * 30.0f;
     px = cx; py = cy; if (sp < 150.0f) vp += (sp - vp) * 0.2f;
     float kx = (cx - tkx) / TSC, ky = (cy - tky) / TSC, jr = sqrtf(kx * kx + ky * ky), zt = tkz + 0.6f * TSC;
-    if (jr > 60.0f || fabsf(vp - tk_kv) > 38.9f) { hit = 0; return 0; }
+    float beda0 = atan2f(kx, ky) - tka;
+    while (beda0 > 3.14159f) beda0 -= 6.28319f;
+    while (beda0 < -3.14159f) beda0 += 6.28319f;
+    if (mundur > 0 && jr < 90.0f) { /* mundur sambil memutar hidung ke arah pemain */
+        mundur--;
+        float fx = sinf(tka), fy = cosf(tka), langkah = 5.0f / 30.0f * TSC, uji = langkah + 2.4f * TSC;
+        if (!tabrak(tkx, tky, zt, -fx * uji, -fy * uji, fy * 0.9f * TSC, -fx * 0.9f * TSC) && !ada_mobil(-fx, -fy, 5.0f)) {
+            tkx -= fx * langkah; tky -= fy * langkah; tanah(tkx, tky, &tkz);
+            tka += beda0 > 0.0f ? 0.035f : -0.035f;
+            tk_setir += ((beda0 > 0.0f ? -0.45f : 0.45f) - tk_setir) * 0.2f;
+        } else mundur = 0;
+        tk_kv = 0.0f; putar = 0.0f; sudah_tanah = 1; ex = ey = 0.0f; return 1;
+    }
+    if (jr > (aktif ? 70.0f : 60.0f) || fabsf(vp - tk_kv) > 38.9f) { hit = 0; aktif = 0; return 0; }
     if (hit-- <= 0) { hit = 8; bebas = !tabrak(tkx, tky, zt, cx - tkx, cy - tky, 0.0f, 0.0f); }
-    if (!bebas) return 0;
-    /* titik incar: sedikit di depan pemain */
+    if (bebas) hilang = 0;
+    else if (!aktif || ++hilang > 60) { aktif = 0; return 0; } /* sempat terhalang: tetap kejar 2 detik */
+    if (!aktif) { aktif = 1; mau_h = tka; putar = 0.0f; macet = 0; cek = 0; mx0 = tkx; my0 = tky; }
     float ax = cx - tkx + pl_x * fmaxf(vp, 4.0f) * TSC, ay = cy - tky + pl_y * fmaxf(vp, 4.0f) * TSC;
     float al = sqrtf(ax * ax + ay * ay) + 0.001f; ax /= al; ay /= al;
-    /* tepi jalan: dorongan halus bila lebih dari 8 m dari lajur terdekat */
     if (jalan-- <= 0) {
         jalan = 30; ada = rn_cari(tkx, tky, tkz, sinf(tka), cosf(tka)) < 40.0f;
         if (ada) { Ruas r; rn_ruas(js, &r); float z; rn_pos(&r, jd, jl, jt, &rx, &ry, &z, &rtx, &rty); }
@@ -2306,37 +2329,44 @@ static int kemudi_dekat(float cx, float cy) {
         float s = ((tkx - rx) * rty - (tky - ry) * rtx) / TSC, o = fabsf(s) - 8.0f;
         if (o > 0.0f && fabsf((cx - rx) * rty - (cy - ry) * rtx) < 8.0f * TSC) { float k = fminf(1.0f, o / 8.0f) * (s > 0.0f ? -1.0f : 1.0f); ax += rty * k; ay -= rtx * k; }
     }
-    /* jauhi mobil lain */
-    for (int m = 0; m < n_mobil; m++) {
-        if (m == tr_no || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
-        float ox = (tkx - mobil[m].x) / TSC, oy = (tky - mobil[m].y) / TSC, j = sqrtf(ox * ox + oy * oy);
-        if (j > 0.1f && j < 8.0f) { float k = (8.0f - j) / 8.0f * 1.5f; ax += ox / j * k; ay += oy / j * k; }
-    }
     float mau = atan2f(ax, ay);
-    /* hindari tembok: coba lurus, lalu serong kiri kanan */
-    static const float sudut[7] = { 0.0f, 0.4f, -0.4f, 0.8f, -0.8f, 1.3f, -1.3f };
-    float lihat = fminf(30.0f, tk_kv * 0.6f + 6.0f) * TSC; int k = 0;
-    for (; k < 7; k++) {
-        float u = mau + sudut[k], fx = sinf(u), fy = cosf(u);
-        if (!tabrak(tkx, tky, zt, fx * lihat, fy * lihat, fy * 0.9f * TSC, -fx * 0.9f * TSC)) break;
-    }
-    if (k < 7) mau += sudut[k]; else mau = tka + 1.3f;
+    /* pilih arah yang bebas tembok DAN mobil; sisi terakhir dicoba lebih dulu */
+    static const float sudut[7] = { 0.0f, 0.35f, -0.35f, 0.7f, -0.7f, 1.2f, -1.2f };
+    float jauh = fminf(30.0f, tk_kv * 0.8f + 7.0f); int dapat = 0;
+    for (int lewat = 0; lewat < 2 && !dapat; lewat++)
+        for (int k = 0; k < 7; k++) {
+            float u = mau + sudut[k] * sisi, fx = sinf(u), fy = cosf(u);
+            if (!lewat && ada_mobil(fx, fy, fminf(jauh, jr - 3.0f))) continue;
+            if (tabrak(tkx, tky, zt, fx * jauh * TSC, fy * jauh * TSC, fy * 0.9f * TSC, -fx * 0.9f * TSC)) continue;
+            if (k) sisi = sudut[k] * sisi > 0.0f ? 1.0f : -1.0f;
+            mau = u; dapat = 1; break;
+        }
+    float h = mau - mau_h; /* arah tujuan dihaluskan */
+    while (h > 3.14159f) h -= 6.28319f;
+    while (h < -3.14159f) h += 6.28319f;
+    mau_h += h * 0.25f;
     float laju = jr > 15.0f ? fmaxf(vp + 8.0f, 22.0f) : jr > 6.0f ? fmaxf(vp, 8.0f) : vp * 0.8f;
     laju = fminf(laju, 85.6f);
-    float beda = mau - tka;
+    float beda = mau_h - tka;
     while (beda > 3.14159f) beda -= 6.28319f;
     while (beda < -3.14159f) beda += 6.28319f;
-    /* rem tikungan: rumus 450 - lengkung x 950 km/jam, paling rendah 40 */
     float lengkung = (1.0f - cosf(beda)) * tk_kv / fmaxf(laju, 1.0f);
     laju = fminf(laju, fmaxf(11.1f, 125.0f - lengkung * 263.9f));
-    if (k == 7) laju = 0.0f;
+    if (!dapat) laju = fminf(laju, 6.0f);
     tk_kv += fmaxf(-0.6f, fminf(0.23f, laju - tk_kv));
-    tk_setir += (fmaxf(-0.55f, fminf(0.55f, beda * 1.5f)) - tk_setir) * 0.2f;
-    if (tk_kv > 0.5f || jr > 8.0f) tka += fmaxf(-0.08f, fminf(0.08f, beda * 0.25f));
+    float mp = fmaxf(-0.07f, fminf(0.07f, beda * 0.12f)); /* setir berinersia: tidak patah */
+    putar += fmaxf(-0.008f, fminf(0.008f, mp - putar));
+    tk_setir += (fmaxf(-0.55f, fminf(0.55f, putar * 9.0f)) - tk_setir) * 0.2f;
+    if (tk_kv > 0.5f) tka += putar;
     float fx = sinf(tka), fy = cosf(tka), maju = tk_kv / 30.0f * TSC, uji = maju + 2.2f * TSC;
     if (maju > 0.0f && !tabrak(tkx, tky, zt, fx * uji, fy * uji, fy * 0.9f * TSC, -fx * 0.9f * TSC)) {
-        tkx += fx * maju; tky += fy * maju; tanah(tkx, tky, &tkz);
-    } else tk_kv = 0.0f;
+        tkx += fx * maju; tky += fy * maju; tanah(tkx, tky, &tkz); macet = 0;
+    } else { tk_kv = 0.0f; if (laju > 1.0f) macet++; }
+    if (++cek >= 90) { /* 3 detik tidak bergerak 3 m */
+        if (jr > 12.0f && (tkx - mx0) * (tkx - mx0) + (tky - my0) * (tky - my0) < 9.0f * TSC * TSC) mundur = 60;
+        cek = 0; mx0 = tkx; my0 = tky;
+    }
+    if (macet > 6) { mundur = 36; macet = 0; } /* nabrak dinding: mundur dulu */
     sudah_tanah = 1; ex = ey = 0.0f;
     return 1;
 }
@@ -3103,10 +3133,27 @@ int main(int argc, char **argv) {
                   o -= 0.03f * TSC; /* sisakan sentuhan supaya tabrakan tetap terbaca */
                   if (o > 0.0f) {
                       if (tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) { cx -= nx * o; cy -= ny * o; }
-                      else { tkx += nx * o; tky += ny * o; }
+                      else { tkx += nx * o; tky += ny * o; ex += nx * o; ey += ny * o; }
                       tk_kv = fminf(tk_kv, fabsf(laju));
                   }
               } }
+            { const void *v0 = (const void *)tkp[0].v; /* polisi tidak menembus mobil lain */
+              if (v0 == v_polisi || v0 == v_putih || v0 == v_cat[0] || v0 == v_cat[1] || v0 == v_cat[2])
+                  for (int m = 0; m < n_mobil; m++) {
+                      if (m == nm || fabsf(mobil[m].z - tkz) > 3.0f * TSC) continue;
+                      float dx = tkx - mobil[m].x, dy = tky - mobil[m].y;
+                      if (dx * dx + dy * dy > 100.0f * TSC * TSC) continue;
+                      float ax[4] = { sinf(mobil[m].a), cosf(mobil[m].a), sinf(tka), cosf(tka) }, ay[4] = { cosf(mobil[m].a), -sinf(mobil[m].a), cosf(tka), -sinf(tka) };
+                      float o = 1e9f, nx = 0.0f, ny = 0.0f;
+                      for (int k = 0; k < 4; k++) {
+                          float r = TSC * (mobil[m].panjang * fabsf(ax[k] * ax[0] + ay[k] * ay[0]) + tk_panjang * fabsf(ax[k] * ax[2] + ay[k] * ay[2]) + mobil[m].lebar * fabsf(ax[k] * ax[1] + ay[k] * ay[1]) + tk_lebar * fabsf(ax[k] * ax[3] + ay[k] * ay[3]));
+                          float q = dx * ax[k] + dy * ay[k], ov = r - fabsf(q);
+                          if (ov < o) { o = ov; nx = q < 0.0f ? -ax[k] : ax[k]; ny = q < 0.0f ? -ay[k] : ay[k]; }
+                      }
+                      if (o > 0.0f && !tabrak(tkx, tky, tkz + 0.6f * TSC, nx * 2.2f * TSC, ny * 2.2f * TSC, 0.0f, 0.0f)) {
+                          tkx += nx * o; tky += ny * o; ex += nx * o; ey += ny * o; tk_kv *= 0.9f;
+                      }
+                  } }
             const int semi = tk_massa > 9000.0f && trnp;
             g0 = sceKernelGetSystemTimeLow();
             static float hm[NMOBIL]; hm[nm] += (miring_traffic(tka) - hm[nm]) * 0.15f;
