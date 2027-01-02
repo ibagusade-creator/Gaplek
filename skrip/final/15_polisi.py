@@ -71,6 +71,14 @@ def satukan(s):
     m=re.search(r"for nm,V,ids,th in ban:\n    (for x,HY in [^\n]*:)\n",s)
     assert m,'titik sisip: roda'
     return s[:m.start()]+RODA+m.group(1)+"\n    for nm,V,ids,th in ban:\n"+s[m.end():]
+def lampu(s,n):
+    a='badan=[]; ban=[]'; assert s.count(a)==1,'GAGAL: titik sisip lampu'
+    L=(('HEADLIGHT','HEADLIGHT_ON'),('HEADLIGHT_GLASS','HEADLIGHT_GLASS_ON'),('BRAKELIGHT','BRAKELIGHT_OFF'))
+    P=[(kunci(x+y),kunci(n+'_KIT00_'+t)) for x,t in L for y in ('_LEFT','_RIGHT')]
+    t="for a,b in %r:\n    if b in texid: texid[a]=texid[b]\n    else: sys.__stderr__.write('TIDAK %s '+a+' '+b+chr(10))\n"%(P,n)
+    b="(ban if 'TIRE' in nm else badan).append"; assert s.count(b)==1,'GAGAL: titik sisip kaca'
+    G=[kunci('HEADLIGHT_GLASS'+y) for y in ('_LEFT','_RIGHT')]
+    return s.replace(a,t+"texid['1b049702']=len(texdat); texdat.append(Image.new('RGBA',(32,32),(45,45,45,255)))\n"+a).replace(b,"if th not in %r and not (th=='721aff7c' and 'HEADLIGHT' in nm): "%G+b)
 ok,gagal=[],[]
 for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
     try:
@@ -84,12 +92,13 @@ for n in 'COPMIDSIZE COPSPORT COPSUV COPGTO COPSPORTHENCH'.split():
             ("rb'TRAFTAXI_","rb'%s_"%n),
             ("(ban if 'TIRE' in nm else badan).append((nm,V,ids,th))","if 'TIRE' in nm and texid.get(th,-99)==-99: th='896efc91'\n        (ban if 'TIRE' in nm else badan).append((nm,V,ids,th))"),
             ("endswith('_C')","endswith('_%s')"%('B' if n=='COPSPORT' else 'D')),
-            ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+%.1f; K=%f/th_[0]"%(f[4],f[12],fy,.2 if n=='COPSPORT' else .1,f[7])),
+            ("FX,RX,HY,WZ=hi[0]-0.72,lo[0]+0.95,hi[1]-0.36,lo[2]+0.1","FX,RX,HY,WZ=%f,%f,%f,lo[2]+%.1f; K=%f/th_[0]"%(f[4],f[12],fy,.2 if n in ('COPSPORT','COPSPORTHENCH') else .1,f[7])),
             ("for x in (FX,RX):","for x,HY in [(FX,%f),(RX,%f)][:%d]+%s:"%(fy,ry,1 if abs(f[4]-f[12])<0.01 else 2,'[(RX+(%f),%f)]'%(ex,ry) if ex else '[]')),
             ("-s[6],s[7],s[0]+x,HY+0.23-s[1],s[2]+WZ)","-s[6],s[7],s[0]*K+x,HY+0.23-s[1],s[2]*K+WZ)"),
             ("s[6],s[7],s[0]+x,s[1]-HY-0.23,s[2]+WZ)","s[6],s[7],s[0]*K+x,s[1]-HY-0.23,s[2]*K+WZ)")):
             assert src0.count(a)==1,'titik sisip: '+a
             s=s.replace(a,b)
+        s=lampu(s,n)
         if n=='COPSPORT': s=satukan(s)
         o=OUT+'/traffic/'+n;sys.argv=[F,o]
         with contextlib.redirect_stdout(io.StringIO()):
