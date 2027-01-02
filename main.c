@@ -3057,7 +3057,7 @@ int main(int argc, char **argv) {
                 }
                 if (ti >= 0 && ti == (int)tknt - 1) { sceGuDisable(GU_LIGHTING); sceGuColor(0xff666666); sceGuEnable(GU_ALPHA_TEST); }
                 else { sceGuEnable(GU_LIGHTING); sceGuDisable(GU_ALPHA_TEST); }
- if (kaca_pol) { if (lw == 1) { sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDepthMask(GU_TRUE); sceGuColor(0x90302018); } else { sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE); } }
+ if (kaca_pol) { if (lw == 1) { sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDepthMask(GU_TRUE); sceGuColor(0xb01c1612); } else { sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE); } }
                 if (ti >= 0 && ti == (int)tknt - 1) { /* roda berputar (buatan sendiri): ban = tekstur terakhir, separuh indeks depan lalu belakang */
                     /* sudut roda per mobil: tk_ra, tk_lx, tk_ly */
                     float maju = ((tx - tk_lx) * sinf(ta) + (ty - tk_ly) * cosf(ta)) / TSC; tk_lx = tx; tk_ly = ty;
